@@ -189,7 +189,7 @@ jobs:
           ALLOWED = {'name', 'displayName', 'version', 'description', 'author', 'homepage',
                      'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl',
                      'repository', 'license', 'keywords', 'icon', 'commands', 'agents', 'skills',
-                     'hooks', 'mcpServers', 'lspServers', 'outputStyles', '$schema', 'defaultEnabled'}
+                     'hooks', 'mcpServers', 'lspServers', 'outputStyles', '$schema', 'defaultEnabled', 'userConfig'}
           extra = sorted(k for k in d if k not in ALLOWED)
           if extra:
               errors.append(f"plugin.json fields the Claude directory does not accept: {', '.join(extra)}")
