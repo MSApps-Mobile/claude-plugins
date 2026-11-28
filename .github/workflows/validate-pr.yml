@@ -430,6 +430,15 @@ jobs:
       - name: Shipped plugins — prove the guard can FAIL
         run: python3 scripts/check-no-default-push.test.py
 
+      # ── Card ZfYaOKs4 ──────────────────────────────────────────
+      # scripts/check-plugin-name.sh is the one shell copy of the plugin-name
+      # guard that the validate and tests jobs run first, but its refuse
+      # branch had no committed test, so a broken guard stayed green. Run it
+      # on good and hostile names (path traversal, shell metacharacters,
+      # whitespace, newlines, ...); the hostile ones must exit 1.
+      - name: Plugin-name guard — prove the guard can FAIL
+        run: python3 scripts/check-plugin-name.test.py
+
   # ── Job 4: PRs never change a plugin version ────────────────────
   # Card Jmv8kJnp: release.yml patch-bumps on every merge to main, so a PR that
   # also bumped by hand stacked a second bump (#76 advertised 1.0.4 and would
