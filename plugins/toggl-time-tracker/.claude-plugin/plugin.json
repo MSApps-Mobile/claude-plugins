@@ -1,6 +1,6 @@
 {
   "name": "toggl-time-tracker",
-  "displayName": "MSApps Toggl Time Tracker",
+  "displayName": "Toggl Time Tracker",
   "version": "1.1.0",
   "description": "Track time and pull reports from Toggl Track — start/stop timers, log hours, weekly summaries",
   "author": {

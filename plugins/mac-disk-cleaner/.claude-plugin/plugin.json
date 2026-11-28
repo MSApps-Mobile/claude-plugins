@@ -1,6 +1,6 @@
 {
   "name": "mac-disk-cleaner",
-  "displayName": "MSApps Mac Disk Cleaner",
+  "displayName": "mac-disk-cleaner",
   "version": "0.2.3",
   "description": "Free up disk space on Mac by clearing caches, finding large files, and getting smart storage recommendations. Works in any language.",
   "author": {

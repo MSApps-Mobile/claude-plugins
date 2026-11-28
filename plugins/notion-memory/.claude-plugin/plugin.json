@@ -1,6 +1,6 @@
 {
   "name": "notion-memory",
-  "displayName": "MSApps Notion Memory",
+  "displayName": "notion-memory",
   "version": "2.0.1",
   "description": "Long-term memory for Claude across sessions via Notion — plus the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in",
   "author": {
