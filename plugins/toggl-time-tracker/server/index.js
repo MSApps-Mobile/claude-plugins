@@ -33,19 +33,28 @@ function text(t, isError) { return { content: [{ type: "text", text: t }], isErr
 // Security review (commit scan, 2026-11-29): Toggl's /me (and some workspace/user
 // payloads) include the account's api_token and similar secrets. Strip them, at any
 // depth, before anything reaches the model's context.
-const SECRET_KEYS = /^(api_token|apitoken|token|password|totp_secret|secret|oauth_token|refresh_token|access_token)$/i;
-function scrub(v) {
-  if (Array.isArray(v)) return v.map(scrub);
+// Security review (commit scan, 2026-11-29): Toggl's /me (and some workspace/user
+// payloads) include the account's api_token and similar secrets. Redact, at any
+// depth: any key whose NAME contains token/secret/password/totp/api key, and any
+// string VALUE that contains the configured API token. As a last step the token is
+// replaced anywhere in the final text, so a top-level string cannot carry it either.
+const SECRET_KEYS = /(token|secret|passw|totp|api_?key|auth|credential|cookie|session)/i;
+function scrub(v, tok) {
+  if (Array.isArray(v)) return v.map((x) => scrub(x, tok));
   if (v && typeof v === "object") {
     const o = {};
-    for (const [k, x] of Object.entries(v)) o[k] = SECRET_KEYS.test(k) ? "[redacted]" : scrub(x);
+    for (const [k, x] of Object.entries(v)) o[k] = SECRET_KEYS.test(k) ? "[redacted]" : scrub(x, tok);
     return o;
   }
+  if (typeof v === "string" && tok && v.includes(tok)) return "[redacted]";
   return v;
 }
-function redact(raw) {
-  try { return JSON.stringify(scrub(JSON.parse(raw))); }
-  catch (_) { return raw.replace(/("?(api_token|token|password)"?\s*[:=]\s*)"[^"]*"/gi, '$1"[redacted]"'); }
+function redact(raw, tok) {
+  let out;
+  try { out = JSON.stringify(scrub(JSON.parse(raw), tok)); }
+  catch (_) { out = raw.replace(/("?[\w-]*(token|secret|passw|api_?key)[\w-]*"?\s*[:=]\s*)("[^"]*"|[^\s,}&]+)/gi, '$1"[redacted]"'); }
+  if (tok) out = out.split(tok).join("[redacted]");
+  return out;
 }
 
 async function callToggl(args) {
@@ -54,13 +63,30 @@ async function callToggl(args) {
   const method = String(args.method || "").toUpperCase();
   const path = String(args.path || "");
   if (!METHODS.includes(method)) return text("Unsupported method.", true);
-  if (!path.startsWith("/") || path.includes("..") || path.startsWith("//")) {
+  // Security review (commit scan, 2026-11-29, HIGH): check the path the server will
+  // actually receive. Parse it against BASE, decode the pathname until it is stable,
+  // and refuse anything that still carries an escape, a matrix parameter or a
+  // backslash, or that leaves /api/v9/. Only then apply the denylist, so an encoded
+  // form (reset%5Ftoken, %2e%2e, ...) cannot slip past it.
+  let url;
+  try { url = new URL(BASE + path); } catch (_) { return text("Invalid path.", true); }
+  if (!path.startsWith("/") || path.startsWith("//") || url.origin !== new URL(BASE).origin) {
     return text("path must start with a single / and stay under the Toggl API.", true);
   }
-  // Security review (commit scan, 2026-11-29): token-management endpoints are refused
-  // outright, so the model can never reset or read the user's API token through this tool.
-  const bare = path.split("?")[0].toLowerCase().replace(/\/+$/, "");
-  if (/(^|\/)(reset_token|api_token|password|totp|enable_2fa|disable_2fa)(\/|$)/.test(bare)) {
+  let decoded = url.pathname;
+  for (let i = 0; i < 5; i++) {
+    let next;
+    try { next = decodeURIComponent(decoded); } catch (_) { return text("Invalid path encoding.", true); }
+    if (next === decoded) break;
+    decoded = next;
+  }
+  if (/[%;\\]/.test(decoded) || decoded.split("/").includes("..") || !decoded.startsWith("/api/v9/")) {
+    return text("path must be a plain path under the Toggl API.", true);
+  }
+  // Token-management endpoints are refused outright: the model can never read or reset
+  // the user's API token, password or 2FA through this tool.
+  const lower = decoded.toLowerCase().replace(/\/+$/, "");
+  if (/(^|\/)(reset_token|api_token|password|totp|enable_2fa|disable_2fa|2fa|sessions?|tokens?)(\/|$)/.test(lower)) {
     return text("That Toggl endpoint manages credentials and is not available through this tool.", true);
   }
   const init = {
@@ -72,9 +98,9 @@ async function callToggl(args) {
   };
   if (args.body !== undefined && method !== "GET" && method !== "DELETE") init.body = JSON.stringify(args.body);
   try {
-    const r = await fetch(BASE + path, init);
+    const r = await fetch(url, init);
     const raw = await r.text();
-    return text("HTTP " + r.status + "\n" + redact(raw), !r.ok);
+    return text("HTTP " + r.status + "\n" + redact(raw, token), !r.ok);
   } catch (e) {
     return text("Network error: " + e.message, true);
   }
