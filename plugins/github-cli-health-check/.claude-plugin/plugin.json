@@ -1,10 +1,19 @@
 {
   "name": "github-cli-health-check",
+  "displayName": "MSApps GitHub CLI Health Check",
   "version": "0.10.2",
   "description": "Dual-path daily GitHub CLI health check. Runs as both a Claude Code cloud Routine (native gh access) and a Cowork scheduled task via Desktop Commander (Mac host gh) — redundant on purpose so either path catches a failure in the other. Works around Cowork sandbox api.github.com block (claude-code#37970).",
   "author": {
-    "name": "MSApps"
+    "name": "MSApps",
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/github-cli-health-check#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "license": "MIT",
   "keywords": [
     "github",
     "gh",
@@ -13,15 +22,5 @@
     "monitoring",
     "msapps",
     "sosa-agents"
-  ],
-  "topics": [
-    "sosa-agents"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 2,
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md"
-  },
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms"
+  ]
 }

@@ -1,10 +1,19 @@
 {
   "name": "apify-scraper",
+  "displayName": "MSApps Apify Scraper",
   "version": "0.1.0",
-  "description": "Full Apify web scraping platform integration \u2014 run Actors, manage datasets, key-value stores, schedules, webhooks, and tasks directly from Claude.",
+  "description": "Full Apify web scraping platform integration — run Actors, manage datasets, key-value stores, schedules, webhooks, and tasks directly from Claude.",
   "author": {
-    "name": "MSApps"
+    "name": "MSApps",
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/apify-scraper#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "license": "MIT",
   "keywords": [
     "apify",
     "scraping",
@@ -13,23 +22,5 @@
     "datasets",
     "automation",
     "sosa-agents"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 3,
-    "impact": "high",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "Human approval for Actor runs with external effects",
-      "orchestrated": "Structured dataset outputs, webhook coordination",
-      "secured": "API token via env var, Zod input validation, pinned versions",
-      "agents": "R=web-scraping, T=Apify API, M=datasets/KV stores, P=Actor-based execution"
-    }
-  },
-  "topics": [
-    "sosa-agents"
-  ],
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms"
+  ]
 }

@@ -1,0 +1,26 @@
+{
+  "name": "msapps-folder-janitor",
+  "displayName": "MSApps Folder Janitor",
+  "version": "0.1.1",
+  "description": "Dry-run-first cleanup of ~/.claude: old .claude.json backups, empty session-env folders, a stale changelog cache, and the transcripts of projects whose folders no longer exist. Lists every candidate with size and reason; deletes only on /janitor apply. Never touches skills, plugins, scheduled tasks, settings or history.",
+  "author": {
+    "name": "MSApps",
+    "url": "https://claudeservices.ai",
+    "email": "michal@msapps.mobi"
+  },
+  "homepage": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/msapps-folder-janitor",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/msapps-folder-janitor#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "cleanup",
+    "disk",
+    "transcripts",
+    "maintenance",
+    "sosa-agents"
+  ]
+}

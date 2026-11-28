@@ -1,14 +1,19 @@
 {
   "name": "notion-memory",
-  "description": "Long-term memory for Claude across sessions via Notion — plus the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in",
+  "displayName": "MSApps Notion Memory",
   "version": "2.0.1",
+  "description": "Long-term memory for Claude across sessions via Notion — plus the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in",
   "author": {
     "name": "MSApps",
-    "url": "https://msapps.mobi"
+    "url": "https://msapps.mobi",
+    "email": "michal@msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/notion-memory#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "license": "MIT",
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms",
   "keywords": [
     "notion",
     "memory",
@@ -21,56 +26,5 @@
     "research",
     "specs",
     "anthropic-skills"
-  ],
-  "platforms": [
-    "claude-code",
-    "cowork"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 2,
-    "impact": "medium",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "User controls what gets stored",
-      "orchestrated": "Structured memory pages with cross-session retrieval",
-      "secured": "Notion OAuth connector, scoped page access",
-      "agents": "R=long-term-memory, T=Notion-API, M=Notion-pages, P=store-retrieve-update"
-    }
-  },
-  "topics": [
-    "sosa-agents"
-  ],
-  "bundled_skills": [
-    {
-      "name": "notion-memory",
-      "author": "MSApps",
-      "description": "Long-term memory across sessions"
-    },
-    {
-      "name": "notion-knowledge-capture",
-      "author": "Anthropic",
-      "description": "Turn conversations into structured Notion docs"
-    },
-    {
-      "name": "notion-meeting-intelligence",
-      "author": "Anthropic",
-      "description": "Meeting pre-read + agenda"
-    },
-    {
-      "name": "notion-research-documentation",
-      "author": "Anthropic",
-      "description": "Search + synthesize research reports"
-    },
-    {
-      "name": "notion-spec-to-implementation",
-      "author": "Anthropic",
-      "description": "Turn specs into Notion tasks"
-    }
-  ],
-  "sources": {
-    "anthropic_skills_announcement": "https://www.linkedin.com/posts/claude_claude-skills-in-notion-activity-7392288254068420608-atoy",
-    "anthropic_skills_origin": "https://notiondevs.notion.site/notion-skills-for-claude"
-  }
+  ]
 }

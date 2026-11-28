@@ -1,14 +1,20 @@
 {
   "name": "x-content-intelligence",
+  "displayName": "MSApps X Content Intelligence",
   "version": "0.1.0",
-  "description": "Scrape X (Twitter) for insights, analyze community trends and tone, and generate matching content \u2014 posts, replies, and content calendars. Powered by Apify.",
+  "description": "Scrape X (Twitter) for insights, analyze community trends and tone, and generate matching content — posts, replies, and content calendars. Powered by Apify.",
   "author": {
-    "name": "MSApps"
+    "name": "MSApps",
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/x-content-intelligence#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "repository": "https://github.com/MSApps-Mobile/claude-plugins",
   "license": "MIT",
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms",
   "keywords": [
     "x",
     "twitter",
@@ -17,22 +23,6 @@
     "insights",
     "social-media",
     "apify",
-    "sosa-agents"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 2,
-    "impact": "medium",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "Content review before posting",
-      "orchestrated": "Scrape \u2192 analyze \u2192 generate \u2192 post pipeline",
-      "secured": "Apify Actor for scraping, no direct X API credentials in plugin",
-      "agents": "R=x-content-intelligence, T=Apify+X-API, M=content-analysis, P=scrape-analyze-generate-review"
-    }
-  },
-  "topics": [
     "sosa-agents"
   ]
 }

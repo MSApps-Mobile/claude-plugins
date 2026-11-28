@@ -181,15 +181,21 @@ jobs:
           if isinstance(author, dict) and 'name' not in author:
               errors.append("author.name is required")
 
-          if 'sosa' not in d:
-              warnings.append("Missing sosa block — recommended for marketplace compliance")
-          else:
-              for pillar in ['supervised', 'orchestrated', 'secured', 'agents']:
-                  if pillar not in d['sosa'].get('pillars', {}):
-                      warnings.append(f"sosa.pillars.{pillar} not documented")
-
-          if 'platforms' not in d:
-              warnings.append("platforms not specified — recommended: ['claude-code', 'cowork']")
+          # Card aU4QLjCx: the Claude directory refuses manifest fields outside its
+          # allowed list ("Config file fields outside the allowed list accepted only
+          # from Verified organizations"). Custom keys (sosa, topics, platforms,
+          # privacy_policy, …) blocked 33+ submissions. SOSA metadata belongs in the
+          # README, never in plugin.json.
+          ALLOWED = {'name', 'displayName', 'version', 'description', 'author', 'homepage',
+                     'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl',
+                     'repository', 'license', 'keywords', 'icon', 'commands', 'agents', 'skills',
+                     'hooks', 'mcpServers', 'lspServers', 'outputStyles', '$schema', 'defaultEnabled'}
+          extra = sorted(k for k in d if k not in ALLOWED)
+          if extra:
+              errors.append(f"plugin.json fields the Claude directory does not accept: {', '.join(extra)}")
+          for field in ['displayName', 'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl']:
+              if not d.get(field):
+                  warnings.append(f"{field} missing — shown on the directory listing")
 
           for w in warnings:
               print(f"::warning file={path}::{w}")

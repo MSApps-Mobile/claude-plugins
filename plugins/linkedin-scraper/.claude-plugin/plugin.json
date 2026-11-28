@@ -1,16 +1,20 @@
 {
   "name": "linkedin-scraper",
+  "displayName": "MSApps LinkedIn Scraper",
   "version": "0.2.0",
-  "description": "Scrape LinkedIn profiles and company pages using Apify actors \u2014 extract professional data, work history, and company info without manual browsing.",
+  "description": "Scrape LinkedIn profiles and company pages using Apify actors — extract professional data, work history, and company info without manual browsing.",
   "author": {
     "name": "MSApps",
-    "email": "michal@msapps.mobi"
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
   },
-  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
   "homepage": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/linkedin-scraper",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/linkedin-scraper#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
   "license": "MIT",
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms",
   "keywords": [
     "linkedin",
     "scraper",
@@ -19,22 +23,6 @@
     "leads",
     "profiles",
     "prospecting",
-    "sosa-agents"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 2,
-    "impact": "medium",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "User confirmation before scraping operations and data extraction",
-      "orchestrated": "URL\u2192Scrape\u2192Parse\u2192Format pipeline with structured output",
-      "secured": "Apify API token authentication, rate limiting, LinkedIn ToS awareness",
-      "agents": "R=profile-extraction+company-intel, T=Apify API, M=LinkedIn data, P=scraping pipeline"
-    }
-  },
-  "topics": [
     "sosa-agents"
   ]
 }
