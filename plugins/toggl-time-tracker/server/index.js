@@ -30,6 +30,24 @@ function reply(id, result) { send({ jsonrpc: "2.0", id, result }); }
 function fail(id, code, message) { send({ jsonrpc: "2.0", id, error: { code, message } }); }
 function text(t, isError) { return { content: [{ type: "text", text: t }], isError: !!isError }; }
 
+// Security review (commit scan, 2026-11-29): Toggl's /me (and some workspace/user
+// payloads) include the account's api_token and similar secrets. Strip them, at any
+// depth, before anything reaches the model's context.
+const SECRET_KEYS = /^(api_token|apitoken|token|password|totp_secret|secret|oauth_token|refresh_token|access_token)$/i;
+function scrub(v) {
+  if (Array.isArray(v)) return v.map(scrub);
+  if (v && typeof v === "object") {
+    const o = {};
+    for (const [k, x] of Object.entries(v)) o[k] = SECRET_KEYS.test(k) ? "[redacted]" : scrub(x);
+    return o;
+  }
+  return v;
+}
+function redact(raw) {
+  try { return JSON.stringify(scrub(JSON.parse(raw))); }
+  catch (_) { return raw.replace(/("?(api_token|token|password)"?\s*[:=]\s*)"[^"]*"/gi, '$1"[redacted]"'); }
+}
+
 async function callToggl(args) {
   const token = process.env.TOGGL_API_TOKEN;
   if (!token) return text("Toggl is not configured: enter your API token in the plugin options.", true);
@@ -38,6 +56,12 @@ async function callToggl(args) {
   if (!METHODS.includes(method)) return text("Unsupported method.", true);
   if (!path.startsWith("/") || path.includes("..") || path.startsWith("//")) {
     return text("path must start with a single / and stay under the Toggl API.", true);
+  }
+  // Security review (commit scan, 2026-11-29): token-management endpoints are refused
+  // outright, so the model can never reset or read the user's API token through this tool.
+  const bare = path.split("?")[0].toLowerCase().replace(/\/+$/, "");
+  if (/(^|\/)(reset_token|api_token|password|totp|enable_2fa|disable_2fa)(\/|$)/.test(bare)) {
+    return text("That Toggl endpoint manages credentials and is not available through this tool.", true);
   }
   const init = {
     method,
@@ -50,7 +74,7 @@ async function callToggl(args) {
   try {
     const r = await fetch(BASE + path, init);
     const raw = await r.text();
-    return text("HTTP " + r.status + "\n" + raw, !r.ok);
+    return text("HTTP " + r.status + "\n" + redact(raw), !r.ok);
   } catch (e) {
     return text("Network error: " + e.message, true);
   }
