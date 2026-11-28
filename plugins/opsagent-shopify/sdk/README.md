@@ -42,7 +42,7 @@ import { createStorefrontClient } from "@opsagents/shopify-sdk";
 
 const storefront = createStorefrontClient({
   shopDomain: "your-store.myshopify.com",
-  storefrontToken: process.env.SHOPIFY_STOREFRONT_TOKEN, // Storefront API token — never hardcode it
+  storefrontToken: "YOUR_STOREFRONT_TOKEN", // Storefront API token: load it from your own secret store, never hardcode a real one
 });
 
 const results = await storefront.searchProducts("wool socks");

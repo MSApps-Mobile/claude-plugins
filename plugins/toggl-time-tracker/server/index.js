@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Minimal dependency-free MCP (stdio) server for Toggl Track.
+// The API token arrives from the plugin's sensitive `toggl_api_token` option via the
+// TOGGL_API_TOKEN variable set in .mcp.json. It is only ever sent to api.track.toggl.com
+// and is never returned to the model.
+"use strict";
+const readline = require("readline");
+
+const BASE = "https://api.track.toggl.com/api/v9";
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+const TOOL = {
+  name: "toggl_api",
+  description:
+    "Call the Toggl Track API v9 as the user (authentication is added automatically). " +
+    "`path` starts with / and is relative to " + BASE + ", e.g. /me/time_entries/current or " +
+    "/workspaces/{id}/time_entries. Returns the HTTP status and JSON body.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      method: { type: "string", enum: METHODS },
+      path: { type: "string", description: "API path beginning with /, optionally with a query string" },
+      body: { type: "object", description: "JSON request body for POST/PUT/PATCH" },
+    },
+    required: ["method", "path"],
+  },
+};
+
+function send(msg) { process.stdout.write(JSON.stringify(msg) + "\n"); }
+function reply(id, result) { send({ jsonrpc: "2.0", id, result }); }
+function fail(id, code, message) { send({ jsonrpc: "2.0", id, error: { code, message } }); }
+function text(t, isError) { return { content: [{ type: "text", text: t }], isError: !!isError }; }
+
+async function callToggl(args) {
+  const token = process.env.TOGGL_API_TOKEN;
+  if (!token) return text("Toggl is not configured: enter your API token in the plugin options.", true);
+  const method = String(args.method || "").toUpperCase();
+  const path = String(args.path || "");
+  if (!METHODS.includes(method)) return text("Unsupported method.", true);
+  if (!path.startsWith("/") || path.includes("..") || path.startsWith("//")) {
+    return text("path must start with a single / and stay under the Toggl API.", true);
+  }
+  const init = {
+    method,
+    headers: {
+      Authorization: "Basic " + Buffer.from(token + ":api_token").toString("base64"),
+      "Content-Type": "application/json",
+    },
+  };
+  if (args.body !== undefined && method !== "GET" && method !== "DELETE") init.body = JSON.stringify(args.body);
+  try {
+    const r = await fetch(BASE + path, init);
+    const raw = await r.text();
+    return text("HTTP " + r.status + "\n" + raw, !r.ok);
+  } catch (e) {
+    return text("Network error: " + e.message, true);
+  }
+}
+
+async function handle(m) {
+  const { id, method, params } = m;
+  if (method === "initialize") {
+    return reply(id, {
+      protocolVersion: (params && params.protocolVersion) || "2025-03-26",
+      capabilities: { tools: {} },
+      serverInfo: { name: "toggl", version: "1.0.0" },
+    });
+  }
+  if (method === "tools/list") return reply(id, { tools: [TOOL] });
+  if (method === "tools/call") {
+    if (!params || params.name !== TOOL.name) return fail(id, -32602, "Unknown tool");
+    return reply(id, await callToggl(params.arguments || {}));
+  }
+  if (method === "ping") return reply(id, {});
+  if (id !== undefined) fail(id, -32601, "Method not found");
+}
+
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  let m;
+  try { m = JSON.parse(line); } catch { return; }
+  handle(m).catch((e) => { if (m.id !== undefined) fail(m.id, -32603, e.message); });
+});

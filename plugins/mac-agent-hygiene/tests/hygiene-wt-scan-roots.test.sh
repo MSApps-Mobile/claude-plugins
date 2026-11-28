@@ -46,8 +46,8 @@ export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CAC
 export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=0 HYG_GIT="$GITBIN" HYG_GH=""
 
-PASS=0; FAILN=0
-ok(){ PASS=$((PASS+1)); echo "ok   - $1"; }
+NOK=0; FAILN=0
+ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
 bad(){ FAILN=$((FAILN+1)); echo "FAIL - $1"; }
 q(){ "$GITBIN" "$@" >/dev/null 2>&1 || { echo "setup failed: git $*"; exit 1; }; }
 commit(){ echo "$2" > "$1/$(echo "$2" | tr -c 'a-zA-Z0-9\n' _)"; q -C "$1" add -A; q -C "$1" commit -qm "$2"; }
@@ -136,5 +136,5 @@ else echo "SKIP - cwd-inside keep on apply (lsof cannot see the fixture process)
 [ -f "$K_DIRTY/wt-dirty_work" ] && grep -q edit "$K_DIRTY/wt-dirty_work" && ok "dirty edit survives" || bad "dirty edit lost"
 "$GITBIN" -C "$MAIN" rev-parse -q --verify refs/heads/wt-flat >/dev/null && ok "branch wt-flat survives removal" || bad "branch ref wt-flat is gone"
 
-echo "---"; echo "pass=$PASS fail=$FAILN"
+echo "---"; echo "pass=$NOK fail=$FAILN"
 [ "$FAILN" = 0 ]

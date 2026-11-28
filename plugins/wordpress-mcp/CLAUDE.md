@@ -43,11 +43,7 @@ Organized into three skill categories:
    - Enter a name (e.g., "Claude") and click "Create Application Password"
    - Copy the generated password
 
-4. Set environment variables:
-   ```
-   WP_MCP_URL=https://your-site.com
-   WP_MCP_AUTH=username:app-password
-   ```
+4. Enable the plugin and enter the two options Claude Code asks for: `wp_mcp_url` (for example `https://your-site.com/wp-json/mcp/v1`) and `wp_mcp_auth` (sensitive; base64 of `YOUR_USERNAME:YOUR_APP_PASSWORD`).
 
 ## Common Workflows
 

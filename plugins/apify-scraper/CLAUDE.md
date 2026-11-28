@@ -25,7 +25,7 @@ Full-featured Apify web scraping platform integration via MCP server. Manage Act
 
 ## Configuration
 
-- **Required**: `APIFY_API_TOKEN` environment variable
+- **Required**: the `apify_api_token` plugin option (sensitive; Claude Code asks for it when the plugin is enabled and passes it to the server as `APIFY_API_TOKEN`)
 - **Server**: `npx tsx` (Node.js MCP server)
 - **Rate limits**: Respects Apify API quotas per account tier
 
