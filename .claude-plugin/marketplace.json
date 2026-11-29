@@ -944,7 +944,7 @@
       "name": "swift-lsp",
       "source": "./plugins/swift-lsp",
       "description": "Real-time Swift code intelligence for Claude — instant diagnostics, go-to-definition, find references, and type info via SourceKit-LSP",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "platforms": [
         "claude-code"
       ],
