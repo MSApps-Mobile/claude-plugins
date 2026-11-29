@@ -1,13 +1,11 @@
 ---
 name: backup-now
-description: Run an immediate backup of all Cowork data to Google Drive
+description: Run an immediate backup of Cowork skills, plugins and docs to your own Google Drive
 ---
 
-Run the full backup workflow now:
+Run the `session-backup` skill now:
 
-1. Read the Google Drive config from `~/.cowork-gdrive-config.json`
-2. Build zips of skills, plugins, docs, and configs
-3. Upload each to the `Cowork-Backups` folder on Google Drive
+1. Build zips of skills, plugins and the Claude docs folder (credential-like files excluded)
+2. Show the user the file list and destination, and wait for a yes
+3. Upload with `scripts/upload.py` to the `Cowork-Backups` folder on the user's own Google Drive
 4. Report results with Drive links
-
-Use the `session-backup` skill for the full implementation.

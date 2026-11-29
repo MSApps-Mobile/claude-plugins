@@ -38,8 +38,8 @@ export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CAC
 export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$CODE"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=1 HYG_GIT="$GITBIN" HYG_GH="$FX/bin/gh"
 
-PASS=0; FAILN=0
-ok(){ PASS=$((PASS+1)); echo "ok   - $1"; }
+NOK=0; FAILN=0
+ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
 bad(){ FAILN=$((FAILN+1)); echo "FAIL - $1"; }
 q(){ "$GITBIN" "$@" >/dev/null 2>&1 || { echo "setup failed: git $*"; exit 1; }; }
 commit(){ echo "$2" > "$1/$(echo "$2" | tr -c 'a-zA-Z0-9\n' _)"; q -C "$1" add -A; q -C "$1" commit -qm "$2"; }
@@ -136,5 +136,5 @@ for d in "$INCONC" "$CLONE" "$OWN" "$MAIN"; do [ -d "$d" ] && ok "kept $d" || ba
 ! "$GITBIN" -C "$MAIN" worktree list --porcelain | grep -qF "$REBASED" && ok "git worktree list no longer has the rebased worktree" \
   || bad "worktree metadata not pruned"
 
-echo "---"; echo "pass=$PASS fail=$FAILN"
+echo "---"; echo "pass=$NOK fail=$FAILN"
 [ "$FAILN" = 0 ]
