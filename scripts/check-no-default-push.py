@@ -60,7 +60,7 @@ ENTRY_KEYS = ("plugin", "path", "line", "kind", "reason")
 ALLOWLIST = [
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '7. If anything new was learned → updates this CLAUDE.md and pushes to GitHub',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -68,7 +68,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": 'git push origin main',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -76,7 +76,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '## ⚠️ Git Push Rule — ALWAYS Push Changes',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -84,7 +84,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '**Whenever ANY file in this plugin is modified — CLAUDE.md, any SKILL.md, references, config, or CONNECTORS.md — push to GitHub.**',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -92,7 +92,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": 'This is not limited to self-learning. If the task modifies ANY local plugin file for ANY reason, it MUST push:',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -100,7 +100,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '- Push CLAUDE.md updates to GitHub',
         "kind": "TODO",
         "date": "2026-11-06",
