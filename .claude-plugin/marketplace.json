@@ -1313,7 +1313,7 @@
       "name": "msapps-folder-janitor",
       "source": "./plugins/msapps-folder-janitor",
       "description": "Dry-run-first cleanup of ~/.claude — old .claude.json backups, empty session-env folders, a stale changelog cache and transcripts of projects whose folders are gone; deletes only on /janitor apply, never touches skills, plugins or settings",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "platforms": [
         "claude-code",
         "cowork"
