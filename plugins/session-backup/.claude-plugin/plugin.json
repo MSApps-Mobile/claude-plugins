@@ -1,14 +1,19 @@
 {
   "name": "session-backup",
-  "version": "0.4.0",
+  "displayName": "MSApps Session Backup",
+  "version": "0.4.3",
   "description": "Automated daily backups of Cowork skills, scheduled tasks, plugins, and configs to Google Drive. Supports multi-account merge and split uploads for large backups.",
   "author": {
     "name": "MSApps",
-    "url": "https://msapps.mobi"
+    "url": "https://msapps.mobi",
+    "email": "michal@msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/session-backup#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "license": "MIT",
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms",
   "keywords": [
     "backup",
     "session",
@@ -19,24 +24,19 @@
     "cowork",
     "sosa-agents"
   ],
-  "platforms": [
-    "claude-code",
-    "cowork"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 2,
-    "impact": "medium",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "User triggers or approves scheduled backups",
-      "orchestrated": "Collect \u2192 compress \u2192 upload pipeline with Google Drive",
-      "secured": "Uses google-drive-upload config, no additional credentials",
-      "agents": "R=session-backup, T=Google-Drive+local-fs, M=backup-manifest, P=collect-compress-upload-verify"
+  "userConfig": {
+    "upload_url": {
+      "type": "string",
+      "title": "Apps Script upload URL",
+      "description": "The https://script.google.com/macros/s/.../exec URL of YOUR OWN Google Apps Script web app that stores backups in your Drive.",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "Upload API key",
+      "description": "The API key your Apps Script checks before accepting an upload.",
+      "sensitive": true,
+      "required": true
     }
-  },
-  "topics": [
-    "sosa-agents"
-  ]
+  }
 }
