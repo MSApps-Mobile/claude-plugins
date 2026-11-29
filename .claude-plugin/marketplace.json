@@ -565,7 +565,7 @@
       "name": "digital-presence",
       "source": "./plugins/digital-presence",
       "description": "Manage and optimize online presence across all major social platforms — unified dashboard for content, analytics, and engagement",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "platforms": [
         "claude-code",
         "cowork"
