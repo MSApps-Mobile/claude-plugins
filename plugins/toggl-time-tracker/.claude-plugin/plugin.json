@@ -1,7 +1,7 @@
 {
   "name": "toggl-time-tracker",
   "displayName": "Toggl Time Tracker",
-  "version": "1.1.1",
+  "version": "1.1.3",
   "description": "Track time and pull reports from Toggl Track — start/stop timers, log hours, weekly summaries",
   "author": {
     "name": "MSApps",
@@ -21,5 +21,14 @@
     "productivity",
     "reports",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "toggl_api_token": {
+      "type": "string",
+      "title": "Toggl API token",
+      "description": "Your Toggl Track API token (https://track.toggl.com/profile, scroll to API Token). Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    }
+  }
 }

@@ -1,7 +1,7 @@
 {
   "name": "wordpress-mcp",
   "displayName": "wordpress-mcp",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "Manage WordPress sites through the WordPress MCP Adapter — content, admin, WooCommerce, and more",
   "author": {
     "name": "MSApps",
@@ -21,5 +21,20 @@
     "content-management",
     "mcp",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "wp_mcp_url": {
+      "type": "string",
+      "title": "WordPress MCP endpoint URL",
+      "description": "Your site's MCP Adapter HTTP endpoint, for example https://yoursite.com/wp-json/mcp/v1",
+      "required": true
+    },
+    "wp_mcp_auth": {
+      "type": "string",
+      "title": "WordPress credentials (base64)",
+      "description": "Base64 of username:application-password (create the Application Password in WordPress Admin > Users > Profile). Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    }
+  }
 }

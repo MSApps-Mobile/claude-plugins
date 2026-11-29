@@ -1,7 +1,7 @@
 {
   "name": "opsagent-shopify",
   "displayName": "MSApps OpsAgent Shopify",
-  "version": "0.3.10",
+  "version": "0.3.12",
   "description": "MSApps OpsAgents Shopify plugin — full Admin API + Storefront MCP tools (products CRUD, files, orders, customers, themes, metafields), go-to-market guidance, and @opsagents/shopify-sdk typed contracts.",
   "author": {
     "name": "Michal Shatz / MSApps",
@@ -34,11 +34,38 @@
         "mcp-server/dist/server.js"
       ],
       "env": {
-        "SHOPIFY_DEFAULT_SHOP": "",
-        "SHOPIFY_STOREFRONT_TOKEN": "",
-        "SHOPIFY_ADMIN_TOKEN": "",
-        "SHOPIFY_API_VERSION": "2025-04"
+        "SHOPIFY_DEFAULT_SHOP": "${user_config.shopify_default_shop}",
+        "SHOPIFY_STOREFRONT_TOKEN": "${user_config.shopify_storefront_token}",
+        "SHOPIFY_ADMIN_TOKEN": "${user_config.shopify_admin_token}",
+        "SHOPIFY_API_VERSION": "${user_config.shopify_api_version}"
       }
+    }
+  },
+  "userConfig": {
+    "shopify_default_shop": {
+      "type": "string",
+      "title": "Shop domain",
+      "description": "Your store's myshopify.com domain, for example your-store.myshopify.com",
+      "required": true
+    },
+    "shopify_admin_token": {
+      "type": "string",
+      "title": "Admin API access token",
+      "description": "Admin API access token (Shopify Admin > Settings > Apps > Develop apps), for example shpat_YOUR_TOKEN. Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    },
+    "shopify_storefront_token": {
+      "type": "string",
+      "title": "Storefront API access token",
+      "description": "Storefront API access token, for example YOUR_STOREFRONT_TOKEN. Optional: only needed for the storefront tools.",
+      "sensitive": true
+    },
+    "shopify_api_version": {
+      "type": "string",
+      "title": "API version",
+      "description": "Shopify API version to call",
+      "default": "2025-04"
     }
   }
 }

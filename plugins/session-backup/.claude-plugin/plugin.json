@@ -1,7 +1,7 @@
 {
   "name": "session-backup",
   "displayName": "MSApps Session Backup",
-  "version": "0.4.1",
+  "version": "0.4.3",
   "description": "Automated daily backups of Cowork skills, scheduled tasks, plugins, and configs to Google Drive. Supports multi-account merge and split uploads for large backups.",
   "author": {
     "name": "MSApps",
@@ -23,5 +23,20 @@
     "scheduled",
     "cowork",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "upload_url": {
+      "type": "string",
+      "title": "Apps Script upload URL",
+      "description": "The https://script.google.com/macros/s/.../exec URL of YOUR OWN Google Apps Script web app that stores backups in your Drive.",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "Upload API key",
+      "description": "The API key your Apps Script checks before accepting an upload.",
+      "sensitive": true,
+      "required": true
+    }
+  }
 }

@@ -1,7 +1,7 @@
 {
   "name": "youtube-transcriber",
   "displayName": "YouTube Transcriber",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Transcribe YouTube videos and playlists using browser-based caption extraction — free, no API key needed",
   "author": {
     "name": "MSApps",

@@ -183,4 +183,4 @@ echo "second apply is a no-op"
 echo "bad usage"
 "$JANITOR" --force >/dev/null 2>&1; [ $? -eq 2 ] && ok "unknown argument exits 2" || fail "unknown argument did not exit 2"
 
-[ "$FAIL" -eq 0 ] && echo "PASS" || { echo "FAIL"; exit 1; }
+[ "$FAIL" -eq 0 ] && echo "all checks passed" || { echo "FAIL"; exit 1; }
