@@ -162,7 +162,7 @@ Save a structured report to Notion for historical tracking. Include:
 **Git commands:**
 ```bash
 cd /tmp && git clone https://github.com/MSApps-Mobile/claude-plugins.git
-cp /path/to/updated/CLAUDE.md claude-plugins/plugins/token-efficiency-audit/CLAUDE.md
+cp /path/to/updated/CLAUDE.md claude-plugins/plugins/token-efficiency-audit/MAINTAINERS.md
 cd claude-plugins
 git add plugins/token-efficiency-audit/
 git commit -m "chore: update CLAUDE.md — daily audit learnings YYYY-MM-DD"
@@ -187,7 +187,7 @@ This is not limited to self-learning. If the task modifies ANY local plugin file
 
 **Files to sync (always copy the full set if any changed):**
 ```
-.claude/skills/token-efficiency-audit/CLAUDE.md                              → plugins/token-efficiency-audit/CLAUDE.md
+.claude/skills/token-efficiency-audit/CLAUDE.md                              → plugins/token-efficiency-audit/MAINTAINERS.md
 .claude/skills/token-efficiency-audit/README.md                              → plugins/token-efficiency-audit/README.md
 .claude/skills/token-efficiency-audit/CONNECTORS.md                          → plugins/token-efficiency-audit/CONNECTORS.md
 .claude/skills/token-efficiency-audit/.claude-plugin/config.json             → plugins/token-efficiency-audit/.claude-plugin/config.json
@@ -216,7 +216,7 @@ token-efficiency-audit/
 │   └── token-efficiency-expert/
 │       └── SKILL.md — Dr. Noa Reshef expert persona + Reshef Method™
 ├── CONNECTORS.md
-├── CLAUDE.md ← this file (self-updating)
+├── MAINTAINERS.md ← this file (self-updating)
 └── README.md
 ```
 
