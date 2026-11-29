@@ -52,8 +52,8 @@ export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CAC
 export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$CODE"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=0 HYG_GIT="$GITBIN" HYG_GH="" HYG_SCAFFOLD_ARCHIVE="$ARCH"
 
-PASS=0; FAILN=0
-ok(){ PASS=$((PASS+1)); echo "ok   - $1"; }
+NOK=0; FAILN=0
+ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
 bad(){ FAILN=$((FAILN+1)); echo "FAIL - $1"; }
 q(){ "$GITBIN" "$@" >/dev/null 2>&1 || { echo "setup failed: git $*"; exit 1; }; }
 
@@ -202,5 +202,5 @@ bash "$HYG" plan > "$FX/plan2.tsv" 2>/dev/null
 awk -F'\t' -v p="$RMFAIL" '$5==p && $2=="remove" && $4=="pushed-scaffold-only"{f=1} END{exit !f}' "$FX/plan2.tsv" \
   && ok "B2 next plan sees the restored tree exactly as before" || bad "B2 re-plan: $(awk -F'\t' -v p="$RMFAIL" '$5==p' "$FX/plan2.tsv")"
 
-echo "---"; echo "pass=$PASS fail=$FAILN"
+echo "---"; echo "pass=$NOK fail=$FAILN"
 [ "$FAILN" = 0 ]

@@ -29,9 +29,9 @@ Reference guide for what is safe to delete and what must never be touched.
 
 | Location | Why |
 |----------|-----|
-| `~/Library/Application Support/Google/Chrome/` | Passwords, bookmarks, history, extensions, login sessions |
+| `~/Library/Application Support/Google/Chrome/` | Saved logins, bookmarks, history, extensions, login sessions |
 | `~/Library/Application Support/` (general) | App data, preferences, local databases |
-| `~/Library/Keychains/` | Passwords and certificates |
+| `~/Library/Keychains/` | Saved logins and certificates |
 | `~/Library/Mail/` | Email data |
 | `~/Library/Mobile Documents/` | iCloud sync folder |
 | `/System/`, `/Library/` (root) | macOS system files |
