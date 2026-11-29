@@ -93,13 +93,13 @@ On the extension options page (`chrome-extension://fcoeoabgfenejglbffodgkkbkcdhc
 
 1. Navigate to `https://claude.ai/logout`
 2. On the login page, click **"Continue with email"**
-3. Enter the correct email (same as Desktop App — e.g. `ms.apps@msapps.mobi`)
+3. Enter the correct email (same as Desktop App — e.g. `<DESKTOP_ACCOUNT_EMAIL>`)
 4. Claude.ai sends a **magic link** to that email
 5. Open the email inbox for that address and click the magic link:
-   - For `ms.apps@msapps.mobi` (Zoho Workplace): `https://workplace.zoho.com/#mail_app/mail/folder/inbox`
+   - Open the inbox of that address in your own mail provider
    - The magic link email arrives within ~1 minute from `noreply@...mail.anthropic.com`
    - Subject: "Secure link to log in to Claude.ai | {timestamp}"
-   - **Note:** `ms.apps@msapps.mobi` magic link emails are delivered to the `michal@msapps.mobi` Zoho inbox (same org)
+   - **Note:** the magic link may be delivered to a shared or forwarded inbox of the same organization
 6. Clicking the link logs Claude.ai into the correct account in this browser
 
 ### 3a-3: Re-authenticate the extension
@@ -145,13 +145,13 @@ open -a Claude
 
 ---
 
-## Quick Reference: MSApps Account Mapping
+## Quick Reference: Account Mapping
 
 | Side | Account | UUID |
 |------|---------|------|
-| Claude Desktop App (correct) | ms.apps@msapps.mobi | `da5d00b9-5ca9-40ea-a8b5-5052603ff35b` |
-| Chrome extension (correct) | ms.apps@msapps.mobi | `da5d00b9-5ca9-40ea-a8b5-5052603ff35b` |
-| Chrome extension (**wrong/old**) | msmobileapps@gmail.com | `22a74de5-a2af-47b2-b30e-eab1eb168f03` |
+| Claude Desktop App (correct) | `<DESKTOP_ACCOUNT_EMAIL>` | `<ACCOUNT_UUID>` |
+| Chrome extension (correct) | `<DESKTOP_ACCOUNT_EMAIL>` | `<ACCOUNT_UUID>` |
+| Chrome extension (**wrong/old**) | `<OLD_ACCOUNT_EMAIL>` | `<OTHER_ACCOUNT_UUID>` |
 
 Bridge URL: `wss://bridge.claudeusercontent.com/chrome/{UUID}` — both sides must share the same UUID.
 
@@ -159,4 +159,4 @@ Bridge URL: `wss://bridge.claudeusercontent.com/chrome/{UUID}` — both sides mu
 
 ## Root Cause Summary (diagnosed April 2026)
 
-Desktop App switched accounts (Apr 2) to `ms.apps@msapps.mobi`. Chrome extension kept old credentials (`msmobileapps@gmail.com`). Bridge namespaces don't overlap → discovery found nothing → `discoveryComplete=true` got permanently stuck. Fix: log out extension → sign Claude.ai into correct account via magic link → extension re-authenticates via OAuth → restart Desktop App.
+Desktop App switched accounts (Apr 2) to a new account (`<DESKTOP_ACCOUNT_EMAIL>`). Chrome extension kept old credentials (`<OLD_ACCOUNT_EMAIL>`). Bridge namespaces don't overlap → discovery found nothing → `discoveryComplete=true` got permanently stuck. Fix: log out extension → sign Claude.ai into correct account via magic link → extension re-authenticates via OAuth → restart Desktop App.

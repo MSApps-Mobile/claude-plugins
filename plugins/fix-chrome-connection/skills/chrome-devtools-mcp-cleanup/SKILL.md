@@ -15,7 +15,7 @@ description: Diagnose + clean up the recurring chrome-devtools-mcp wedge — mul
 
 `list_pages` works (read-only) but every state-changing tool errors with:
 
-> The browser is already running for /Users/michalshatz/.cache/chrome-devtools-mcp/chrome-profile. Use --isolated to run multiple browser instances.
+> The browser is already running for /Users/<you>/.cache/chrome-devtools-mcp/chrome-profile. Use --isolated to run multiple browser instances.
 
 Root cause: ≥2 concurrent `chrome-devtools-mcp@latest` parents, each spawning Chromium pinned to the shared profile dir. The Chrome that the *current* MCP tries to start collides with one started by a stale MCP parent from an earlier session.
 

@@ -42,7 +42,7 @@ classify as Outcome C yet — first rule out an account mismatch. From a sandbox
    `Control_Chrome.open_url("https://clau.de/chrome/reconnect")` then `tabs_context_mcp(createIfEmpty: true)` — should succeed.
 5. **Match** → real Outcome C (focus pairing or stale `0.sock`).
 
-Real-world fix logged 2026-05-11: extension was `michal@msapps.mobi`, session was `info@msapps.mobi`.
+Real-world fix logged 2026-05-11: extension was on one account, session on another.
 User re-authed extension. Pairing succeeded on first retry — `tabGroupId 523665234`, `tabId 1618993344`.
 
 ## Fix Flow
@@ -65,7 +65,7 @@ conclude Outcome C (sandboxed session can't fix it). Needs user action.
 |------|---------|
 | Cowork session (live) | varies per session — read from task user info block |
 | Chrome extension (correct) | match the Cowork session email |
-| Previously seen (wrong) | michal@msapps.mobi, msmobileapps@gmail.com, ms.apps@msapps.mobi |
+| Previously seen (wrong) | any account other than the session email |
 
 ## Trello Board
 
@@ -76,7 +76,7 @@ Log all health check runs and fixes to the **✅ Done** list on this board.
 
 - Date: 2026-05-23
 - Result: ✅ HEALTHY -- no fix needed
-- Diagnostic: `list_connected_browsers` → 1 browser (deviceId: ec456ec2-7370-4922-a473-a221cb51a5bc, isLocal: true)
+- Diagnostic: `list_connected_browsers` → 1 browser (deviceId: <DEVICE_ID>, isLocal: true)
 - Socket: socket dir `/tmp/claude-mcp-browser-bridge-$(whoami)/` NOT present -- cloud bridge in use
 - `tabs_context_mcp(createIfEmpty:false)` → "No tab group exists" (Chrome connected)
 - `tabs_context_mcp(createIfEmpty:true)` → SUCCESS -- tabGroupId 202217902, tabId 1833342161
@@ -87,7 +87,7 @@ Log all health check runs and fixes to the **✅ Done** list on this board.
 
 - Date: 2026-05-20
 - Result: ✅ HEALTHY - no fix needed
-- Diagnostic: `list_connected_browsers` → 1 browser (deviceId :ec456ec2-7370-4922-a473-a221cb51a5bc)
+- Diagnostic: `list_connected_browsers` → 1 browser (deviceId: <DEVICE_ID>)
 - Socket: `0.sock → 23415.sock` (symlink current), native host `chrome-na` PID 23415 alive
 - Log pattern: `connected=true, authenticated=true, wsState=1` → 10s wait → healthy scheduled-task exit
 - LevelDB: `mcpConnected` present — bridge was paired

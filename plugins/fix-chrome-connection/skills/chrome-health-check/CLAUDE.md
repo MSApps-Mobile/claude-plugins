@@ -33,9 +33,9 @@ dont stop until fixed
 
 | Side | Account |
 |------|---------|
-| Claude Desktop (correct) | ms.apps@msapps.mobi |
-| Chrome extension (correct) | ms.apps@msapps.mobi |
-| Chrome extension (OLD/wrong) | msmobileapps@gmail.com |
+| Claude Desktop (correct) | `<DESKTOP_ACCOUNT_EMAIL>` |
+| Chrome extension (correct) | `<DESKTOP_ACCOUNT_EMAIL>` |
+| Chrome extension (OLD/wrong) | `<OLD_ACCOUNT_EMAIL>` |
 
 ## Trello Board
 
