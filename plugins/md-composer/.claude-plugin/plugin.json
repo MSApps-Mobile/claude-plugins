@@ -1,12 +1,18 @@
 {
   "name": "md-composer",
+  "displayName": "MSApps MD Composer",
   "version": "1.0.3",
   "description": "Audit, compose, and refactor CLAUDE.md files using the 'recipe book, not filing cabinet' pattern — keep memory files scannable, token-lean, and organized across the 4-level hierarchy (enterprise → project → user → local).",
   "author": {
     "name": "MSApps",
-    "url": "https://msapps.mobi"
+    "url": "https://msapps.mobi",
+    "email": "michal@msapps.mobi"
   },
   "homepage": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/md-composer",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/md-composer#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "repository": "https://github.com/MSApps-Mobile/claude-plugins",
   "license": "MIT",
   "keywords": [

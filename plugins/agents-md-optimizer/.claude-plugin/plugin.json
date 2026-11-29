@@ -1,10 +1,18 @@
 {
   "name": "agents-md-optimizer",
+  "displayName": "MSApps Agents MD Optimizer",
   "version": "1.0.3",
   "description": "Audit bloated agent-instruction files (CLAUDE.md, AGENTS.md, and their variants) and rewrite them lean, or author a new one from scratch following the 200-line recipe-book principle. Detects anti-patterns like embedded API docs, negative rules, tutorials, and preemptive file preloads.",
   "author": {
-    "name": "MSApps"
+    "name": "MSApps",
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/agents-md-optimizer#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "repository": "https://github.com/MSApps-Mobile/claude-plugins",
   "license": "MIT",
   "keywords": [
@@ -15,7 +23,5 @@
     "agent-instructions",
     "prompt-engineering",
     "msapps"
-  ],
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms"
+  ]
 }

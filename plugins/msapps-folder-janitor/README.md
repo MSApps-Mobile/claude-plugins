@@ -1,4 +1,4 @@
-# claude-folder-janitor
+# MSApps Folder Janitor (msapps-folder-janitor)
 
 **Dry-run-first cleanup of `~/.claude`.** Lists provably-safe clutter (old `.claude.json` backups, empty
 `session-env` folders, a stale changelog cache, and transcripts of projects whose folders no longer exist)
@@ -66,7 +66,7 @@ Environment variables: `JANITOR_CLAUDE_DIR`, `JANITOR_KEEP_BACKUPS` (1), `JANITO
 ## Tests
 
 ```bash
-bash plugins/claude-folder-janitor/tests/janitor.test.sh
+bash plugins/msapps-folder-janitor/tests/janitor.test.sh
 ```
 
 Builds a fake `~/.claude` with one eligible and one ineligible case per rule, plus every protected path,
@@ -78,7 +78,7 @@ that apply removes exactly those five, and that every protected and ineligible p
 ## Install
 
 ```
-/plugin install claude-folder-janitor@msapps-plugins
+/plugin install msapps-folder-janitor@msapps-plugins
 ```
 
 ## License
