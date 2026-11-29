@@ -192,7 +192,7 @@
       "name": "mac-disk-cleaner",
       "source": "./plugins/mac-disk-cleaner",
       "description": "Free up disk space on Mac by clearing caches, finding large files, and getting smart storage recommendations",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "platforms": [
         "claude-code",
         "cowork"
