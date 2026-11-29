@@ -40,9 +40,12 @@ const health = await admin.healthCheck();
 ```js
 import { createStorefrontClient } from "@opsagents/shopify-sdk";
 
+// Load the Storefront API token from your own secret store; never hardcode a real one.
+const storefrontToken = await loadSecret("shopify-storefront-token");
+
 const storefront = createStorefrontClient({
   shopDomain: "your-store.myshopify.com",
-  storefrontToken: "YOUR_STOREFRONT_TOKEN", // Storefront API token: load it from your own secret store, never hardcode a real one
+  storefrontToken,
 });
 
 const results = await storefront.searchProducts("wool socks");
