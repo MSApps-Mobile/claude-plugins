@@ -1,7 +1,7 @@
 {
   "name": "session-backup",
   "displayName": "MSApps Session Backup",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Automated daily backups of Cowork skills, scheduled tasks, plugins, and configs to Google Drive. Supports multi-account merge and split uploads for large backups.",
   "author": {
     "name": "MSApps",

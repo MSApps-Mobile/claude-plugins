@@ -77,7 +77,7 @@
       "name": "session-backup",
       "source": "./plugins/session-backup",
       "description": "Automated daily backups of Claude session data, skills, and configs to Google Drive",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "platforms": [
         "claude-code",
         "cowork"
