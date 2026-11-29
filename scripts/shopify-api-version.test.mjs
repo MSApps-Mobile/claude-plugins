@@ -109,8 +109,12 @@ function fixture(over = {}) {
     "mcp-server/.env.example": `SHOPIFY_API_VERSION=${over.envPin ?? pin}\n`,
     "mcp-server/manifest.json": JSON.stringify(
       { user_config: { shopify_api_version: { default: over.manifestPin ?? pin } } }, null, 2),
-    ".claude-plugin/plugin.json": JSON.stringify(
-      { mcpServers: { "OpsAgent Shopify": { env: { SHOPIFY_API_VERSION: over.pluginPin ?? pin } } } }, null, 2),
+    ".claude-plugin/plugin.json": JSON.stringify(over.pluginRef
+      ? {
+        mcpServers: { "OpsAgent Shopify": { env: { SHOPIFY_API_VERSION: "${user_config.shopify_api_version}" } } },
+        userConfig: { shopify_api_version: { type: "string", default: over.pluginPin ?? pin } },
+      }
+      : { mcpServers: { "OpsAgent Shopify": { env: { SHOPIFY_API_VERSION: over.pluginPin ?? pin } } } }, null, 2),
     ...(over.extra ?? {}),
   };
   for (const [rel, body] of Object.entries(files)) {
@@ -153,6 +157,12 @@ describe("the checker FAILS on each failure mode measured on this plugin", () =>
     assert.ok(f.some((x) => /plugin\.json/.test(x)), f.join(" | "));
   });
 
+  it(".claude-plugin/plugin.json userConfig default left behind — the env names a plugin option", () => {
+    const f = findingsFor({ pluginRef: true, pluginPin: "2025-04" });
+    assert.ok(f.some((x) => /plugin\.json mcpServers env/.test(x) && /userConfig\.shopify_api_version\.default "2025-04"/.test(x)),
+      f.join(" | "));
+  });
+
   it(".env.example left behind", () => {
     const f = findingsFor({ envPin: "2025-04" });
     assert.ok(f.some((x) => /\.env\.example/.test(x)), f.join(" | "));
@@ -186,6 +196,10 @@ describe("the checker FAILS on each failure mode measured on this plugin", () =>
 describe("vacuity control — a checker that always fails cannot pass this", () => {
   it("a clean fixture produces ZERO findings", () => {
     assert.deepEqual(findingsFor({}), []);
+  });
+
+  it("a clean fixture whose plugin.json env is a ${user_config.*} option also produces ZERO findings", () => {
+    assert.deepEqual(findingsFor({ pluginRef: true }), []);
   });
 
   it("a calendar date is not a version: 2026-04-26 must not read as a stray pin", () => {

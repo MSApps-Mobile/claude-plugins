@@ -40,6 +40,6 @@ Claude Code asks for these when you enable the plugin (plugin options; the token
 - `shopify_default_shop`: `your-store.myshopify.com`
 - `shopify_admin_token`: `shpat_YOUR_TOKEN`
 - `shopify_storefront_token`: `YOUR_STOREFRONT_TOKEN` (optional)
-- `shopify_api_version`: defaults to `2025-04`
+- `shopify_api_version`: defaults to `2026-10`
 
 The plugin passes them to the MCP server as `SHOPIFY_*` variables.

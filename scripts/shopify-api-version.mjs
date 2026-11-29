@@ -178,7 +178,15 @@ export function auditShopifyApiVersion({ root, now = Date.now() }) {
     findings.push(".claude-plugin/plugin.json declares no SHOPIFY_API_VERSION for any mcpServers entry.");
   }
   for (const v of pluginEnvs) {
-    if (v !== pin) findings.push(`.claude-plugin/plugin.json mcpServers env SHOPIFY_API_VERSION is ${v}, not ${pin} — this is the value a plugin install hands the server.`);
+    // The env value may be a `${user_config.<key>}` plugin option: the install then hands
+    // the server that option's value, which is its `userConfig.<key>.default` unless the
+    // user types another one. So the default is the carrier that has to follow the pin.
+    const ref = /^\$\{user_config\.([A-Za-z0-9_]+)\}$/.exec(String(v));
+    const handed = ref ? pluginJson?.userConfig?.[ref[1]]?.default : v;
+    if (handed !== pin) {
+      const shown = ref ? `${v} (userConfig.${ref[1]}.default ${JSON.stringify(handed)})` : v;
+      findings.push(`.claude-plugin/plugin.json mcpServers env SHOPIFY_API_VERSION is ${shown}, not ${pin} — this is the value a plugin install hands the server.`);
+    }
   }
 
   // 4. No file in the plugin still NAMES a different quarterly version outside a comment.
