@@ -1,7 +1,7 @@
 {
   "name": "whatsapp-mcp",
   "displayName": "MSApps WhatsApp MCP",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Connect Claude to WhatsApp — search messages, read conversations, send texts and media, and manage business outreach. Works in any language.",
   "author": {
     "name": "MSApps",
