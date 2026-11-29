@@ -876,7 +876,7 @@
       "name": "zoho-mail-health",
       "source": "./plugins/zoho-mail-health",
       "description": "Daily Zoho Mail health check — verifies accounts are reachable, reads recent inbox messages, sends test emails, and produces a status report",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "platforms": [
         "claude-code",
         "cowork"
