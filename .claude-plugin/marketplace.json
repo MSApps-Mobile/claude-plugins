@@ -667,7 +667,7 @@
       "name": "rtl-chat",
       "source": "./plugins/rtl-chat",
       "description": "Right-to-left text formatting with inline processing — ensures proper display of Hebrew, Arabic, and other RTL scripts in Claude conversations",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "platforms": [
         "claude-code",
         "cowork"
