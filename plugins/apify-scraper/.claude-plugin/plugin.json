@@ -22,5 +22,14 @@
     "datasets",
     "automation",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "apify_api_token": {
+      "type": "string",
+      "title": "Apify API token",
+      "description": "Your Apify API token (Apify Console > Settings > Integrations). Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    }
+  }
 }

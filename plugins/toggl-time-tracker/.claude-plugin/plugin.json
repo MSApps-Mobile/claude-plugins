@@ -21,5 +21,14 @@
     "productivity",
     "reports",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "toggl_api_token": {
+      "type": "string",
+      "title": "Toggl API token",
+      "description": "Your Toggl Track API token (https://track.toggl.com/profile, scroll to API Token). Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    }
+  }
 }
