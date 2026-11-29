@@ -464,7 +464,7 @@
       "name": "wordpress-mcp",
       "source": "./plugins/wordpress-mcp",
       "description": "Manage WordPress sites directly from Claude — content, users, settings, and WooCommerce via the official WordPress MCP Adapter",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "platforms": [
         "claude-code",
         "cowork"
