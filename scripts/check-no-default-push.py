@@ -59,46 +59,6 @@ SKIP_FILE_SUFFIXES = (".test.sh",)
 ENTRY_KEYS = ("plugin", "path", "line", "kind", "reason")
 ALLOWLIST = [
     {
-        "plugin": 'fix-chrome-connection',
-        "path": 'CLAUDE.md',
-        "line": 'git pull --rebase origin main && git push origin main',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'scheduled/fix-chrome-connection/CLAUDE.md',
-        "line": '2. update https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/fix-chrome-connection',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'skills/chrome-health-check/CLAUDE.md',
-        "line": '2. update https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/fix-chrome-connection',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'skills/fix-chrome-connection/SKILL.md',
-        "line": '2. Commit and push:',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'skills/fix-chrome-connection/SKILL.md',
-        "line": 'git pull --rebase origin main && git push origin main',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
         "plugin": 'token-efficiency-audit',
         "path": 'CLAUDE.md',
         "line": '7. If anything new was learned → updates this CLAUDE.md and pushes to GitHub',
