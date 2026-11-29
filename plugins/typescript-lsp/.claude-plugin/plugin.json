@@ -1,7 +1,7 @@
 {
   "name": "typescript-lsp",
   "displayName": "MSApps TypeScript LSP",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Real-time TypeScript and JavaScript code intelligence for Claude — type errors, go-to-definition, find references, and hover via typescript-language-server.",
   "author": {
     "name": "MSApps",
