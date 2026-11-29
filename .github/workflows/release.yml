@@ -160,7 +160,9 @@ jobs:
             COMMITS=$(git log --oneline -10 -- "plugins/$PLUGIN/" 2>/dev/null)
           fi
 
-          DESCRIPTION=$(python3 -c "import json; d=json.load(open('plugins/$PLUGIN/.claude-plugin/plugin.json')); print(d.get('description',''))" 2>/dev/null || echo "")
+          # Card 7uYEVnlQ: the path goes to Python as argv, never inside its
+          # source, so a crafted plugin folder name cannot run as code here.
+          DESCRIPTION=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("description", ""))' "plugins/$PLUGIN/.claude-plugin/plugin.json" 2>/dev/null || echo "")
 
           # Build body in shell (avoids multiline YAML that breaks block indentation)
           {

@@ -16,6 +16,9 @@ on:
       # Card TNCrQi31: a PR that edits only this workflow ran none of its
       # jobs, so a change to the gate itself was never exercised before merge.
       - '.github/workflows/validate-pr.yml'
+      # Card 7uYEVnlQ: plugin-name-as-data.test.py runs release.yml's own
+      # release-notes step, so an edit to release.yml alone must run it too.
+      - '.github/workflows/release.yml'
       # Card rkdB5zOu: the hero plugin count lives in the docs page.
       - 'docs/index.html'
 
@@ -384,6 +387,15 @@ jobs:
       # the bump-version.sh integration run on every build, not once by hand.
       - name: Marketplace versions — prove the guard can FAIL
         run: python3 scripts/marketplace-versions.test.py
+
+      # ── Card 7uYEVnlQ ──────────────────────────────────────────
+      # release.yml runs under contents: write. package-plugin.sh and the
+      # release-notes step pasted the plugin folder name (and the checkout
+      # path) into python3 -c source, so a crafted folder name ran as code.
+      # Crafted names and checkout paths must execute nothing; a plain name
+      # must still package and get its description into the notes.
+      - name: Plugin name reaches Python as data, never as source
+        run: python3 scripts/plugin-name-as-data.test.py
 
       # ── Card czICbElh ──────────────────────────────────────────
       # Nothing here ever read .lsp.json or an inline lspServers block, so an
