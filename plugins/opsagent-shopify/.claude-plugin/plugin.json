@@ -1,7 +1,7 @@
 {
   "name": "opsagent-shopify",
   "displayName": "MSApps OpsAgent Shopify",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "description": "MSApps OpsAgents Shopify plugin — full Admin API + Storefront MCP tools (products CRUD, files, orders, customers, themes, metafields), go-to-market guidance, and @opsagents/shopify-sdk typed contracts.",
   "author": {
     "name": "Michal Shatz / MSApps",
