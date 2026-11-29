@@ -2,7 +2,7 @@
   "name": "notion-memory",
   "displayName": "notion-memory",
   "version": "2.0.3",
-  "description": "Long-term memory for Claude across sessions via Notion — plus the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in",
+  "description": "Long-term memory for Claude across sessions, stored in your own Notion workspace: preferences, decisions, project state and session summaries, saved and forgotten when you ask.",
   "author": {
     "name": "MSApps",
     "url": "https://msapps.mobi",
@@ -20,11 +20,6 @@
     "context",
     "preferences",
     "sessions",
-    "sosa-agents",
-    "knowledge-capture",
-    "meeting-intelligence",
-    "research",
-    "specs",
-    "anthropic-skills"
+    "sosa-agents"
   ]
 }
