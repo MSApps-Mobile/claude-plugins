@@ -33,6 +33,8 @@ for label, got, want in [
     ("relative .mcp.json red", bool(run(srv(["server/index.js"]), inline=False)), True),
     ("anchored green", bool(run(srv(["${CLAUDE_PLUGIN_ROOT}/mcp-server/dist/server.js"]))), False),
     ("npx package green", bool(run({"s": {"command": "npx", "args": ["-y", "@scope/pkg"]}})), False),
+    ("user var root green", bool(run(srv(["${MY_SERVER_DIR}/x/server.js"]))), False),
+    ("root not leading red", bool(run(srv(["x/${CLAUDE_PLUGIN_ROOT}/server.js"]))), True),
     ("flag green", bool(run(srv(["--port", "3000"]))), False),
 ]:
     if got != want:
@@ -40,4 +42,4 @@ for label, got, want in [
 if fails:
     print("FAIL: " + ", ".join(fails))
     sys.exit(1)
-print("OK: 5 cases")
+print("OK: 7 cases")
