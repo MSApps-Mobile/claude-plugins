@@ -363,7 +363,7 @@
       "name": "linkedin-scraper",
       "source": "./plugins/linkedin-scraper",
       "description": "Token-efficient LinkedIn data access — scrape profiles, companies, and jobs via structured MCP, 5-10x cheaper than browser-based approaches",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "platforms": [
         "claude-code",
         "cowork"
