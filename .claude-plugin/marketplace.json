@@ -112,7 +112,7 @@
       "name": "youtube-transcriber",
       "source": "./plugins/youtube-transcriber",
       "description": "Transcribe any YouTube video or entire playlists — no API key required, supports any language",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "platforms": [
         "claude-code",
         "cowork"
