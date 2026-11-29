@@ -1,7 +1,7 @@
 {
   "name": "rtl-chat",
   "displayName": "MSApps RTL Chat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Formats Claude's chat replies for Hebrew right-to-left text, so mixed Hebrew and English stays readable in Claude Desktop and Cowork.",
   "author": {
     "name": "MSApps",

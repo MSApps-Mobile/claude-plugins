@@ -1,7 +1,7 @@
 {
   "name": "swift-lsp",
   "displayName": "swift-lsp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Real-time Swift code intelligence for Claude — instant diagnostics, go-to-definition, find references, and type info via SourceKit-LSP.",
   "author": {
     "name": "MSApps",
