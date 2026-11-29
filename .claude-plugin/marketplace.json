@@ -397,7 +397,7 @@
       "name": "rtl-chat-fixer",
       "source": "./plugins/rtl-chat-fixer",
       "description": "Fixes jumbled text when mixing RTL languages (Hebrew, Arabic, Persian, Urdu) with English in Cowork and Claude Desktop chat",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "platforms": [
         "claude-code",
         "cowork"
