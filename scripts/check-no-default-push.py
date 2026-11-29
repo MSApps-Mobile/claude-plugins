@@ -59,48 +59,8 @@ SKIP_FILE_SUFFIXES = (".test.sh",)
 ENTRY_KEYS = ("plugin", "path", "line", "kind", "reason")
 ALLOWLIST = [
     {
-        "plugin": 'fix-chrome-connection',
-        "path": 'CLAUDE.md',
-        "line": 'git pull --rebase origin main && git push origin main',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'scheduled/fix-chrome-connection/CLAUDE.md',
-        "line": '2. update https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/fix-chrome-connection',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'skills/chrome-health-check/CLAUDE.md',
-        "line": '2. update https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/fix-chrome-connection',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'skills/fix-chrome-connection/SKILL.md',
-        "line": '2. Commit and push:',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
-        "plugin": 'fix-chrome-connection',
-        "path": 'skills/fix-chrome-connection/SKILL.md',
-        "line": 'git pull --rebase origin main && git push origin main',
-        "kind": "TODO",
-        "date": "2026-11-06",
-        "reason": 'Removed by MSApps-Mobile/claude-plugins#77 (card vRdQIur9), open and unmerged on 2026-11-06. #77 deletes this entry in the same change.',
-    },
-    {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '7. If anything new was learned → updates this CLAUDE.md and pushes to GitHub',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -108,7 +68,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": 'git push origin main',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -116,7 +76,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '## ⚠️ Git Push Rule — ALWAYS Push Changes',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -124,7 +84,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '**Whenever ANY file in this plugin is modified — CLAUDE.md, any SKILL.md, references, config, or CONNECTORS.md — push to GitHub.**',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -132,7 +92,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": 'This is not limited to self-learning. If the task modifies ANY local plugin file for ANY reason, it MUST push:',
         "kind": "TODO",
         "date": "2026-11-06",
@@ -140,7 +100,7 @@ ALLOWLIST = [
     },
     {
         "plugin": 'token-efficiency-audit',
-        "path": 'CLAUDE.md',
+        "path": 'MAINTAINERS.md',
         "line": '- Push CLAUDE.md updates to GitHub',
         "kind": "TODO",
         "date": "2026-11-06",
