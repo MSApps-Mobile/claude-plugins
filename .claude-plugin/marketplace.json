@@ -531,7 +531,7 @@
       "name": "cowork-session-fixer",
       "source": "./plugins/cowork-session-fixer",
       "description": "Addresses the 'RPC error: process with name already running' issue in Claude Cowork by identifying and removing orphaned session processes",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "platforms": [
         "claude-code",
         "cowork"
