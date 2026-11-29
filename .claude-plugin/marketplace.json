@@ -979,7 +979,7 @@
       "name": "kotlin-lsp",
       "source": "./plugins/kotlin-lsp",
       "description": "Real-time Kotlin code intelligence for Claude — instant diagnostics, go-to-definition, find references, and type info via kotlin-language-server",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "platforms": [
         "claude-code"
       ],
