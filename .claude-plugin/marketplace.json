@@ -701,7 +701,7 @@
       "name": "skill-campfire",
       "source": "./plugins/skill-campfire",
       "description": "Turn installed Cowork skills into living characters who hang out, joke, argue, and bond around a virtual campfire — SOSA-compliant orchestration layer for creative skill interaction",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "platforms": [
         "claude-code",
         "cowork"
