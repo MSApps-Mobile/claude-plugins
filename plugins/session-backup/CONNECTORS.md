@@ -1,17 +1,23 @@
 # Connectors
 
-## Required: Google Drive Upload
+## Required: your own Google Drive upload web app
 
-This plugin requires a Google Apps Script web app that receives file uploads via HTTP POST.
+The plugin uploads to a Google Apps Script web app **that you deploy in your own Google account**. It is the only network destination (`script.google.com`).
+
+### Setup
+
+1. Create an Apps Script project that accepts the POST payload below, checks `apiKey` against a secret you choose, and writes the file into the `Cowork-Backups` folder of your Drive.
+2. Deploy it as a web app and copy its URL.
+3. Enter the URL as the plugin option `upload_url` and your secret as `api_key` (sensitive). Do not store the key in a file.
 
 ### POST payload format
 
 ```json
 {
-  "fileName": "cowork-skills-backup.zip",
+  "fileName": "skills-backup.zip",
   "content": "<base64-encoded file>",
   "mimeType": "application/zip",
-  "apiKey": "<REDACTED — stored in ~/.cowork-gdrive-config.json>",
+  "apiKey": "YOUR_API_KEY",
   "folderPath": "Cowork-Backups",
   "replaceExisting": true
 }
@@ -23,29 +29,11 @@ This plugin requires a Google Apps Script web app that receives file uploads via
 {
   "success": true,
   "fileId": "...",
-  "fileName": "cowork-skills-backup.zip",
+  "fileName": "skills-backup.zip",
   "fileUrl": "https://drive.google.com/file/d/.../view",
   "folderName": "Cowork-Backups",
   "size": 3415966
 }
 ```
 
-### Optional: GET download endpoint
-
-For merge strategy (preserving old backup content):
-
-```
-GET ?action=download&fileName=cowork-full-backup-latest.zip&apiKey=YOUR_KEY
-```
-
-If unavailable, backup proceeds with new content only (no merge).
-
-### Config file
-
-```json
-// ~/.cowork-gdrive-config.json
-{
-  "url": "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec",
-  "apiKey": "<REDACTED — stored in ~/.cowork-gdrive-config.json>"
-}
-```
+Apps Script answers the POST with a 302 redirect; `scripts/upload.py` follows it with a GET (restricted to `script.googleusercontent.com`) to read the JSON result.
