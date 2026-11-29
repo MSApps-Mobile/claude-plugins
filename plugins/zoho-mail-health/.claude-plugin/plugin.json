@@ -4,7 +4,7 @@
   "version": "0.1.1",
   "description": "Daily Zoho Mail health check — verifies both MSApps accounts are reachable, reads recent inbox messages, sends test emails, and produces a status report.",
   "author": {
-    "name": "MSApps LTD",
+    "name": "MSApps-Mobile",
     "email": "michal@msapps.mobi",
     "url": "https://msapps.mobi"
   },

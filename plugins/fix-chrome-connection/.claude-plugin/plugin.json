@@ -4,7 +4,7 @@
   "version": "0.1.34",
   "description": "Diagnoses and repairs broken Claude in Chrome MCP connections — most common after switching macOS users. Includes an on-demand fix skill, a quick health check, and a pre-configured daily scheduled task.",
   "author": {
-    "name": "MSApps LTD",
+    "name": "MSApps-Mobile",
     "url": "https://msapps.mobi",
     "email": "michal@msapps.mobi"
   },
