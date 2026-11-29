@@ -44,6 +44,23 @@ const server = new McpServer({
   version: "0.2.0",
 });
 
+/**
+ * Array-size bounds. Each is at or above the corresponding Shopify limit, so a
+ * legitimate call is never refused; anything larger is rejected with -32602
+ * instead of being forwarded to Shopify.
+ *  - fileCreate: 250 files per call; fileDelete: 250 ids per call
+ *  - metafieldsSet: 25 metafields per call
+ *  - product tags: 250 per product; product media: 250 per product
+ *  - theme files: the read query takes at most 50 filenames per call
+ *  - cart lines: generous cap for add/update/remove line batches
+ */
+const MAX_FILES_PER_CALL = 250;
+const MAX_METAFIELDS_PER_CALL = 25;
+const MAX_TAGS = 250;
+const MAX_PRODUCT_IMAGES = 250;
+const MAX_THEME_FILENAMES = 50;
+const MAX_CART_LINES = 250;
+
 /** Every tool accepts this shop context. */
 const shopArg = {
   shop: z
@@ -189,6 +206,7 @@ server.tool(
           quantity: z.number().int().min(1).default(1),
         })
       )
+      .max(MAX_CART_LINES)
       .optional()
       .describe("Line items to add."),
     update_items: z
@@ -198,9 +216,10 @@ server.tool(
           quantity: z.number().int().min(0).describe("New quantity. 0 removes the line."),
         })
       )
+      .max(MAX_CART_LINES)
       .optional()
       .describe("Existing lines to change."),
-    remove_line_ids: z.array(z.string()).optional().describe("Line IDs to remove outright."),
+    remove_line_ids: z.array(z.string()).max(MAX_CART_LINES).optional().describe("Line IDs to remove outright."),
   },
   async ({ shop, cart_id, add_items, update_items, remove_line_ids }) => {
     try {
@@ -355,12 +374,12 @@ server.tool(
     descriptionHtml: z.string().optional().describe("Product description in HTML."),
     vendor: z.string().optional().describe("Product vendor/brand."),
     productType: z.string().optional().describe("Product type."),
-    tags: z.array(z.string()).optional().describe("Product tags."),
+    tags: z.array(z.string()).max(MAX_TAGS).optional().describe("Product tags."),
     status: z.enum(["ACTIVE", "DRAFT", "ARCHIVED"]).optional().describe("Product status (default DRAFT)."),
     images: z.array(z.object({
       src: z.string().describe("Image URL to import."),
       altText: z.string().optional(),
-    })).optional().describe("Product images to attach."),
+    })).max(MAX_PRODUCT_IMAGES).optional().describe("Product images to attach."),
   },
   async ({ shop, title, descriptionHtml, vendor, productType, tags, status, images }) => {
     try {
@@ -389,7 +408,7 @@ server.tool(
     descriptionHtml: z.string().optional().describe("New description in HTML."),
     vendor: z.string().optional().describe("New vendor."),
     productType: z.string().optional().describe("New product type."),
-    tags: z.array(z.string()).optional().describe("New tags (replaces all)."),
+    tags: z.array(z.string()).max(MAX_TAGS).optional().describe("New tags (replaces all)."),
     status: z.enum(["ACTIVE", "DRAFT", "ARCHIVED"]).optional().describe("New status."),
   },
   async ({ shop, id, title, descriptionHtml, vendor, productType, tags, status }) => {
@@ -455,7 +474,7 @@ server.tool(
       originalSource: z.string().url().describe("Public URL of the file to import (Shopify fetches it)."),
       alt: z.string().optional().describe("Alt text for images."),
       contentType: z.enum(["IMAGE", "FILE"]).optional().describe("Content type hint (default IMAGE)."),
-    })).min(1).describe("Files to upload. Each needs a publicly accessible URL."),
+    })).min(1).max(MAX_FILES_PER_CALL).describe("Files to upload. Each needs a publicly accessible URL."),
   },
   async ({ shop, files }) => {
     try {
@@ -472,7 +491,7 @@ server.tool(
   "Delete files from Shopify Files by their GIDs. Permanent. Requires SHOPIFY_ADMIN_TOKEN.",
   {
     ...shopArg,
-    file_ids: z.array(z.string().min(1)).min(1).describe("File GIDs to delete, e.g. ['gid://shopify/MediaImage/123']."),
+    file_ids: z.array(z.string().min(1)).min(1).max(MAX_FILES_PER_CALL).describe("File GIDs to delete, e.g. ['gid://shopify/MediaImage/123']."),
   },
   async ({ shop, file_ids }) => {
     try {
@@ -564,7 +583,7 @@ server.tool(
   {
     ...shopArg,
     theme_id: z.string().min(1).describe("Theme GID, e.g. gid://shopify/OnlineStoreTheme/144951804013."),
-    filenames: z.array(z.string().min(1)).min(1).describe("File paths within the theme, e.g. ['sections/header.liquid', 'config/settings_data.json']."),
+    filenames: z.array(z.string().min(1)).min(1).max(MAX_THEME_FILENAMES).describe("File paths within the theme, e.g. ['sections/header.liquid', 'config/settings_data.json']."),
   },
   async ({ shop, theme_id, filenames }) => {
     try {
@@ -589,7 +608,7 @@ server.tool(
       key: z.string().describe("Metafield key."),
       value: z.string().describe("Metafield value (JSON-encoded for complex types)."),
       type: z.string().describe("Metafield type, e.g. 'single_line_text_field', 'json', 'number_integer'."),
-    })).min(1).describe("Metafields to set."),
+    })).min(1).max(MAX_METAFIELDS_PER_CALL).describe("Metafields to set."),
   },
   async ({ shop, metafields }) => {
     try {
@@ -623,6 +642,13 @@ server.tool(
 
 async function main() {
   const transport = new StdioServerTransport();
+  // The SDK's stdio transport drops a single message larger than its read-buffer
+  // cap (10 MiB by default), closes itself and leaves nothing on the event loop,
+  // so the process used to exit 0 with no output. Surface that as a failure.
+  server.server.onerror = (error) => {
+    console.error("[opsagent-shopify-mcp] transport error:", error.message);
+    if (/ReadBuffer exceeded/.test(error.message)) process.exitCode = 1;
+  };
   await server.connect(transport);
   console.error(
     `[opsagent-shopify-mcp] v0.2.0 ready. shop: ${process.env.SHOPIFY_DEFAULT_SHOP || "(unset)"}, admin: ${process.env.SHOPIFY_ADMIN_TOKEN ? "configured" : "not set"}`
