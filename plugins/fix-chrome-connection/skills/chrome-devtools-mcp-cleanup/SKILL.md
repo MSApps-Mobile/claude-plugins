@@ -1,6 +1,6 @@
 ---
 name: chrome-devtools-mcp-cleanup
-description: Diagnose + clean up the recurring chrome-devtools-mcp wedge — multiple stale `chrome-devtools-mcp@latest` parent processes colliding on the shared `~/.cache/chrome-devtools-mcp/chrome-profile` directory. Use when state-changing tools (new_page, navigate_page, select_page, take_snapshot) error with "The browser is already running for /Users/.../chrome-profile. Use --isolated to run multiple browser instances." while `list_pages` still works. Card #223 (CvjIx0qZ).
+description: Diagnose + clean up the recurring chrome-devtools-mcp wedge — multiple stale `chrome-devtools-mcp@latest` parent processes colliding on the shared `~/.cache/chrome-devtools-mcp/chrome-profile` directory. Use when state-changing tools (new_page, navigate_page, select_page, take_snapshot) error with "The browser is already running for /Users/.../chrome-profile. Use --isolated to run multiple browser instances." while `list_pages` still works. 
 ---
 
 # chrome-devtools-mcp wedge cleanup
@@ -15,11 +15,11 @@ description: Diagnose + clean up the recurring chrome-devtools-mcp wedge — mul
 
 `list_pages` works (read-only) but every state-changing tool errors with:
 
-> The browser is already running for /Users/<you>/.cache/chrome-devtools-mcp/chrome-profile. Use --isolated to run multiple browser instances.
+> The browser is already running for <home>/.cache/chrome-devtools-mcp/chrome-profile. Use --isolated to run multiple browser instances.
 
 Root cause: ≥2 concurrent `chrome-devtools-mcp@latest` parents, each spawning Chromium pinned to the shared profile dir. The Chrome that the *current* MCP tries to start collides with one started by a stale MCP parent from an earlier session.
 
-The permanent fix landed in `~/.claude.json` (per-user MCP config) — the chrome-devtools server now passes `--isolated` so each session gets its own profile. This skill is the one-time cleanup for hosts where stale parents accumulated *before* that fix.
+The permanent fix is configuration: run chrome-devtools-mcp with `--isolated` so each session gets its own profile. This skill is the one-time cleanup for hosts where stale parents accumulated *before* that fix.
 
 ## When to invoke
 
@@ -41,13 +41,7 @@ ps -eo pid,ppid,etime,command \
 ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 ```
 
-If only ONE parent shows up: the wedge is unrelated to staleness — verify the new `--isolated` flag is in `~/.claude.json`:
-
-```bash
-grep -A6 '"chrome-devtools"' ~/.claude.json | head -10
-```
-
-Should show `"--isolated"` in the args array. If missing, add it (close every Claude Code window first; the change picks up at next launch).
+If only ONE parent shows up: the wedge is unrelated to staleness. Check the server's args with `claude mcp get chrome-devtools` (this skill does not read `~/.claude.json` directly, since it can contain secrets). It should list `--isolated`. If missing, tell the user to add it themselves (`claude mcp remove` then `claude mcp add ... -- npx chrome-devtools-mcp@latest --isolated`) and restart Claude Code.
 
 ## Cleanup — only when ≥2 parents found
 
@@ -62,7 +56,7 @@ ps -eo pid,ppid,etime,command | awk '/chrome-devtools-mcp@latest/ && !/awk/' \
     done
 ```
 
-Identify the parent **owned by the current session** (its ppid corresponds to your active Claude Code process — `pgrep -f "claude.*-l" | head` or check the session you're running in). Keep that one; kill the others:
+**Show the user the PID list and get an explicit OK for each PID before killing it.** Identify the parent **owned by the current session** (its ppid corresponds to your active Claude Code process — `pgrep -f "claude.*-l" | head` or check the session you're running in). Keep that one; kill the others:
 
 ```bash
 # Pseudocode — REVIEW each PID before running. Replace <ORPHAN_PID> with the
@@ -94,25 +88,7 @@ ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 
 ## After cleanup — confirm the permanent fix is in place
 
-```bash
-grep -A6 '"chrome-devtools"' ~/.claude.json | head -10
-```
-
-You should see:
-
-```json
-"chrome-devtools": {
-  "type": "stdio",
-  "command": "npx",
-  "args": [
-    "chrome-devtools-mcp@latest",
-    "--isolated"
-  ],
-  "env": {}
-}
-```
-
-With `--isolated` in place, future sessions will each get their own Chromium profile directory under a tmp path — no more SingletonLock collisions, even if multiple Claude Code windows are open.
+Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. With it, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
 
 ## Why we chose --isolated over per-PID userDataDir
 
@@ -126,6 +102,4 @@ With `--isolated` in place, future sessions will each get their own Chromium pro
 
 ## Refs
 
-- Card #223: https://trello.com/c/CvjIx0qZ
 - Sibling skill (Claude-in-Chrome extension): `/fix-chrome-connection`
-- Permanent fix landed: `~/.claude.json` chrome-devtools args now `["chrome-devtools-mcp@latest", "--isolated"]` (2026-05-06)
