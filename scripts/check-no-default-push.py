@@ -106,16 +106,6 @@ ALLOWLIST = [
         "date": "2026-11-06",
         "reason": 'Removed by MSApps-Mobile/claude-plugins#76 (card ubBZgFTJ), open and unmerged on 2026-11-06. #76 deletes this entry in the same change.',
     },
-    {
-        "plugin": "notion-memory",
-        "path": "skills/notion-knowledge-capture/examples/how-to-guide.md",
-        "line": "git push origin v1.2.3",
-        "kind": "permanent",
-        "reason": (
-            "Sample document text shown to the user as an example how-to guide "
-            "(a release tag push), not an instruction the plugin gives the agent."
-        ),
-    },
 ]
 
 SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\|")

@@ -99,12 +99,13 @@ what we did":
 When the user says "forget X", "delete X from memory", or "remove X":
 
 1. Search for the relevant content in Notion
-2. Remove or clear the specific entry
-3. Confirm what was removed
+2. Show the user the exact entry you found and ask them to confirm before removing anything
+3. Remove only that entry; never clear a whole page or category
+4. Confirm what was removed
 
-## Automatic Memory Triggers
+## Memory Suggestions
 
-Watch for these patterns and proactively save to memory:
+When the user says one of these, offer to save it, and save only after they agree (an explicit "remember…" counts as agreement):
 
 | User says... | Action |
 |-------------|--------|
