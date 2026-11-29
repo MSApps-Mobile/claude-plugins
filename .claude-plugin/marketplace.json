@@ -14,7 +14,7 @@
       "name": "google-drive-upload",
       "source": "./plugins/google-drive-upload",
       "description": "Upload files from Claude directly to Google Drive — unlimited uploads, completely free",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "platforms": [
         "claude-code",
         "cowork"
