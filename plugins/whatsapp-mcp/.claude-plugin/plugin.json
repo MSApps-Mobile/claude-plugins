@@ -23,5 +23,13 @@
     "business",
     "follow-up",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "whatsapp_mcp_path": {
+      "type": "directory",
+      "title": "WhatsApp MCP folder",
+      "description": "Folder where you cloned whatsapp-mcp (it holds whatsapp-mcp-server/).",
+      "required": true
+    }
+  }
 }

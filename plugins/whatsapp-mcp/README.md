@@ -13,6 +13,8 @@ This plugin gives Claude full access to your WhatsApp account through an MCP bri
 
 ## Install (marketplace first)
 
+> **Settings:** when you turn this plugin on, Claude asks for the **WhatsApp MCP folder** (a `userConfig` option): the folder where you cloned whatsapp-mcp. You no longer need to export `WHATSAPP_MCP_PATH`. Change it later from `/config` (Claude Code) or the plugin's settings.
+
 This plugin ships in the **[MSApps-Mobile/claude-plugins](https://github.com/MSApps-Mobile/claude-plugins)** marketplace.
 
 **Claude Code (CLI):**
@@ -107,13 +109,9 @@ go build -o whatsapp-bridge
 
 On first run, scan the QR code with WhatsApp (Settings → Linked Devices → Link a Device).
 
-### 3. Set the environment variable
+### 3. Point the plugin at your clone
 
-```bash
-export WHATSAPP_MCP_PATH="$HOME/whatsapp-mcp"
-```
-
-Add this to your `~/.zshrc` or `~/.bashrc` to persist it.
+When you enable the plugin, Claude asks for the **WhatsApp MCP folder**. Enter the folder you cloned in step 1 (for example `~/whatsapp-mcp`). No environment variable or shell profile edit is needed.
 
 ### 4. Confirm the marketplace plugin is installed
 
