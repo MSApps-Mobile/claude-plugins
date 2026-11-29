@@ -226,7 +226,7 @@
       "name": "vm-disk-cleanup",
       "source": "./plugins/vm-disk-cleanup",
       "description": "Prevent and recover from disk-full (ENOSPC) errors in Cowork session VMs and Claude Code sandboxes. 3-phase cleanup: caches, temp files, build artifacts, node_modules.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "platforms": [
         "claude-code",
         "cowork"
