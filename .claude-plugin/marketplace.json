@@ -295,7 +295,7 @@
       "name": "apollo",
       "source": "./plugins/apollo",
       "description": "Prospect, enrich leads, and load outreach sequences with Apollo.io — one-click MCP server integration with skills for enrichment, prospecting, and sequence loading",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "platforms": [
         "claude-code",
         "cowork"
