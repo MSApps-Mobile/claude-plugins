@@ -4,7 +4,7 @@
   "version": "1.0.2",
   "description": "Real-time Java code intelligence for Claude — compile errors, go-to-definition, find references, and type info via Eclipse JDT Language Server (jdtls).",
   "author": {
-    "name": "MSApps",
+    "name": "MSApps LTD",
     "email": "michal@msapps.mobi",
     "url": "https://msapps.mobi"
   },

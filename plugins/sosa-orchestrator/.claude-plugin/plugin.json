@@ -4,7 +4,7 @@
   "version": "1.0.4",
   "description": "SOSA Orchestrator — token-aware task prioritization and budget management for Claude sessions. Ranks tasks by importance vs. cost, tracks consumption in real time, and pauses work before budget boundaries are crossed.",
   "author": {
-    "name": "MSApps Research",
+    "name": "MSApps LTD",
     "url": "https://msapps.mobi",
     "email": "michal@msapps.mobi"
   },
