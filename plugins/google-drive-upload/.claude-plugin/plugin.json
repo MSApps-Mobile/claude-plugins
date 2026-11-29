@@ -1,7 +1,7 @@
 {
   "name": "google-drive-upload",
   "displayName": "MSApps Google Drive Upload",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Upload files from Claude directly to Google Drive — completely free, unlimited uploads",
   "author": {
     "name": "MSApps",
