@@ -841,14 +841,14 @@
       "name": "token-efficiency-audit",
       "source": "./plugins/token-efficiency-audit",
       "description": "Audits and optimizes token usage across skills, scheduled tasks, plugins, and MCP connectors — SOSA Supervised pillar enforcement for efficiency requirements",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "platforms": [
         "claude-code",
         "cowork"
       ],
       "author": {
         "name": "MSApps",
-        "email": "michal@msapps.mobi"
+        "email": "info@msapps.mobi"
       },
       "homepage": "https://msapps.mobi/plugins",
       "repository": "https://github.com/MSApps-Mobile/claude-plugins",

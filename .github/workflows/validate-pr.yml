@@ -476,6 +476,18 @@ jobs:
       - name: Shipped plugins — prove the guard can FAIL
         run: python3 scripts/check-no-default-push.test.py
 
+      # ── Directory package allow-list ───────────────────────────
+      # The Claude directory accepts a short file list from an unverified org
+      # and refuses shebangs, package-manager files, and extra manifests.
+      # Enforced for token-efficiency-audit. Every other plugin is report-only
+      # in this job, so a pre-existing extra file elsewhere cannot fail CI.
+      # --enforce-all is the opt-in that fails the whole catalogue.
+      - name: Directory package — allow-list (token-efficiency-audit enforced)
+        run: python3 scripts/check-directory-package.py --root .
+
+      - name: Directory package — prove the guard can FAIL
+        run: python3 scripts/check-directory-package.test.py
+
       # ── Card ZfYaOKs4 ──────────────────────────────────────────
       # scripts/check-plugin-name.sh is the one shell copy of the plugin-name
       # guard that the validate and tests jobs run first, but its refuse
