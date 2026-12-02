@@ -19,6 +19,13 @@ set -euo pipefail
 
 PLUGIN_NAME="${1:?Usage: package-plugin.sh <plugin-name> [output-dir]}"
 OUTPUT_DIR="${2:-dist}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Card 7uYEVnlQ: the plugin name is a folder name from merged repo content and
+# release.yml runs this under contents: write. Refuse any name outside
+# ^[a-z0-9-]+$ (the same guard bump-version.sh runs), and pass the name and
+# path to Python only as argv, never inside its source.
+bash "$SCRIPT_DIR/check-plugin-name.sh" "$PLUGIN_NAME"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 PLUGIN_DIR="$REPO_ROOT/plugins/$PLUGIN_NAME"
 CLAUDE_PLUGIN_DIR="$PLUGIN_DIR/.claude-plugin"
@@ -40,7 +47,7 @@ if [[ ! -f "$CLAUDE_PLUGIN_DIR/plugin.json" ]]; then
 fi
 
 # ── Read version from plugin.json ───────────────────
-VERSION=$(python3 -c "import json; d=json.load(open('$CLAUDE_PLUGIN_DIR/plugin.json')); print(d['version'])" 2>/dev/null)
+VERSION=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$CLAUDE_PLUGIN_DIR/plugin.json" 2>/dev/null)
 if [[ -z "$VERSION" ]]; then
   echo "::error::Could not read version from plugin.json"
   exit 1
