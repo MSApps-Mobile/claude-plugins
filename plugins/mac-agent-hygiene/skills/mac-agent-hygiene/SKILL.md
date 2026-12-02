@@ -56,7 +56,8 @@ worktree with `--force`.
 
 ## Configuration
 
-Optional file `~/.config/mac-agent-hygiene/config.env`, sourced by the script:
+Optional file `~/.config/mac-agent-hygiene/config.env`, read as data and never run (`KEY=VALUE` for the
+`HYG_` settings below; `$HOME` is the only expansion; `HYG_GIT`/`HYG_GH` are environment-only):
 
 ```bash
 HYG_WT_ROOT="$HOME/code"      # where agent worktrees live
