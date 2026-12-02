@@ -9,6 +9,7 @@
 #   KNOWN-NEGATIVE  a tool that is not installed keeps its cache (uv-not-found); nothing is removed
 #   KNOWN-NEGATIVE  apply REFUSES a hand-written tool-caches line for any other path
 #   KNOWN-NEGATIVE  the cache directory itself is never rm -rf'd by hygiene (the stub decides what goes)
+#   KNOWN-NEGATIVE  a running `node …/npm-cli.js` (what npm really is) keeps the npm cache (npm-is-running)
 #   KNOWN-POSITIVE  a kept worktree carries its reason in the plan row; LOW shortens the idle window
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -45,7 +46,9 @@ export HYG_UV="$FX/bin/uv" HYG_NPM="$FX/bin/npm"
 fill(){ rm -rf "$HYG_UV_CACHE" "$HYG_NPM_CACHE"; mkdir -p "$HYG_UV_CACHE" "$HYG_NPM_CACHE"
   dd if=/dev/zero of="$HYG_UV_CACHE/stale" bs=1024 count=2048 2>/dev/null
   dd if=/dev/zero of="$HYG_UV_CACHE/live" bs=1024 count=1024 2>/dev/null
-  dd if=/dev/zero of="$HYG_NPM_CACHE/blob" bs=1024 count=512 2>/dev/null; : > "$CALLS"; }
+  dd if=/dev/zero of="$HYG_NPM_CACHE/blob" bs=1024 count=512 2>/dev/null; : > "$CALLS"
+  # age the entries: a cache written to in the last HYG_TC_IDLE_MIN minutes is treated as in use
+  find "$HYG_UV_CACHE" "$HYG_NPM_CACHE" -exec touch -t "$(date -v-1d +%Y%m%d%H%M)" {} + 2>/dev/null; }
 
 # ---- OK disk: prune / verify --------------------------------------------------------------------
 fill
@@ -80,6 +83,44 @@ printf 'tool-caches\t%s\ntool-caches\t%s\n' "$HOME/Documents" "$HYG_UV_CACHE/liv
 /bin/bash "$HYG" apply "$FX/hand.tsv" > "$FX/hand.out" 2>&1
 [ -f "$HOME/Documents/x" ] && [ -f "$HYG_UV_CACHE/live" ] && ok "apply refuses hand-written tool-caches paths" || bad "apply refuses hand-written tool-caches paths"
 awk -F'\t' '$2=="refused"' "$FX/hand.out" | wc -l | tr -d ' '  | grep -qx 2 && ok "both hand-written lines reported refused" || bad "both hand-written lines reported refused"
+
+# ---- running tool: a REAL long-running process must block the clean (CTO review 6157912942) -----
+# npm never shows up as a process named `npm`: it runs as `node …/npm-cli.js install` (title `npm run w`
+# for a lifecycle script). `pgrep -x npm` is blind to it, so the guard matches the full command line.
+fill
+mkdir -p "$FX/lib/node_modules/npm/bin"
+printf 'setInterval(function(){},1000);\n' > "$FX/lib/node_modules/npm/bin/npm-cli.js"
+if command -v node >/dev/null 2>&1; then SIM=(node "$FX/lib/node_modules/npm/bin/npm-cli.js" install)
+else printf '#!/bin/bash\nsleep 60\n' > "$FX/lib/node_modules/npm/bin/npm-cli.js"; SIM=(/bin/bash "$FX/lib/node_modules/npm/bin/npm-cli.js" install); fi
+"${SIM[@]}" >/dev/null 2>&1 & SIMPID=$!
+sleep 1
+/usr/bin/pgrep -x npm >/dev/null && echo "note: a process literally named npm exists on this host"
+HYG_LOW_GB=999999 /bin/bash "$HYG" plan > "$PLAN"
+awk -F'\t' '$1=="tool-caches"&&$2=="keep"&&$4=="npm-is-running"' "$PLAN" | grep -q "$HYG_NPM_CACHE" && ok "node .../npm-cli.js running: npm cache kept (npm-is-running)" || { bad "node .../npm-cli.js running: npm cache kept (npm-is-running)"; cat "$PLAN"; }
+awk -F'\t' '$1=="tool-caches"&&$2=="remove"' "$PLAN" | grep -q "$HYG_NPM_CACHE" && bad "running npm: cache must not be a remove row" || ok "running npm: cache is not a remove row"
+printf 'tool-caches\t%s\n' "$HYG_NPM_CACHE" > "$FX/run.tsv"; : > "$CALLS"
+HYG_LOW_GB=999999 /bin/bash "$HYG" apply "$FX/run.tsv" > "$FX/run.out" 2>&1
+grep -q '^npm cache' "$CALLS" && bad "running npm: apply must not call npm cache" || ok "running npm: apply did not call npm cache"
+awk -F'\t' '$2=="kept"||$2=="refused"||$2=="keep"' "$FX/run.out" | grep -q 'npm-is-running' && ok "running npm: apply reports npm-is-running" || { bad "running npm: apply reports npm-is-running"; cat "$FX/run.out"; }
+kill "$SIMPID" 2>/dev/null; wait "$SIMPID" 2>/dev/null
+HYG_LOW_GB=999999 /bin/bash "$HYG" plan > "$PLAN"
+awk -F'\t' '$1=="tool-caches"&&$2=="remove"&&$4=="low-disk-full-clean"' "$PLAN" | grep -q "$HYG_NPM_CACHE" && ok "npm process gone: cache planned again" || bad "npm process gone: cache planned again"
+# `npm exec <server>` (what the MCP launchers are) is always up and holds no cache lock: not a blocker by itself
+printf 'setInterval(function(){},1000);\n' > "$FX/lib/node_modules/npm/bin/npm-cli.js"
+( exec -a "npm exec some-mcp@latest" /bin/sleep 30 ) >/dev/null 2>&1 & EXE=$!; sleep 0.5
+HYG_LOW_GB=999999 /bin/bash "$HYG" plan > "$PLAN"
+awk -F'\t' '$1=="tool-caches"&&$2=="remove"&&$4=="low-disk-full-clean"' "$PLAN" | grep -q "$HYG_NPM_CACHE" && ok "long-lived npm exec launcher alone does not block an idle cache" || bad "long-lived npm exec launcher alone does not block an idle cache"
+# ...but a cache written a moment ago (an npx / npm exec fetching right now) is kept
+touch "$HYG_NPM_CACHE/blob"
+HYG_LOW_GB=999999 /bin/bash "$HYG" plan > "$PLAN"
+awk -F'\t' '$1=="tool-caches"&&$2=="keep"&&$4=="npm-cache-active"' "$PLAN" | grep -q "$HYG_NPM_CACHE" && ok "recently written npm cache kept (npm-cache-active)" || { bad "recently written npm cache kept (npm-cache-active)"; cat "$PLAN"; }
+kill "$EXE" 2>/dev/null; wait "$EXE" 2>/dev/null
+fill
+# a bystander whose argv merely mentions npm in a prompt-like string is not npm
+( exec -a "claude -p please run npm test later" /bin/sleep 30 ) >/dev/null 2>&1 & BYS=$!; sleep 0.5
+HYG_LOW_GB=999999 /bin/bash "$HYG" plan > "$PLAN"
+awk -F'\t' '$1=="tool-caches"&&$2=="keep"&&$4=="npm-is-running"' "$PLAN" | grep -q . && bad "bystander mentioning npm must not block" || ok "bystander mentioning npm does not block"
+kill "$BYS" 2>/dev/null; wait "$BYS" 2>/dev/null
 
 # ---- keep reasons + LOW idle window -------------------------------------------------------------
 G=$(command -v git) || { echo "SKIP worktree part: no git"; echo "tool-caches: $NOK ok, $FAILN failed"; [ $FAILN = 0 ]; exit; }

@@ -320,6 +320,28 @@ tool_bin(){  # $1 = tool name, $2 = explicit override → absolute path of an ex
   for c in "$(command -v "$1" 2>/dev/null)" "$HOME/.local/bin/$1" "$HOME/.cargo/bin/$1" /opt/homebrew/bin/"$1" /usr/local/bin/"$1"; do
     [ -n "$c" ] && [ -x "$c" ] && { printf '%s' "$c"; return 0; }
   done; return 1; }
+# Is the tool running? `pgrep -x npm` is blind to npm: it runs as `node …/npm-cli.js install` (or a title like
+# `npm run w`), never as a process named npm (CTO review 6157912942). So read the FULL command line of every
+# process: skip leading interpreters/flags (node, bash, env …), and if the program or script is npm / npx /
+# npm-cli.js it counts, unless its verb is `exec`/`x`: `npm exec <mcp-server>` is a long-lived launcher that
+# is always up on an agent Mac and holds no cache lock, so it is covered by tool_cache_active (recent writes)
+# instead. `claude -p "…npm test…"` is not npm (its first word is claude). A native binary (uv) matches -x.
+tool_running(){ local t="$1"
+  /usr/bin/pgrep -qx "$t" && return 0
+  [ "$t" = npm ] || return 1
+  /bin/ps -axww -o command= 2>/dev/null | /usr/bin/awk '
+    function base(x){ sub(/.*\//,"",x); return x }
+    { i=1; while (i<=NF && (base($i) ~ /^(node|nodejs|bash|sh|zsh|env)$/ || $i ~ /^-/)) i++
+      if (i>NF || base($i) !~ /^(npm|npx|npm-cli\.js|npx-cli\.js)$/) next
+      v=""; for (j=i+1;j<=NF;j++) if ($j !~ /^-/) { v=$j; break }
+      if (v=="exec" || v=="x" || base($i) ~ /^npx/) next
+      found=1; exit }
+    END { exit found?0:1 }'; }
+# A cache that was written to a moment ago has a live writer (an `npx`/`npm exec` fetching, an install whose
+# process we could not see): leave it. HYG_TC_IDLE_MIN minutes (default 10); 0 disables the check.
+tool_cache_active(){ local m="${HYG_TC_IDLE_MIN:-10}"
+  [ "$m" -gt 0 ] 2>/dev/null || return 1
+  [ -n "$(/usr/bin/find "$1" -type f -mmin "-$m" -print -quit 2>/dev/null)" ]; }
 check_toolcache(){ local p="$1"
   TC_TOOL=""; TC_BIN=""; TC_MODE=""
   case "$p" in
@@ -328,7 +350,8 @@ check_toolcache(){ local p="$1"
     *) REASON=not-a-listed-tool-cache; return 1;; esac
   [ -d "$p" ] || { REASON=missing; return 1; }
   [ -n "$TC_BIN" ] || { REASON="$TC_TOOL-not-found"; return 1; }
-  /usr/bin/pgrep -qx "$TC_TOOL" && { REASON="$TC_TOOL-is-running"; return 1; }
+  tool_running "$TC_TOOL" && { REASON="$TC_TOOL-is-running"; return 1; }
+  tool_cache_active "$p" && { REASON="$TC_TOOL-cache-active"; return 1; }
   if [ "$DISK_LOW" = 1 ] && ! inuse "$p"; then TC_MODE=clean; REASON=low-disk-full-clean
   else TC_MODE=prune; REASON=prune-unused-size-is-upper-bound; fi
   return 0; }
