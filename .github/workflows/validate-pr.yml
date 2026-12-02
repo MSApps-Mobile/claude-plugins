@@ -412,6 +412,14 @@ jobs:
       - name: LSP server configs — prove the guard can FAIL
         run: python3 scripts/check-lsp-config.test.py
 
+      # Card jVl66yzN: a local MCP server script arg must be anchored at
+      # ${CLAUDE_PLUGIN_ROOT}, never cwd-relative.
+      - name: MCP server args — anchored at the plugin root
+        run: python3 scripts/check-mcp-args-plugin-root.py --root .
+
+      - name: MCP server args — prove the guard can FAIL
+        run: python3 scripts/check-mcp-args-plugin-root.test.py
+
       # ── Card IcsmluvI ──────────────────────────────────────────
       # The matrix entry (a directory name from the PR's own files) was pasted
       # into run: scripts as text, so a directory named with a command
