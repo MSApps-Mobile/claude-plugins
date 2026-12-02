@@ -424,6 +424,16 @@ jobs:
       - name: LSP server configs — prove the guard can FAIL
         run: python3 scripts/check-lsp-config.test.py
 
+      # ── Card qn7w3OsR ──────────────────────────────────────────
+      # bump-version.sh and package-plugin.sh run in release.yml steps that
+      # hold a write token, and printed the checkout path, the plugin.json
+      # version and other values raw in ::error:: and status lines. A newline
+      # in one of them started a workflow-command line of its own. Each value
+      # now goes through scripts/gha-escape.sh; this runs both scripts with a
+      # newline + ::set-output / ::error:: payload and fails on any injected line.
+      - name: Release scripts — no workflow-command injection
+        run: python3 scripts/gha-escape.test.py
+
       # ── Card IcsmluvI ──────────────────────────────────────────
       # The matrix entry (a directory name from the PR's own files) was pasted
       # into run: scripts as text, so a directory named with a command

@@ -22,10 +22,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # and path only as argv, never inside its source.
 bash "$SCRIPT_DIR/check-plugin-name.sh" "$PLUGIN_NAME"
 
+# Card qn7w3OsR: every value printed below (the checkout path, the version from
+# plugin.json, the bump type) goes through gha_escape, so a newline in it cannot
+# start a workflow-command line of its own in the release log.
+source "$SCRIPT_DIR/gha-escape.sh"
+
 PLUGIN_JSON="$REPO_ROOT/plugins/$PLUGIN_NAME/.claude-plugin/plugin.json"
 
 if [[ ! -f "$PLUGIN_JSON" ]]; then
-  echo "::error::plugin.json not found: $PLUGIN_JSON"
+  echo "::error::$(gha_escape "plugin.json not found: $PLUGIN_JSON")"
   exit 1
 fi
 
@@ -42,7 +47,7 @@ PYEOF
 # result names the release tag, so accept only plain x.y.z - the same rule
 # validate-pr.yml applies to plugin.json.
 if [[ ! "$CURRENT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "::error::version in $PLUGIN_JSON is not x.y.z: '$CURRENT'"
+  echo "::error::$(gha_escape "version in $PLUGIN_JSON is not x.y.z: '$CURRENT'")"
   exit 1
 fi
 IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
@@ -52,7 +57,7 @@ case "$BUMP_TYPE" in
   minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
   patch) PATCH=$((PATCH + 1)) ;;
   *)
-    echo "::error::Invalid bump type '$BUMP_TYPE'. Use major|minor|patch"
+    echo "::error::$(gha_escape "Invalid bump type '$BUMP_TYPE'. Use major|minor|patch")"
     exit 1
     ;;
 esac

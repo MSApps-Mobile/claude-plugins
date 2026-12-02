@@ -30,19 +30,24 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 PLUGIN_DIR="$REPO_ROOT/plugins/$PLUGIN_NAME"
 CLAUDE_PLUGIN_DIR="$PLUGIN_DIR/.claude-plugin"
 
+# Card qn7w3OsR: every value printed below (paths built from the checkout path
+# and the output directory) goes through gha_escape, so a newline in it cannot
+# start a workflow-command line of its own in the release log.
+source "$(dirname "${BASH_SOURCE[0]}")/gha-escape.sh"
+
 # ── Validation ──────────────────────────────────────
 if [[ ! -d "$PLUGIN_DIR" ]]; then
-  echo "::error::Plugin directory not found: $PLUGIN_DIR"
+  echo "::error::$(gha_escape "Plugin directory not found: $PLUGIN_DIR")"
   exit 1
 fi
 
 if [[ ! -d "$CLAUDE_PLUGIN_DIR" ]]; then
-  echo "::error::Missing .claude-plugin/ directory in $PLUGIN_DIR"
+  echo "::error::$(gha_escape "Missing .claude-plugin/ directory in $PLUGIN_DIR")"
   exit 1
 fi
 
 if [[ ! -f "$CLAUDE_PLUGIN_DIR/plugin.json" ]]; then
-  echo "::error::Missing plugin.json in $CLAUDE_PLUGIN_DIR"
+  echo "::error::$(gha_escape "Missing plugin.json in $CLAUDE_PLUGIN_DIR")"
   exit 1
 fi
 
@@ -89,20 +94,20 @@ cd "$OLDPWD"
 
 # ── Verify ──────────────────────────────────────────
 if [[ ! -f "$OUTPUT_FILE" ]]; then
-  echo "::error::Package creation failed — file not found: $OUTPUT_FILE"
+  echo "::error::$(gha_escape "Package creation failed — file not found: $OUTPUT_FILE")"
   exit 1
 fi
 
 # Guard: a zip holding <= 1 file is an empty shell (card 2cbdYCv2).
 ENTRIES=$(unzip -Z1 "$OUTPUT_FILE" | grep -vc '/$' || true)
 if [[ "$ENTRIES" -le 1 ]]; then
-  echo "::error::Packaged zip $OUTPUT_FILE has only $ENTRIES file entries (<= 1) - refusing to ship an empty package"
+  echo "::error::$(gha_escape "Packaged zip $OUTPUT_FILE has only $ENTRIES file entries (<= 1) - refusing to ship an empty package")"
   exit 1
 fi
 echo "Zip holds $ENTRIES files"
 
 SIZE=$(du -sh "$OUTPUT_FILE" | cut -f1)
-echo "✓ Packaged $PLUGIN_NAME v$VERSION → $OUTPUT_FILE ($SIZE)"
+gha_escape "✓ Packaged $PLUGIN_NAME v$VERSION → $OUTPUT_FILE ($SIZE)"; echo
 
 # Output for GitHub Actions step chaining
 echo "plugin_file=$OUTPUT_FILE" >> "${GITHUB_OUTPUT:-/dev/null}" 2>/dev/null || true
