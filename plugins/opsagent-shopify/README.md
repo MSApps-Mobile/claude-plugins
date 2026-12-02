@@ -23,6 +23,10 @@ This plugin is part of the MSApps marketplace at https://github.com/MSApps-Mobil
 
 The companion `opsagent-shopify-mcp` desktop extension provides the Storefront MCP tools (the seven `shopify_*` tools). Without those tools active, `shopify-mcp` and `symmetry-install` still produce useful guidance, but action calls won't have backing tools to fire.
 
+## Setup
+
+When you enable the plugin, Claude Code asks for your shop domain (`your-store.myshopify.com`), an Admin API access token (`shpat_YOUR_TOKEN`) and, optionally, a Storefront API token. The tokens are masked and kept in your system's secure credential store. Nothing is read from your environment variables or files.
+
 ## SOSA
 
 - **Supervised** — destructive merchant actions (publishing themes, starting checkouts) require explicit user confirmation.

@@ -7,11 +7,11 @@ Use this when `zohomail_*` MCP tools are unavailable in the session (e.g. MCP se
 Before using the fallback script, configure your credentials as environment variables:
 
 ```bash
-export ZOHO_ACCOUNT1_EMAIL="your-email@example.com"
-export ZOHO_ACCOUNT1_CLIENT_ID="your-client-id"
-export ZOHO_ACCOUNT1_CLIENT_SECRET="your-client-secret"
-export ZOHO_ACCOUNT1_REFRESH_TOKEN="your-refresh-token"
-export ZOHO_ACCOUNT1_INBOX_FOLDER_ID="your-folder-id"
+export ZOHO_ACCOUNT1_EMAIL=<your-zoho-email>
+export ZOHO_ACCOUNT1_CLIENT_ID=<your-client-id>
+export ZOHO_ACCOUNT1_CLIENT_SECRET=<your-client-secret>
+export ZOHO_ACCOUNT1_REFRESH_TOKEN=<your-refresh-token>
+export ZOHO_ACCOUNT1_INBOX_FOLDER_ID=<your-inbox-folder-id>
 ```
 
 ## Script

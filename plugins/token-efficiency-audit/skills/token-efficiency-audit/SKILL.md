@@ -125,3 +125,6 @@ See `references/optimization-patterns.md` for detailed pattern descriptions, imp
 - Implementation priority matrix clearly ranked
 - Report includes both quick wins and strategic optimizations
 - Baseline metrics captured for post-implementation measurement
+
+## Archiving reports (optional)
+If the user wants each run archived to Notion, ask which parent page to create the report under, or read it from the plugin's user config. Never assume a page id. If no parent page is given, save the report to the workspace as `token-audit-YYYY-MM-DD.md` only.

@@ -99,7 +99,7 @@ cd ~/whatsapp-mcp/whatsapp-bridge && go build -o whatsapp-bridge .
 ./whatsapp-bridge   # Will print QR code — scan with WhatsApp mobile app
 ```
 
-**If 405 "client outdated" error appears:** The bridge needs the `GetLatestVersion` patch in `main.go`. See plugin `CLAUDE.md` for the fix.
+**If 405 "client outdated" error appears:** The bridge needs the `GetLatestVersion` patch in `main.go`. See the plugin's `MAINTAINERS.md` for the fix.
 
 **If WebSocket close 1006 during QR scan:** Wait 60 seconds and retry. Run interactively (not headless) so QR code displays on screen.
 
