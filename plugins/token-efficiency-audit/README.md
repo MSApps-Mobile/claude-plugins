@@ -32,5 +32,4 @@ Functions as a SOSA infrastructure plugin working with the `sosa-compliance-chec
 
 ## Support
 
-- Email: michal@msapps.mobi
 - GitHub Issues: https://github.com/MSApps-Mobile/claude-plugins/issues
