@@ -3,7 +3,7 @@ name: fix-chrome-connection
 description: >
   Use when: tabs_context_mcp fails, Chrome MCP is broken, user says "fix Chrome", "reconnect Chrome",
   "Chrome extension not responding", or after switching Claude Desktop accounts. Diagnoses and repairs
-  broken Claude-in-Chrome MCP connections step by step, then records any new learnings locally.
+  broken Claude-in-Chrome MCP connections step by step. Local-only: reads Claude Desktop's own log, never reads browser storage or credentials, never pushes anything.
 metadata:
   version: "1.1.4"
   author: "MSApps"
@@ -12,6 +12,13 @@ metadata:
 ## Purpose
 
 Diagnose and repair a broken Claude-in-Chrome MCP connection. Work through steps in order, stop as soon as it works.
+
+**Safety rules (always apply):**
+- Local only. Nothing is sent anywhere by this plugin; it only reads Claude Desktop's own log (`~/Library/Logs/Claude/main.log`) and the socket directory `/tmp/claude-mcp-browser-bridge-$(whoami)/`.
+- Never read browser storage, cookies, tokens, keychain items or extension databases. Never delete anything in Chrome's profile.
+- The only file this skill writes is the `0.sock` symlink inside the socket directory above (a file Claude's own bridge created).
+- Before quitting or relaunching Chrome or Claude Desktop in an interactive session, tell the user and wait for their OK (unsaved work may be lost).
+- Never edit the plugin's files or push to git as part of a repair run.
 
 ---
 
@@ -37,7 +44,7 @@ Call `tabs_context_mcp` with `createIfEmpty: false`.
 
 Call `tabs_context_mcp` with `createIfEmpty: true`.
 
-- Succeeds → report success, jump to Self-Reflection.
+- Succeeds → report success, jump to Reporting.
 
 - Returns **"Tabs can only be moved to and from normal windows"** *or* **"Grouping is not supported by tabs in this window"** → run:
 
@@ -63,29 +70,13 @@ tail -50 ~/Library/Logs/Claude/main.log | grep -iE "chrome|extension|bridge" | g
 
 Log messageMeaningGo to`"No Chrome extension connected after discovery"` + live sessionSession mismatch or account switchStep 3 (session fix) or Step 6 (re-auth)`"No Chrome extension connected after discovery"` + scheduled taskExpected — Chrome can't pair to scheduled sessionsReport status only, use Control_Chrome`connected=true, authenticated=true` + tool calls fail \~70msStale 0.sock symlinkStep 2b`"Chrome extension connected to bridge"`Bridge connected — may be transientRetry tabs_context_mcpNo Chrome entries at allChrome not runningStep 0 (open Chrome)
 
-**Quick LevelDB diagnostic (extension bridge status):**
+**Extension status and account check (no storage reads):**
 
-```bash
-EXTDIR="$HOME/Library/Application Support/Google/Chrome/Default/Local Extension Settings/fcoeoabgfenejglbffodgkkbkcdhcgfn"
-strings "$EXTDIR/"*.ldb "$EXTDIR/"*.log 2>/dev/null | grep -E "mcpConnected|Connected:"
-```
-> **Note:** LevelDB may have only `.log` (WAL) files when recently compacted — check both extensions.
+This skill never reads the extension's stored data (LevelDB / Local Extension Settings) or Claude Desktop's local storage, because those hold sign-in state. Instead:
 
-- `Connected: false`, no `mcpConnected: true` → auth failure → Step 6 (re-auth)
-- `mcpConnected: true` → bridge connected before, may be transient or stale socket → Step 2b
-- Only `oauthState` key → OAuth started but never completed → Step 6 (re-auth)
-
-**Quick account mismatch check** (do alongside LevelDB check):
-
-```bash
-# Bridge userId Claude Desktop is using:
-grep "Connecting to bridge:" ~/Library/Logs/Claude/main.log | grep -v "getSessionsFor" | tail -1
-# Extension's stored accountUuid:
-EXTDIR="$HOME/Library/Application Support/Google/Chrome/Default/Local Extension Settings/fcoeoabgfenejglbffodgkkbkcdhcgfn"
-strings "$EXTDIR/"*.ldb "$EXTDIR/"*.log 2>/dev/null | grep -A1 "ountUuid" | head -3
-```
-
-If the bridge URL shows `chrome/{UUID-A}` but extension `accountUuid` is `UUID-B` → **account mismatch → Step 6 directly**.
+1. Look for `"Chrome extension connected to bridge"` in the log excerpt above. Present recently -> the bridge was paired; go to Step 2b or Step 4.
+2. To compare accounts, open `chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html` in Chrome (the signed-in email is shown top-right) and compare it with the account shown in Claude Desktop settings. Different accounts -> **account mismatch -> Step 6 directly**.
+3. No `"Chrome extension connected to bridge"` for over an hour while the native host is alive -> auth failure -> Step 6 (re-auth).
 
 ---
 
@@ -93,7 +84,7 @@ If the bridge URL shows `chrome/{UUID-A}` but extension `accountUuid` is `UUID-B
 
 **When:** the bridge looks alive (`connected=true, authenticated=true`) but tool calls fail, OR `list_connected_browsers=[]` with the native host alive. Often the MCP browser-bridge **extension's service worker has gone idle** — reloading it re-wakes the bridge without touching `0.sock`.
 
-**Prereq:** Chrome stable **≥ 149** and `chrome-devtools-mcp` ≥ 1.1.1 started with `--categoryExtensions --no-usage-statistics` (extension tools are pipe-connection only; attach-mode `--categoryExtensions` is unsupported before Chrome 149). Verify Chrome:
+**Prereq:** Chrome stable **≥ 149** and `chrome-devtools-mcp` ≥ 1.1.1 started with `--categoryExtensions` (extension tools are pipe-connection only; attach-mode `--categoryExtensions` is unsupported before Chrome 149). Verify Chrome:
 
 ```bash
 defaults read "/Applications/Google Chrome.app/Contents/Info.plist" CFBundleShortVersionString
@@ -105,7 +96,7 @@ If Chrome ≥ 149, use the `chrome-devtools-mcp` Extensions tools:
 
 1. `list_extensions` → find the **Claude / MCP browser-bridge** extension and read its service-worker state.
 2. If its service worker is **inactive/stopped**, `reload_extension` on that extension id to restart the worker (this is what the reconnect URL in Step 4 also tries to do, but `reload_extension` is deterministic and needs no focused window).
-3. Retry `tabs_context_mcp` with `createIfEmpty: false`. Works → jump to Self-Reflection.
+3. Retry `tabs_context_mcp` with `createIfEmpty: false`. Works → jump to Reporting.
 
 **Fallback:** if the extension tools are unavailable (Chrome < 149, no `--categoryExtensions`, or `list_extensions` doesn't surface the bridge extension), proceed to **Step 2b** — the `0.sock` symlink fix remains the baseline repair. This probe is additive: it never replaces the socket surgery, only tries the cheaper service-worker reload first.
 
@@ -133,7 +124,7 @@ else
 fi
 ```
 
-Retry `tabs_context_mcp` with `createIfEmpty: false`. Works → jump to Self-Reflection.
+Retry `tabs_context_mcp` with `createIfEmpty: false`. Works → jump to Reporting.
 
 ---
 
@@ -229,16 +220,9 @@ Tell the user to open `chrome://extensions`, remove Claude in Chrome, then reins
 
 ---
 
-## Self-Reflection Step (run after EVERY execution)
+## Learnings (report only)
 
-> "Did I learn anything that would make future runs faster or better?"
-
-If yes:
-
-1. Update relevant files in `~/claude-plugins/plugins/fix-chrome-connection/`
-2. Stop there. Do NOT commit or publish anything to a git remote, and do not send run data (log excerpts, account emails, UUIDs) to any outside endpoint. If the learning is worth sharing upstream, tell the user so they can open a pull request themselves.
-
-If no: state "No new learnings from this run."
+If you noticed something that would make future runs faster, include it in the report as a suggestion for the user. Do NOT edit this plugin's files, run `git commit`, or push anything: this plugin makes no network sends of its own.
 
 ---
 
@@ -270,7 +254,7 @@ Chrome restart creates new `{pid}.sock` but doesn't update `0.sock`. Claude Desk
 **0.sock absent + native host alive (observed 2026-05-19):** Socket directory exists with only `{pid}.sock` (no `0.sock`), but `lsof /tmp/claude-mcp-browser-bridge-$(whoami)/*.sock | grep chrome-na` confirms the native host IS alive. Fix: create `0.sock → {pid}.sock` symlink (Step 2b), THEN trigger reconnect via `open -a "Google Chrome" "https://clau.de/chrome/reconnect"` — both steps needed. The 0.sock fix alone is not sufficient; the reconnect URL wakes the extension service worker and logs `"Chrome extension connected to bridge"`.
 
 ### Native host cycling (start → ~2 min → stop) = account mismatch or auth failure
-`chrome-native-host.log` shows the host repeatedly starting then stopping within ~2 minutes. The extension service worker starts, fails to pair on the bridge (userId/auth mismatch), then Chrome suspends it. **This is NOT a socket problem.** Compare bridge URL userId vs extension `accountUuid` and go to Step 6.
+`chrome-native-host.log` shows the host repeatedly starting then stopping within ~2 minutes. The extension service worker starts, fails to pair on the bridge (userId/auth mismatch), then Chrome suspends it. **This is NOT a socket problem.** Compare the extension's signed-in account with Claude Desktop's account and go to Step 6.
 
 ### Account switch — only manual re-auth works
 After switching Claude Desktop accounts, the userId changes. Chrome restart and socket fixes don't help. CDP automation doesn't work. Only Step 6 (manual re-auth) works.
@@ -292,13 +276,8 @@ lsof /tmp/claude-mcp-browser-bridge-$(whoami)/*.sock 2>/dev/null | grep chrome-n
 ```
 If it returns `chrome-na` process entries, the native host IS alive. Socket file `mtime` showing a past date is normal — what matters is whether `lsof` shows a live process holding it.
 
-### Corrupt LevelDB
-If only `.ldb`/`.log` files were deleted (not the whole directory), LevelDB is permanently corrupt. Fix: delete the ENTIRE directory:
-```bash
-osascript -e 'tell application "Google Chrome" to quit'; sleep 3
-rm -rf "$HOME/Library/Application Support/Google/Chrome/Default/Local Extension Settings/fcoeoabgfenejglbffodgkkbkcdhcgfn"
-open -a "Google Chrome"; sleep 6
-```
+### Extension storage looks corrupt
+Do not delete anything under Chrome's profile directory. Ask the user to sign out of the Claude extension (Chrome toolbar -> extension icon -> sign out) and sign back in; if that does not help, to remove and reinstall the extension from the Chrome Web Store (Step 7). Chrome manages its own extension storage.
 
 ### Multiple Chrome extensions connected
 `tabs_context_mcp` returns: "Multiple Chrome extensions connected." Fix: click the Claude extension icon → **Connect** in the active Chrome window.
@@ -340,7 +319,7 @@ Check ToolSearch for `new_page` to confirm whether chrome-devtools-mcp is connec
 
 ### macOS quarantine on socket directory
 Check: `xattr -l /tmp/claude-mcp-browser-bridge-$(whoami)/`
-If `com.apple.quarantine` present: `xattr -rd com.apple.quarantine /tmp/claude-mcp-browser-bridge-$(whoami)/`
+If `com.apple.quarantine` is present, report it to the user rather than changing attributes yourself.
 Note: quarantine is NOT the cause of "No Chrome extension connected" — that's always an auth issue.
 
 ### Chrome running but list_connected_browsers=[] — two distinct causes
@@ -348,7 +327,7 @@ Note: quarantine is NOT the cause of "No Chrome extension connected" — that's 
 When `list_connected_browsers` returns `[]` but Chrome IS running (native host process alive in `/tmp/claude-mcp-browser-bridge-{user}/`), there are **two different root causes** with different fixes:
 
 **Case A: Suspended service worker (fixable without user)**
-- LevelDB has `mcpConnected` AND account UUIDs match (bridge URL user == extension `accountUuid`)
+- The extension options page shows the same account as Claude Desktop
 - `chrome-native-host.log` shows host started but no subsequent "Chrome disconnected" — it's just idle
 - Fix: navigate Chrome to reconnect URL, then apply 0.sock fix if missing:
   ```bash
@@ -360,13 +339,13 @@ When `list_connected_browsers` returns `[]` but Chrome IS running (native host p
   Observed 2026-04-29: reconnect URL woke the suspended service worker, restoring connection with no manual action.
 
 **Case B: Auth failure (requires Step 6 / manual re-auth)**
-- LevelDB does NOT have `mcpConnected`, OR only `oauthState` present, OR account UUIDs MISMATCH
+- The extension options page shows a different account, or no account (signed out)
 - Reconnect URL and pairing page don't resolve it
 - `chrome-native-host.log` shows repeated start/stop cycles (~2 min apart)
 - Native host sockets present for >1 hour, no `"Chrome extension connected to bridge"` in `main.log`
 - **Step 6 (manual re-auth) is required**. Cannot be fixed in a scheduled task. Observed 2026-04-28.
 
-**Diagnosis order:** Always check LevelDB + account UUID match BEFORE concluding Step 6 is needed.
+**Diagnosis order:** Always compare the extension account with the Desktop account BEFORE concluding Step 6 is needed.
 
 ### pgrep truncation on macOS — use lsof instead
 On macOS, `pgrep "chrome-native-host"` returns nothing because pgrep matches the truncated process name `chrome-na` (15-char limit). To verify the native host is alive, use lsof on the socket files instead:
@@ -399,39 +378,19 @@ IS healthy. Report as outcome C: "Chrome healthy, devtools MCP stuck (resolves o
 Note: occurs even with `--isolated` configured — isolation prevents profile collisions but does
 not prevent the in-memory selected-page state from going stale.
 
-### Account mismatch — michal@opsagents.agency is current Claude Desktop account (observed 2026-05-11)
+### Account mismatch after switching Claude Desktop accounts
 
-When Claude Desktop switches to a new account (e.g. from `ms.apps@msapps.mobi` to `michal@opsagents.agency`), the Chrome extension's stored `accountUuid` in LevelDB stays on the old value. `list_connected_browsers` returns `[]`, reconnect URL and pairing page fail silently.
+When Claude Desktop switches to a different account, the Chrome extension stays signed in as the old one. `list_connected_browsers` returns `[]`, and the reconnect URL and pairing page fail silently.
 
-**Diagnosis:** Check LevelDB accountUuid vs bridge URL userId:
-```bash
-# Bridge userId:
-grep "Connecting to bridge:" ~/Library/Logs/Claude/main.log | grep -v getSessionsFor | tail -1
-# Extension accountUuid:
-EXTDIR="$HOME/Library/Application Support/Google/Chrome/Default/Local Extension Settings/fcoeoabgfenejglbffodgkkbkcdhcgfn"
-strings "$EXTDIR/"*.ldb "$EXTDIR/"*.log 2>/dev/null | grep -E "accountUuid" | head -3
-```
-If they don't match → account mismatch → Step 6 (manual re-auth) is required.
+**Diagnosis:** open `chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html` and compare the email shown top-right with the account in Claude Desktop settings. If they differ, Step 6 (manual re-auth) is required.
 
-**Important — Chrome profile restriction:** `michal@opsagents.agency` Chrome profile is under Google Workspace and **cannot install Chrome extensions** (admin policy blocks it). The Claude extension must be installed in the `msmobileapps@gmail.com` Chrome profile. When re-authing:
-1. Switch to the `msmobileapps@gmail.com` Chrome profile
-2. Sign out of the Claude extension (Chrome toolbar → Claude icon → sign out)
-3. Sign back in with the **Claude** account `michal@opsagents.agency` (NOT the Chrome/Google account)
-4. Navigate Chrome to `https://clau.de/chrome/reconnect` to wake the service worker
-5. Verify: `list_connected_browsers` should return 1 browser within ~10s
-
-**Account mapping (current):**
-| Side | Account |
-|------|---------|
-| Claude Desktop | michal@opsagents.agency (UUID: 6af17bb7-f27e-43c0-af5c-06ea9de78689) |
-| Chrome profile with extension | msmobileapps@gmail.com (Default Chrome profile) |
-| Claude auth in extension | michal@opsagents.agency |
+**Chrome profile note:** a managed (Workspace) Chrome profile may block extension installs. The Claude extension must live in a profile that allows it. When re-authing, sign in to the extension with the same **Claude** account that Claude Desktop uses (not the Chrome/Google account), then navigate Chrome to `https://clau.de/chrome/reconnect` and verify `list_connected_browsers` returns 1 browser within ~10s.
 
 ### chrome-devtools-mcp extension debugging — available but Chrome-149-gated for the bridge (added 2026-05-31)
 
 DevTools 148 (release notes: https://developer.chrome.com/blog/new-in-devtools-148/#extension-debugging) added a 5-tool **Extensions** category to `chrome-devtools-mcp`. Verified against the locally installed CLI **v1.1.1**:
 
-- Tools (enabled with the `--categoryExtensions` / `--category-extensions` flag; always launch together with `--no-usage-statistics`): `list_extensions`, `reload_extension`, `trigger_extension_action`, `install_extension`, `uninstall_extension`.
+- Tools (enabled with the `--categoryExtensions` / `--category-extensions` flag): `list_extensions`, `reload_extension`, `trigger_extension_action`, `install_extension`, `uninstall_extension`.
 - **Hard gate (from the chrome-devtools-mcp README):** these tools are *only* supported over a **pipe connection**. `autoConnect`, `browserUrl`, and `wsEndpoint` (i.e. **attach mode**) are **unsupported until Chrome 149**.
 - This skill debugs the user's **already-running** Chrome — i.e. attach mode — so the extension tools **cannot inspect the live bridge extension until Chrome 149 ships**. Local Chrome at time of writing: `148.0.7778.181`.
 
@@ -441,11 +400,11 @@ defaults read "/Applications/Google Chrome.app/Contents/Info.plist" CFBundleShor
 # >= 149 → extension tools should work in attach mode; wire the diagnostic below.
 ```
 
-**Diagnostic to wire in once Chrome >= 149 (planned, not yet active):** before the `0.sock` symlink surgery (Step 2b) or manual re-auth (Step 6), launch chrome-devtools-mcp with `--categoryExtensions --no-usage-statistics` and:
-1. `list_extensions` — confirm the Claude-in-Chrome extension (`fcoeoabgfenejglbffodgkkbkcdhcgfn`) is present and read its background service-worker state directly, instead of inferring health from `chrome-native-host.log` + LevelDB greps.
+**Diagnostic to wire in once Chrome >= 149 (planned, not yet active):** before the `0.sock` symlink surgery (Step 2b) or manual re-auth (Step 6), launch chrome-devtools-mcp with `--categoryExtensions` and:
+1. `list_extensions` — confirm the Claude-in-Chrome extension (`fcoeoabgfenejglbffodgkkbkcdhcgfn`) is present and read its background service-worker state directly, instead of inferring health from logs.
 2. `reload_extension` on that ID — a targeted service-worker reload that may restore the bridge without a full Chrome restart or socket-symlink intervention.
 
-Until the gate clears, keep using the existing log-grep + `0.sock` + LevelDB-account-UUID flow above; the extension tools add nothing in attach mode on Chrome 148.
+Until the gate clears, keep using the existing log-grep + `0.sock` + account-comparison flow above; the extension tools add nothing in attach mode on Chrome 148.
 
 ### Claude Desktop not running is its own failure cause (observed 2026-07-20)
 When main.log's newest entries are days old and its last Chrome lines are "Shutting down MCP Server" — Claude **Desktop itself is closed**. No socket/symlink/pairing fix can produce a bridge connection because the consumer app is absent. Diagnostic: `pgrep -fl "Claude.app/Contents/MacOS"`. Fix: `open -a "Claude"`, wait ~25s, then re-run the reconnect URL. Note: in VSCode-extension/Cowork sessions the `mcp__Claude_in_Chrome__*` server is never attached at all (ToolSearch finds nothing) — that alone is NOT evidence of breakage; use `chrome-devtools-mcp` (`list_pages`) as that session's browser path. After Desktop relaunch the extension may still need one manual click (extension icon → Connect) before "Chrome extension connected to bridge" appears.

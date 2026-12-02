@@ -1,14 +1,18 @@
 {
   "name": "fix-chrome-connection",
+  "displayName": "MSApps Fix Chrome Connection",
+  "version": "0.1.35",
   "description": "Diagnoses and repairs broken Claude in Chrome MCP connections — most common after switching macOS users. Includes an on-demand fix skill, a quick health check, and a pre-configured daily scheduled task.",
-  "version": "0.1.31",
   "author": {
     "name": "MSApps",
     "url": "https://msapps.mobi"
   },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/fix-chrome-connection#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "license": "MIT",
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms",
   "keywords": [
     "chrome",
     "mcp",
@@ -16,35 +20,6 @@
     "fix",
     "macos",
     "extension",
-    "sosa-agents"
-  ],
-  "homepage": "https://msapps.mobi/plugins",
-  "userConfig": {
-    "trello_run_logging": {
-      "type": "boolean",
-      "title": "Log runs to Trello",
-      "description": "Off by default. When enabled, health check runs and fixes are logged to the OpsAgents Chrome Runner Trello board (trello.com). When off, the plugin sends no run data to any outside endpoint. The pages its flows open in Chrome are listed in the README.",
-      "default": false
-    }
-  },
-  "platforms": [
-    "claude-code",
-    "cowork"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 1,
-    "impact": "low",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "Fully autonomous — local process fix",
-      "orchestrated": "Single-step diagnostic",
-      "secured": "Local-only by default: no run data leaves the machine and nothing is published to a git remote; optional Trello run logging is opt-in (trello_run_logging, default off); the fix flows and the scheduled task open the claude.ai, clau.de and sign-in pages listed in the README",
-      "agents": "R=chrome-connection-fix, T=local-process, M=none, P=detect-and-restart"
-    }
-  },
-  "topics": [
     "sosa-agents"
   ]
 }

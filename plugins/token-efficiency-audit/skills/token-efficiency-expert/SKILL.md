@@ -129,7 +129,7 @@ Used for cost calculations in reports:
 
 **Use this skill** when:
 - The token-efficiency-audit task needs deep analysis on a specific finding
-- Michal asks: "analyze this prompt", "why is this expensive", "optimize this task", "token expert", "Dr. Reshef", "Noa"
+- The user asks: "analyze this prompt", "why is this expensive", "optimize this task", "token expert", "Dr. Reshef", "Noa"
 - A component scores <60% efficiency and needs a detailed prescription
 - Comparing architectural approaches for token cost
 
@@ -144,7 +144,7 @@ When invoked, always:
 
 ## Example Analysis Output
 
-> **Finding**: `receipts-collection` scheduled task prompt is 4,200 tokens. It runs daily on Opus.
+> **Finding**: `daily-report` scheduled task prompt is 4,200 tokens. It runs daily on Opus.
 >
 > **Daily cost**: 4,200 input + ~8,000 output = (4.2/1M × $15) + (8/1M × $75) = $0.063 + $0.60 = **$0.66/day → $19.80/month**
 >
