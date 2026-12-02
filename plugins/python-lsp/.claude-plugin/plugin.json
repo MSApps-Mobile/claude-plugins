@@ -4,7 +4,7 @@
   "version": "1.0.2",
   "description": "Real-time Python code intelligence for Claude — type errors, go-to-definition, find references, and hover via Pyright language server.",
   "author": {
-    "name": "MSApps",
+    "name": "MSApps-Mobile",
     "email": "michal@msapps.mobi",
     "url": "https://msapps.mobi"
   },

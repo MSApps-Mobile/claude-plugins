@@ -4,7 +4,7 @@
   "version": "0.1.3",
   "description": "Dry-run-first cleanup of ~/.claude: old .claude.json backups, empty session-env folders, a stale changelog cache, and the transcripts of projects whose folders no longer exist. Lists every candidate with size and reason; deletes only on /janitor apply. Never touches skills, plugins, scheduled tasks, settings or history.",
   "author": {
-    "name": "MSApps",
+    "name": "MSApps-Mobile",
     "url": "https://claudeservices.ai",
     "email": "michal@msapps.mobi"
   },

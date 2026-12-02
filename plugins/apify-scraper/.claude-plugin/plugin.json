@@ -4,7 +4,7 @@
   "version": "0.1.3",
   "description": "Full Apify web scraping platform integration — run Actors, manage datasets, key-value stores, schedules, webhooks, and tasks directly from Claude.",
   "author": {
-    "name": "MSApps",
+    "name": "MSApps-Mobile",
     "email": "michal@msapps.mobi",
     "url": "https://msapps.mobi"
   },

@@ -4,7 +4,7 @@
   "version": "0.1.2",
   "description": "Formats Claude's chat replies for Hebrew right-to-left text, so mixed Hebrew and English stays readable in Claude Desktop and Cowork.",
   "author": {
-    "name": "MSApps",
+    "name": "MSApps-Mobile",
     "email": "michal@msapps.mobi",
     "url": "https://msapps.mobi"
   },
