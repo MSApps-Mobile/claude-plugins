@@ -28,7 +28,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        categories: { type: 'array', items: { type: 'string', enum: ['derived-data', 'plugin-clones', 'browser-caches', 'model-caches', 'worktrees'] }, description: 'Restrict the plan to these categories (default: all).' },
+        categories: { type: 'array', items: { type: 'string', enum: ['derived-data', 'plugin-clones', 'browser-caches', 'model-caches', 'tool-caches', 'worktrees'] }, description: 'Restrict the plan to these categories (default: all).' },
         worktree_age_days: { type: 'integer', minimum: 1, description: 'Override HYG_WT_AGE_DAYS for this plan (default 7).' },
       },
       additionalProperties: false,
@@ -78,7 +78,7 @@ function toolStatus() {
   o.log_tail = tail;
   return o;
 }
-const CATS = ['derived-data', 'plugin-clones', 'browser-caches', 'model-caches', 'worktrees'];
+const CATS = ['derived-data', 'plugin-clones', 'browser-caches', 'model-caches', 'tool-caches', 'worktrees'];
 function toolPlan(args = {}) {
   if (args.categories !== undefined && !(Array.isArray(args.categories) && args.categories.every((c) => CATS.includes(c)))) return { isError: true, text: `categories must be a subset of ${CATS.join(', ')}` };
   if (args.worktree_age_days !== undefined && !(Number.isInteger(args.worktree_age_days) && args.worktree_age_days >= 1)) return { isError: true, text: 'worktree_age_days must be an integer >= 1' };
@@ -93,7 +93,10 @@ function toolPlan(args = {}) {
   const remove = items.filter((i) => i.action === 'remove');
   const byCat = {};
   for (const i of items) { byCat[i.category] ||= { remove: 0, keep: 0, remove_mb: 0 }; byCat[i.category][i.action] += 1; if (i.action === 'remove') byCat[i.category].remove_mb += mb(i.kb); }
-  return { plan_id: id, expires_in_minutes: 30, would_remove: remove.length, would_free_mb: mb(remove.reduce((s, i) => s + i.kb, 0)), kept: items.length - remove.length, by_category: byCat, items, note: 'Nothing was deleted. Call hygiene_apply with this plan_id and confirm=true to remove the "remove" items; each is re-checked first.' };
+  // Why each kept item was kept, per category (card FizQP9rq): { worktrees: { 'touched-recently': 96, ... } }.
+  const keptByReason = {};
+  for (const i of items) if (i.action === 'keep') { const c = (keptByReason[i.category] ||= {}); c[i.reason] = (c[i.reason] || 0) + 1; }
+  return { plan_id: id, expires_in_minutes: 30, would_remove: remove.length, would_free_mb: mb(remove.reduce((s, i) => s + i.kb, 0)), kept: items.length - remove.length, kept_by_reason: keptByReason, by_category: byCat, items, note: 'Nothing was deleted. Call hygiene_apply with this plan_id and confirm=true to remove the "remove" items; each is re-checked first.' };
 }
 function toolApply(args = {}) {
   if (typeof args.plan_id !== 'string' || args.confirm !== true) return { isError: true, text: 'Refused: plan_id (string) and confirm=true are required.' };

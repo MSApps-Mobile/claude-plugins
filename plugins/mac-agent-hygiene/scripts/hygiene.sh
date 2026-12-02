@@ -26,6 +26,19 @@
 #                    docs/qa/<card>/... for the card id the worktree's branch or folder declares) is tarred
 #                    to HYG_SCAFFOLD_ARCHIVE/<date>/ first, then the tree goes; a failed remove restores it.
 #                    A locked worktree (`git worktree lock`) is always kept.
+#                    While the disk is LOW (free < HYG_LOW_GB, default 30) the idle window shrinks to
+#                    HYG_WT_AGE_LOW_DAYS (default 2) when that is smaller than HYG_WT_AGE_DAYS: a pushed or
+#                    merged worktree that is merely a few days old is then removable. Dirty / unpushed /
+#                    in-use / locked trees are kept exactly as before. Every kept tree carries its reason
+#                    in the plan row, and `plan` logs a per-category count of keep reasons.
+#   tool-caches      package-manager download caches that the tool rebuilds itself (card FizQP9rq):
+#                    ~/.cache/uv (HYG_UV_CACHE) and ~/.npm (HYG_NPM_CACHE). Never rm -rf: the tool's own
+#                    command runs. Normal disk: `uv cache prune` / `npm cache verify` (drop only unused
+#                    entries). Disk LOW and nothing holds the directory open: `uv cache clean` /
+#                    `npm cache clean --force` (everything re-downloads on next use). A running uv / npm
+#                    process, or a long-lived `uvx` tool with files open under the cache, keeps it from
+#                    the full clean. The size in the plan row is an upper bound; apply reports what was
+#                    actually freed.
 #                    Note: "clean" is `git status --porcelain`, so gitignored files (a local .env,
 #                    node_modules) go with the worktree. The branch ref stays — nothing is unrecoverable.
 #
@@ -36,7 +49,7 @@ set -u
 umask 077
 
 # ---------- configuration: defaults < config file < environment ----------
-VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_SCAFFOLD_ARCHIVE HYG_GIT HYG_GH"
+VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_SCAFFOLD_ARCHIVE HYG_GIT HYG_GH HYG_LOW_GB HYG_WT_AGE_LOW_DAYS HYG_UV_CACHE HYG_NPM_CACHE HYG_UV HYG_NPM"
 for v in $VARS; do eval "ENV_$v=\"\${$v-}\""; done
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
 # shellcheck disable=SC1090
@@ -57,8 +70,12 @@ HYG_WT_DEPTH="${HYG_WT_DEPTH:-3}"
 HYG_WT_AGE_DAYS="${HYG_WT_AGE_DAYS:-7}"
 HYG_WT_MERGED_PR_CHECK="${HYG_WT_MERGED_PR_CHECK:-1}"
 HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE:-${XDG_STATE_HOME:-$HOME/.local/state}/mac-agent-hygiene/scaffold-archive}"; HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE%/}"
+HYG_LOW_GB="${HYG_LOW_GB:-30}"
+HYG_WT_AGE_LOW_DAYS="${HYG_WT_AGE_LOW_DAYS:-2}"
+HYG_UV_CACHE="${HYG_UV_CACHE:-$HOME/.cache/uv}"; HYG_UV_CACHE="${HYG_UV_CACHE%/}"
+HYG_NPM_CACHE="${HYG_NPM_CACHE:-$HOME/.npm}"; HYG_NPM_CACHE="${HYG_NPM_CACHE%/}"
 HYG_DERIVED_DATA="${HYG_DERIVED_DATA%/}"; HYG_PLUGIN_CACHE="${HYG_PLUGIN_CACHE%/}"
-case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
+case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH$HYG_LOW_GB$HYG_WT_AGE_LOW_DAYS" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
 
 GIT="${HYG_GIT:-}"
 if [ -z "$GIT" ]; then GIT=/usr/bin/git; [ -x "$HOME/.local/bin/git" ] && GIT="$HOME/.local/bin/git"; fi   # honour a user's git shim unless HYG_GIT is explicit
@@ -80,6 +97,12 @@ PW_CACHE_ALLOWLIST=(
 mkdir -p "$(dirname "$HYG_LOG")" 2>/dev/null
 DATA_VOL=/; [ -d /System/Volumes/Data ] && DATA_VOL=/System/Volumes/Data   # `/` is the sealed system volume on modern macOS
 dfree(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $4}'; }
+dfree_gib(){ /bin/df -k "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print int($4/1048576)}'; }
+# LOW = free space under HYG_LOW_GB (the same 30 GiB the mac_disk_guard uses). Read once per run; plan and
+# apply are separate runs, so each decides for itself. LOW shortens the worktree idle window (never below
+# what the user configured) and lets tool-caches do a full clean instead of a prune.
+DISK_LOW=0; _g=$(dfree_gib); case "$_g" in ''|*[!0-9]*) ;; *) [ "$_g" -lt "$HYG_LOW_GB" ] && DISK_LOW=1;; esac
+[ "$DISK_LOW" = 1 ] && [ "$HYG_WT_AGE_LOW_DAYS" -lt "$HYG_WT_AGE_DAYS" ] && HYG_WT_AGE_DAYS="$HYG_WT_AGE_LOW_DAYS"
 dpct(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $5}'; }
 log(){ echo "$(/bin/date '+%F %T') $*" >> "$HYG_LOG"; }
 kb(){ /usr/bin/du -sk "$1" 2>/dev/null | /usr/bin/cut -f1; }
@@ -289,6 +312,27 @@ check_worktree(){ local d="$1" b h repo f st rb ro rn gd cdir
   fi
   REASON=unpushed-commits; return 1; }
 
+# ---------- tool caches (card FizQP9rq): the tool prunes its own cache, we never rm -rf it ----------
+TC_TOOL=""; TC_BIN=""; TC_MODE=""
+tool_bin(){  # $1 = tool name, $2 = explicit override → absolute path of an executable, or fail
+  local c
+  if [ -n "$2" ]; then [ -x "$2" ] && { printf '%s' "$2"; return 0; }; return 1; fi
+  for c in "$(command -v "$1" 2>/dev/null)" "$HOME/.local/bin/$1" "$HOME/.cargo/bin/$1" /opt/homebrew/bin/"$1" /usr/local/bin/"$1"; do
+    [ -n "$c" ] && [ -x "$c" ] && { printf '%s' "$c"; return 0; }
+  done; return 1; }
+check_toolcache(){ local p="$1"
+  TC_TOOL=""; TC_BIN=""; TC_MODE=""
+  case "$p" in
+    "$HYG_UV_CACHE") TC_TOOL=uv; TC_BIN=$(tool_bin uv "${HYG_UV:-}");;
+    "$HYG_NPM_CACHE") TC_TOOL=npm; TC_BIN=$(tool_bin npm "${HYG_NPM:-}");;
+    *) REASON=not-a-listed-tool-cache; return 1;; esac
+  [ -d "$p" ] || { REASON=missing; return 1; }
+  [ -n "$TC_BIN" ] || { REASON="$TC_TOOL-not-found"; return 1; }
+  /usr/bin/pgrep -qx "$TC_TOOL" && { REASON="$TC_TOOL-is-running"; return 1; }
+  if [ "$DISK_LOW" = 1 ] && ! inuse "$p"; then TC_MODE=clean; REASON=low-disk-full-clean
+  else TC_MODE=prune; REASON=prune-unused-size-is-upper-bound; fi
+  return 0; }
+
 check_item(){ # category path → 0 removable (REASON=why) / 1 keep (REASON=why)
   case "$2" in "$HOME"/*) ;; *) REASON=outside-home; return 1;; esac
   has_dot_component "$2" && { REASON=dot-component-in-path; return 1; }
@@ -297,7 +341,7 @@ check_item(){ # category path → 0 removable (REASON=why) / 1 keep (REASON=why)
     [ -z "$SCAFFOLD" ] || REASON="$REASON-scaffold-only"; return 0; fi   # removable once its scaffolding is archived
   case "$1" in
     derived-data) check_derived "$2";; plugin-clones) check_clone "$2";; browser-caches) check_pwcache "$2";;
-    model-caches) check_model "$2";; *) REASON=unknown-category; return 1;; esac; }
+    model-caches) check_model "$2";; tool-caches) check_toolcache "$2";; *) REASON=unknown-category; return 1;; esac; }
 
 # ---------- candidates ----------
 candidates(){  # category<TAB>path
@@ -309,18 +353,24 @@ candidates(){  # category<TAB>path
     for p in "$prof"/BrowserMetrics*; do [ -e "$p" ] && printf 'browser-caches\t%s\n' "$p"; done
   done
   for d in $HYG_MODEL_CACHES; do [ -d "$d" ] && printf 'model-caches\t%s\n' "${d%/}"; done
+  [ -d "$HYG_UV_CACHE" ] && printf 'tool-caches\t%s\n' "$HYG_UV_CACHE"
+  [ -d "$HYG_NPM_CACHE" ] && printf 'tool-caches\t%s\n' "$HYG_NPM_CACHE"
   list_worktrees | while IFS= read -r d; do printf 'worktrees\t%s\n' "$d"; done
 }
 
-plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS
+plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS kr="$TMPD/keep-reasons" why
   # One log line per category as it finishes (card ugCwRX0v), so a slow or stuck plan is visible
   # from `log_tail` / hygiene_status instead of a silent gap after "=== scheduled run".
-  plan_mark(){ [ -n "$prev" ] && log "plan: $prev $n candidates ($r remove) in $((SECONDS-t0))s"; }
+  # Kept items name WHY (card FizQP9rq): "keeps: touched-recently=96 unpushed-commits=14".
+  plan_mark(){ [ -n "$prev" ] || return 0
+    why=$(/usr/bin/sort "$kr" 2>/dev/null | /usr/bin/uniq -c | /usr/bin/awk '{printf " %s=%s",$2,$1}')
+    log "plan: $prev $n candidates ($r remove) in $((SECONDS-t0))s${why:+; keeps:$why}"; : > "$kr"; }
+  : > "$kr"
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
     if [ "$cat" != "$prev" ]; then plan_mark; prev="$cat"; n=0; r=0; t0=$SECONDS; fi
     n=$((n+1)); k=$(kb "$p"); [ -n "$k" ] || k=0
-    if check_item "$cat" "$p"; then r=$((r+1)); emit "$cat" remove "$k" "$REASON" "$p"; else emit "$cat" keep "$k" "$REASON" "$p"; fi
+    if check_item "$cat" "$p"; then r=$((r+1)); emit "$cat" remove "$k" "$REASON" "$p"; else emit "$cat" keep "$k" "$REASON" "$p"; echo "$REASON" >> "$kr"; fi
   done < <(candidates)
   plan_mark
 }
@@ -336,14 +386,25 @@ remove_item(){ local cat="$1" p="$2" common
         wt_restore_scaffold "$p" "$TMPD/wt-mtime"; return 1; fi
     else "$GIT" -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1; fi
     [ -n "$common" ] && "$GIT" --git-dir="$common" worktree prune >/dev/null 2>&1
+  elif [ "$cat" = tool-caches ]; then
+    # check_item just ran for this path, so TC_TOOL / TC_BIN / TC_MODE are current. The tool does the
+    # removing; its output goes to the log. Never an rm -rf of the cache directory.
+    case "$TC_TOOL:$TC_MODE" in
+      uv:clean)   UV_CACHE_DIR="$p" "$TC_BIN" cache clean >>"$HYG_LOG" 2>&1 || return 1;;
+      uv:prune)   UV_CACHE_DIR="$p" "$TC_BIN" cache prune >>"$HYG_LOG" 2>&1 || return 1;;
+      npm:clean)  "$TC_BIN" cache clean --force --cache "$p" >>"$HYG_LOG" 2>&1 || return 1;;
+      npm:prune)  "$TC_BIN" cache verify --cache "$p" >>"$HYG_LOG" 2>&1 || return 1;;
+      *) return 1;; esac
   else /bin/rm -rf -- "$p" || return 1; fi; return 0; }
 
-apply(){ local file="$1" cat p k freed=0 n=0 refused=0
+apply(){ local file="$1" cat p k a freed=0 n=0 refused=0
   [ -f "$file" ] || { echo "apply: plan file not found" >&2; exit 2; }
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
     if check_item "$cat" "$p"; then k=$(kb "$p"); [ -n "$k" ] || k=0
-      if remove_item "$cat" "$p"; then emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB $REASON $p"; freed=$((freed+k)); n=$((n+1))
+      if remove_item "$cat" "$p"; then
+        if [ "$cat" = tool-caches ]; then a=$(kb "$p"); [ -n "$a" ] || a=0; k=$((k-a)); [ $k -ge 0 ] || k=0; fi   # freed = before - after
+        emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB $REASON $p"; freed=$((freed+k)); n=$((n+1))
       else emit "$cat" refused "$k" remove-failed "$p"; refused=$((refused+1)); fi
     else emit "$cat" refused 0 "$REASON" "$p"; refused=$((refused+1)); fi
   done < "$file"
@@ -359,6 +420,8 @@ status(){ local prof lock=0 inu=0 nprof=0 d stale=0 total=0
   printf 'browser_profiles\t%s\nbrowser_profiles_locked\t%s\nbrowser_profiles_in_use\t%s\n' "$nprof" "$lock" "$inu"
   while IFS= read -r d; do [ -n "$d" ] || continue; total=$((total+1)); wt_recently_touched "$d" || stale=$((stale+1)); done < <(list_worktrees)
   printf 'worktrees_total\t%s\nworktrees_idle_over_%sd\t%s\n' "$total" "$HYG_WT_AGE_DAYS" "$stale"
+  printf 'disk_low\t%s\nlow_threshold_gb\t%s\nworktree_age_days_effective\t%s\n' "$([ "$DISK_LOW" = 1 ] && echo yes || echo no)" "$HYG_LOW_GB" "$HYG_WT_AGE_DAYS"
+  printf 'uv_cache_kb\t%s\nnpm_cache_kb\t%s\n' "$( [ -d "$HYG_UV_CACHE" ] && kb "$HYG_UV_CACHE" || echo 0)" "$( [ -d "$HYG_NPM_CACHE" ] && kb "$HYG_NPM_CACHE" || echo 0)"
   printf 'xcode_building\t%s\n' "$(xcode_building && echo yes || echo no)"
   printf 'gh\t%s\ngit\t%s\n' "${GH:-not-found}" "$GIT"
   printf 'cleanup_period_days\t%s\n' "$(/usr/bin/grep -o '"cleanupPeriodDays": *[0-9]*' "$HOME/.claude/settings.json" 2>/dev/null | /usr/bin/grep -o '[0-9]*$' || echo default-30)"

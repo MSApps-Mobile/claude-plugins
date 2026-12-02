@@ -75,6 +75,7 @@ The log is `~/Library/Logs/mac-agent-hygiene.log`.
 `~/.config/mac-agent-hygiene/config.env`:
 
 ```bash
+HYG_LOW_GB=30                 # LOW disk: idle window drops to HYG_WT_AGE_LOW_DAYS (2); uv / npm caches get a full clean
 HYG_WT_ROOT="$HOME/code"      # where agent worktrees live
 HYG_WT_GLOB="*wt-*"           # how they are named
 HYG_WT_NESTED="wt _worktrees" # also ~/code/wt/*/... and ~/code/_worktrees/*/... (agent worktrees); "" = off
