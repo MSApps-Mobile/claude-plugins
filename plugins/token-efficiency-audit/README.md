@@ -20,7 +20,7 @@ SOSA Level 3 plugin that audits and optimizes token usage across skills, schedul
 
 Everything below is derived from the files in this plugin. Nothing here is hidden behind an install step.
 
-**Bundled code:** none. The plugin ships only Markdown and JSON (`skills/*/SKILL.md`, `skills/token-efficiency-audit/references/optimization-patterns.md`, `CLAUDE.md`, `CONNECTORS.md`, `.claude-plugin/plugin.json`, `.claude-plugin/config.json`). It has no scripts, no hooks, no `.mcp.json`, no install or post-install commands, and no bundled binaries or dependencies.
+**Bundled code:** none. The plugin ships only Markdown and JSON (`skills/*/SKILL.md`, `skills/token-efficiency-audit/references/optimization-patterns.md`, `MAINTAINERS.md` (maintainer notes, not loaded as context), `CONNECTORS.md`, `.claude-plugin/plugin.json`, `.claude-plugin/config.json`). It has no scripts, no hooks, no `.mcp.json`, no install or post-install commands, and no bundled binaries or dependencies.
 
 **Tool calls the instructions make (via connectors already in your session):**
 
@@ -29,12 +29,12 @@ Everything below is derived from the files in this plugin. Nothing here is hidde
 | `list_scheduled_tasks` (Scheduled Tasks MCP) | List scheduled tasks to audit frequency and overlap | Local to Claude |
 | `list_sessions`, `read_transcript` (session-info MCP) | Read recent session transcripts to find token waste | Local to Claude |
 | Desktop Commander (optional) | Read skill files on the Mac if the VM mount is read-only | Local filesystem |
-| Notion connector (required) | Save audit reports and externalized data to your Notion workspace | Yes, Notion via your connector |
+| Notion connector (optional, only if you ask for archiving) | Save the audit report to a Notion page you name | Yes, Notion via your connector |
 | `present_files` | Hand back the report and `.skill` replacement packages | No |
 
-**Shell commands:** none. The instructions in `CLAUDE.md` contain no shell, `git clone`, `git commit` or `git push` steps. The plugin does not publish anything to GitHub and does not edit its own files.
+**Shell commands:** none. The instructions in `skills/token-efficiency-audit/SKILL.md` contain no shell, `git clone`, `git commit` or `git push` steps. The plugin does not publish anything to GitHub and does not edit its own files.
 
-**Network destinations:** Notion, through your own connector, and nothing else. The plugin makes no direct network calls, fetches nothing, sends no data to MSApps or any third-party server, and has no telemetry. Report content (task names, token counts, findings) goes only to your workspace and your Notion workspace.
+**Network destinations:** Notion, through your own connector and only if you ask for archiving, and nothing else. The plugin makes no direct network calls, fetches nothing, sends no data to MSApps or any third-party server, and has no telemetry. Report content (task names, token counts, findings) goes only to your workspace and your Notion workspace.
 
 **Reads and writes:** it reads skill files, scheduled-task metadata and session transcripts. It never reads credentials or `.mcp.json`. It never modifies or deletes skills, tasks or plugins on its own, and never edits its own plugin files: learnings from a run appear as "Suggested plugin updates" in the report and the Notion page for you to apply by hand. It writes the audit report (`token-audit-YYYY-MM-DD.md`) and a Notion page.
 
@@ -42,7 +42,7 @@ Everything below is derived from the files in this plugin. Nothing here is hidde
 
 | Capability | What the instructions do with it |
 |---|---|
-| `modify_scheduled_tasks` | Declared so the audit can offer to change a task schedule. The instructions never change a scheduled task autonomously: changes to task frequency, disabling or deleting a task are listed as recommendations and applied only after you approve them. |
+| `modify_scheduled_tasks` | Declared in the manifest. The audit instructions only produce recommendations (for example a different task frequency); they never change, disable or delete a scheduled task themselves. |
 
 ## Usage
 
@@ -60,5 +60,4 @@ Functions as a SOSA infrastructure plugin working with the `sosa-compliance-chec
 
 ## Support
 
-- Email: michal@msapps.mobi
 - GitHub Issues: https://github.com/MSApps-Mobile/claude-plugins/issues

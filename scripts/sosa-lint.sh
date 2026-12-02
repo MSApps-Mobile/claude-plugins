@@ -36,7 +36,7 @@ check_plugin() {
     else
       log_fail "Supervised: SKILL.md missing role specification (triggers/when to use)"
     fi
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  done < <(find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "SKILL.md" -print 2>/dev/null)
 
   if [ "$has_skill" = false ]; then
     log_fail "Supervised: No SKILL.md found — every plugin must define its role"
@@ -60,7 +60,7 @@ check_plugin() {
     else
       log_pass "Orchestrated: SKILL.md is lean ($wc words)"
     fi
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  done < <(find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "SKILL.md" -print 2>/dev/null)
 
   # === PILLAR 3: SECURED ===
   # Check no hardcoded secrets
@@ -70,7 +70,7 @@ check_plugin() {
       secrets_found=true
       log_fail "Secured: Potential hardcoded secret in $line"
     fi
-  done < <(grep -rn "api_key\s*=\s*['\"].\+['\"]\\|apiKey\s*[:=]\s*['\"].\{20,\}['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" "$dir" --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py" 2>/dev/null || true)
+  done < <(grep -rn --exclude-dir=node_modules --exclude-dir=.git "api_key\s*=\s*['\"].\+['\"]\\|apiKey\s*[:=]\s*['\"].\{20,\}['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" "$dir" --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py" 2>/dev/null || true)
 
   if [ "$secrets_found" = false ]; then
     log_pass "Secured: No hardcoded secrets detected"
@@ -81,8 +81,8 @@ check_plugin() {
   # secrets — they document required env vars and ship deliberately. Only
   # flag concrete .env files (and weird variants like .env.local that
   # could leak per-developer state).
-  if find "$dir" \
-       \( -name ".env" -o -name ".env.local" -o -name ".env.production" -o -name ".env.staging" -o -name ".env.development" \) \
+  if find "$dir" \( -name node_modules -o -name .git \) -prune -o \
+       \( -name ".env" -o -name ".env.local" -o -name ".env.production" -o -name ".env.staging" -o -name ".env.development" \) -print \
        2>/dev/null | grep -q .; then
     log_fail "Secured: .env file found in plugin — credentials must not be committed"
   else
@@ -127,7 +127,7 @@ check_skill() {
   fi
 
   # Secret check
-  if grep -rn "api_key\s*=\|apiKey.*:.*['\"].\{20,\}" "$dir" --include="*.md" 2>/dev/null | grep -q .; then
+  if grep -rn --exclude-dir=node_modules --exclude-dir=.git "api_key\s*=\|apiKey.*:.*['\"].\{20,\}" "$dir" --include="*.md" 2>/dev/null | grep -q .; then
     log_fail "Secured: Potential hardcoded secret"
   else
     log_pass "Secured: Clean"
