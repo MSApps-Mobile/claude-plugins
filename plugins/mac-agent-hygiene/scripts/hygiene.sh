@@ -15,10 +15,19 @@
 #   model-caches     whole directories listed in HYG_MODEL_CACHES, not MODIFIED for HYG_MODEL_CACHE_AGE_DAYS
 #                    (directory mtime — a model that is only read is still removed after the window and
 #                    re-downloaded on next use; raise the window for models that must stay warm)
-#   worktrees        linked git worktrees under HYG_WT_ROOT matching HYG_WT_GLOB with no file newer
-#                    than HYG_WT_AGE_DAYS, clean, nobody's cwd, HEAD on a remote ref or a merged-PR
-#                    head. Dirty / unpushed / in-use: KEPT. Note: "clean" is `git status --porcelain`,
-#                    so gitignored files (a local .env, node_modules) go with the worktree.
+#   worktrees        linked git worktrees (.git is a FILE) up to HYG_WT_DEPTH levels under HYG_WT_ROOT:
+#                    a direct child matching HYG_WT_GLOB, or anything below a top-level dir named in
+#                    HYG_WT_NESTED (default "wt _worktrees": ~/code/wt/{sup,ref,pipe}-*/..., ~/code/_worktrees/...).
+#                    No file newer than
+#                    HYG_WT_AGE_DAYS, clean, nobody's cwd, and HEAD on a remote ref, or a merged PR for
+#                    the branch: exact head SHA, or (rebased / force-pushed heads) every local-only
+#                    commit subject matches one of the PR's commits. Dirty / unpushed / in-use: KEPT.
+#                    Exception (card d9GJrXfc): dirt that is ONLY untracked agent scaffolding (PROMPT.md,
+#                    docs/qa/<card>/... for the card id the worktree's branch or folder declares) is tarred
+#                    to HYG_SCAFFOLD_ARCHIVE/<date>/ first, then the tree goes; a failed remove restores it.
+#                    A locked worktree (`git worktree lock`) is always kept.
+#                    Note: "clean" is `git status --porcelain`, so gitignored files (a local .env,
+#                    node_modules) go with the worktree. The branch ref stays — nothing is unrecoverable.
 #
 # Config: ~/.config/mac-agent-hygiene/config.env (optional). Environment variables win over the
 # config file, so an MCP call can override one value for one run.
@@ -27,7 +36,7 @@ set -u
 umask 077
 
 # ---------- configuration: defaults < config file < environment ----------
-VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_GIT HYG_GH"
+VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_SCAFFOLD_ARCHIVE HYG_GIT HYG_GH"
 for v in $VARS; do eval "ENV_$v=\"\${$v-}\""; done
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
 # shellcheck disable=SC1090
@@ -43,10 +52,13 @@ HYG_MODEL_CACHES="${HYG_MODEL_CACHES:-$HOME/.cache/whisper $HOME/.cache/codex-ru
 HYG_MODEL_CACHE_AGE_DAYS="${HYG_MODEL_CACHE_AGE_DAYS:-7}"
 HYG_WT_ROOT="${HYG_WT_ROOT:-$HOME/code}"; HYG_WT_ROOT="${HYG_WT_ROOT%/}"
 HYG_WT_GLOB="${HYG_WT_GLOB:-*wt-*}"
+HYG_WT_NESTED="${HYG_WT_NESTED-wt _worktrees}"   # set to "" to scan direct children only
+HYG_WT_DEPTH="${HYG_WT_DEPTH:-3}"
 HYG_WT_AGE_DAYS="${HYG_WT_AGE_DAYS:-7}"
 HYG_WT_MERGED_PR_CHECK="${HYG_WT_MERGED_PR_CHECK:-1}"
+HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE:-${XDG_STATE_HOME:-$HOME/.local/state}/mac-agent-hygiene/scaffold-archive}"; HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE%/}"
 HYG_DERIVED_DATA="${HYG_DERIVED_DATA%/}"; HYG_PLUGIN_CACHE="${HYG_PLUGIN_CACHE%/}"
-case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
+case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
 
 GIT="${HYG_GIT:-}"
 if [ -z "$GIT" ]; then GIT=/usr/bin/git; [ -x "$HOME/.local/bin/git" ] && GIT="$HOME/.local/bin/git"; fi   # honour a user's git shim unless HYG_GIT is explicit
@@ -83,7 +95,24 @@ TMPD=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/mac-agent-hygiene.XXXXXX") || { echo 
 trap '/bin/rm -rf "$TMPD"' EXIT
 
 # ---------- enumerators (shared by status, plan and the candidate list) ----------
-list_worktrees(){ [ -d "$HYG_WT_ROOT" ] && /usr/bin/find "$HYG_WT_ROOT" -maxdepth 1 -mindepth 1 -type d -name "$HYG_WT_GLOB" 2>/dev/null | /usr/bin/sort; }
+# Is $1 a place agent worktrees live? A direct child of HYG_WT_ROOT whose name matches HYG_WT_GLOB, or
+# a path at most HYG_WT_DEPTH levels deep under a top-level dir listed in HYG_WT_NESTED (card SIDmENpf:
+# phase sessions put them under ~/code/wt/{sup,ref,pipe}-*/..., 163 GB the direct-child scan never saw;
+# card uO9PFYg8: ~/code/_worktrees/<card>/, 21 GB in 62 linked worktrees, the same gap).
+# A human's own ~/code/project/feature worktree stays out of scope.
+wt_in_scope(){ local rel top slashes n
+  case "$1" in "$HYG_WT_ROOT"/*) ;; *) return 1;; esac
+  rel="${1#"$HYG_WT_ROOT"/}"; top="${rel%%/*}"
+  slashes="${rel//[!\/]/}"; [ $(( ${#slashes} + 1 )) -le "$HYG_WT_DEPTH" ] || return 1
+  if [ "$rel" = "$top" ]; then case "$top" in $HYG_WT_GLOB) return 0;; esac; fi
+  for n in $HYG_WT_NESTED; do [ "$top" = "$n" ] && [ "$rel" != "$top" ] && return 0; done
+  return 1; }
+# Linked worktrees only (.git is a FILE); a full clone's .git DIR is pruned, never listed.
+list_worktrees(){ local g d
+  [ -d "$HYG_WT_ROOT" ] || return 0
+  /usr/bin/find "$HYG_WT_ROOT" -mindepth 2 -maxdepth $((HYG_WT_DEPTH+1)) \( -type d \( -name .git -o -name node_modules \) -prune \) \
+      -o \( -type f -name .git -print \) 2>/dev/null | /usr/bin/sort |
+  while IFS= read -r g; do d="${g%/.git}"; wt_in_scope "$d" && printf '%s\n' "$d"; done; }
 list_clones(){ [ -d "$HYG_PLUGIN_CACHE" ] && /usr/bin/find "$HYG_PLUGIN_CACHE" -maxdepth 1 -mindepth 1 -type d -name 'temp_git_*' 2>/dev/null | /usr/bin/sort; }
 list_profiles(){ local p; for p in $HYG_PW_GLOB; do [ -d "$p" ] && printf '%s\n' "$p"; done; }
 # Directories a human does not edit — dependency trees, VCS internals, build output. Pruned from the
@@ -121,14 +150,130 @@ check_model(){ local m; for m in $HYG_MODEL_CACHES; do
     [ -n "$(/usr/bin/find "$1" -maxdepth 0 -mtime +"$HYG_MODEL_CACHE_AGE_DAYS" 2>/dev/null)" ] || { REASON=used-recently; return 1; }
     REASON=re-downloadable-model-cache; return 0; done
   REASON=not-a-listed-model-cache; return 1; }
-check_worktree(){ local d="$1" b h repo f st
-  [ "$(dirname "$d")" = "$HYG_WT_ROOT" ] || { REASON=outside-worktree-root; return 1; }
-  case "$(basename "$d")" in $HYG_WT_GLOB) ;; *) REASON=name-does-not-match-glob; return 1;; esac
+# Every subject in file $1 equals a headline in file $2, or starts with a headline gh truncated ("…").
+subjects_all_in(){ local s p pp hit
+  while IFS= read -r s; do hit=1
+    while IFS= read -r p; do [ -n "$p" ] || continue
+      [ "$s" = "$p" ] && { hit=0; break; }
+      case "$p" in *…) ;; *) continue;; esac
+      pp="${p%…}"; pp="${pp%"${pp##*[! ]}"}"                       # drop the ellipsis and trailing blanks
+      [ ${#pp} -ge 20 ] || continue                                   # never match on a stub prefix
+      case "$s" in "$pp"*) hit=0; break;; esac
+    done < "$2"
+    [ $hit = 0 ] || return 1
+  done < "$1"; return 0; }
+# A rebased / force-pushed branch: its MERGED PR's head SHA is not our HEAD, but every commit we hold
+# that no remote has must appear among the PR's commits by subject. Any doubt (no commits, gh failure,
+# one subject without a match) ⇒ 1 ⇒ KEEP.
+merged_pr_commits_match(){ local d="$1" repo="$2" f="$3" b="$4" ls="$TMPD/local-subjects" rb ro rn pf
+  "$GIT" -C "$d" log --format=%s HEAD --not --remotes > "$ls" 2>/dev/null || return 1
+  [ -s "$ls" ] || return 1
+  [ "$(/usr/bin/wc -l < "$ls")" -le 200 ] || return 1
+  while read -r rb ro rn; do
+    [ "$rb" = "$b" ] && [ -n "$rn" ] || continue
+    case "$rn" in *[!0-9]*) continue;; esac
+    pf="$f.pr$rn"
+    [ -f "$pf" ] || "$GH" pr view "$rn" --repo "$repo" --json commits --jq '.commits[].messageHeadline' > "$pf" 2>/dev/null || : > "$pf"
+    subjects_all_in "$ls" "$pf" && return 0
+  done < "$f"
+  return 1; }
+# ---------- agent scaffolding (card d9GJrXfc) ----------
+# Untracked files an agent session writes into its own worktree: the phase prompt and a QA evidence
+# folder. Fixed in code on purpose, exact shapes only, never a broad glob. A worktree whose ONLY dirt is
+# these is not "uncommitted work": apply archives them (wt_archive_scaffold) and then removes the tree.
+#   PROMPT.md                  top level only, exact case
+#   docs/qa/<card>/<file>      <card> = a Trello shortLink THIS worktree declares (wt_declared_ids): the
+#                              <id> of its branch `card/<id>-...`, or an <id> token of its folder name.
+#                              A folder name that only looks like an id (docs/qa/database/) is real work.
+# ASCII letters spelled out: bash 3.2 ranges ([a-z]) follow the locale's collation.
+WT_LOW=abcdefghijklmnopqrstuvwxyz; WT_UP=ABCDEFGHIJKLMNOPQRSTUVWXYZ; WT_DIG=0123456789
+wt_card_id(){  # 0 = $1 has the shape of a Trello shortLink and is not an ordinary word or a number
+  [ ${#1} -eq 8 ] || return 1
+  case "$1" in *[!"$WT_LOW$WT_UP$WT_DIG"]*) return 1;; esac
+  case "$1" in *[!"$WT_LOW"]*) ;; *) return 1;; esac               # database, research, payments
+  case "$1" in *[!"$WT_UP"]*) ;; *) return 1;; esac                # FEATURES
+  case "$1" in *[!"$WT_DIG"]*) ;; *) return 1;; esac               # 20261114 (a date in a folder name)
+  case "$1" in ["$WT_UP"]*) case "${1#?}" in *[!"$WT_LOW"]*) ;; *) return 1;; esac;; esac   # Overview
+  return 0; }
+WT_IDS=""
+wt_declared_ids(){ local d="$1" b t parts
+  WT_IDS=""
+  b=$("$GIT" -C "$d" symbolic-ref -q --short HEAD 2>/dev/null)
+  case "$b" in card/?*) t="${b#card/}"; t="${t%%-*}"; wt_card_id "$t" && WT_IDS=" $t";; esac
+  IFS='-_.' read -r -a parts <<< "${d##*/}"
+  for t in ${parts[@]+"${parts[@]}"}; do wt_card_id "$t" && WT_IDS="$WT_IDS $t"; done
+  WT_IDS="$WT_IDS "; }
+wt_scaffold_path(){ local c
+  [ "$1" = PROMPT.md ] && return 0
+  case "$1" in docs/qa/*/*) ;; *) return 1;; esac
+  case "$1" in */) return 1;; esac                      # a nested repo / dir entry is never scaffolding
+  c="${1#docs/qa/}"; c="${c%%/*}"
+  wt_card_id "$c" || return 1
+  case "$WT_IDS" in *" $c "*) return 0;; esac           # the id this worktree declares, nothing else
+  return 1; }
+# Called only when `git status --porcelain` is non-empty. 0 = every entry is an untracked scaffold path
+# (the NUL list is left in $TMPD/scaffold-list for apply); 1 = keep, REASON says why:
+#   dirty-uncommitted-work  any tracked change, staged or not (rescue doctrine: it may be the only copy),
+#                           or any untracked file outside the scaffold shapes (same reason as before)
+#   git-status-failed       the second, file-level read failed or listed nothing
+SCAFFOLD=""; SCAFFOLD_TGZ=""
+wt_dirt_scaffold_only(){ local d="$1" e other=0 z="$TMPD/status.z" list="$TMPD/scaffold-list"
+  : > "$list"
+  "$GIT" -C "$d" status --porcelain=v1 -z --untracked-files=all > "$z" 2>/dev/null || { REASON=git-status-failed; return 1; }
+  wt_declared_ids "$d"
+  while IFS= read -r -d '' e; do
+    case "$e" in '?? '?*) ;; *) REASON=dirty-uncommitted-work; return 1;; esac
+    wt_scaffold_path "${e#\?\? }" || other=1
+    printf '%s\0' "${e#\?\? }" >> "$list"
+  done < "$z"
+  [ -s "$list" ] || { REASON=git-status-failed; return 1; }        # dirty a moment ago, nothing now: doubt ⇒ keep
+  [ $other = 0 ] || { REASON=dirty-uncommitted-work; return 1; }
+  return 0; }
+# Copy the scaffold files of $1 (listed in $TMPD/scaffold-list) to a dated tarball under
+# HYG_SCAFFOLD_ARCHIVE and verify every path is in it. Nothing is deleted here; SCAFFOLD_TGZ names it.
+wt_archive_scaffold(){ local d="$1" list="$TMPD/scaffold-list" dir tgz p
+  SCAFFOLD_TGZ=""
+  [ -s "$list" ] || return 1
+  dir="$HYG_SCAFFOLD_ARCHIVE/$(/bin/date +%F)"
+  /bin/mkdir -p "$dir" 2>/dev/null || return 1
+  tgz="$dir/$(printf '%s' "${d#"$HYG_WT_ROOT"/}" | /usr/bin/tr -c 'A-Za-z0-9._-' _)-$(/bin/date +%H%M%S)-$$.tar.gz"
+  /usr/bin/tar -czf "$tgz" -C "$d" --null -T "$list" 2>>"$HYG_LOG" || { /bin/rm -f "$tgz"; return 1; }
+  /usr/bin/tar -tzf "$tgz" > "$TMPD/scaffold-listed" 2>/dev/null || { /bin/rm -f "$tgz"; return 1; }
+  while IFS= read -r -d '' p; do
+    /usr/bin/grep -qxF -- "$p" "$TMPD/scaffold-listed" || { /bin/rm -f "$tgz"; return 1; }
+  done < "$list"
+  SCAFFOLD_TGZ="$tgz"; log "archived scaffold of $d to $tgz"
+  return 0; }
+# Delete exactly the archived files so the plain `git worktree remove` (never --force) can run; git
+# itself refuses if anything else is left.
+wt_delete_scaffold(){ local d="$1" p
+  while IFS= read -r -d '' p; do /bin/rm -f -- "$d/$p" || return 1; done < "$TMPD/scaffold-list"
+  return 0; }
+# The remove failed after the delete: put every file back from the tarball just written (contents, mode,
+# mtime; an existing file is never overwritten) and the folder's own mtime, so a refusal leaves the kept
+# tree as it was. 1 = something is still missing; the log names the tarball that holds it.
+wt_restore_scaffold(){ local d="$1" ref="$2" p miss=0
+  [ -n "$SCAFFOLD_TGZ" ] && [ -d "$d" ] || { log "RESTORE FAILED for $d: scaffold is in ${SCAFFOLD_TGZ:-<no archive>}"; return 1; }
+  /usr/bin/tar -xpkzf "$SCAFFOLD_TGZ" -C "$d" 2>>"$HYG_LOG"
+  while IFS= read -r -d '' p; do [ -e "$d/$p" ] || miss=1; done < "$TMPD/scaffold-list"
+  [ -e "$ref" ] && /usr/bin/touch -r "$ref" "$d" 2>/dev/null
+  [ $miss = 0 ] || { log "RESTORE FAILED for $d: scaffold is in $SCAFFOLD_TGZ"; return 1; }
+  log "remove failed, scaffold of $d restored from $SCAFFOLD_TGZ"; return 0; }
+
+check_worktree(){ local d="$1" b h repo f st rb ro rn gd cdir
+  SCAFFOLD=""
+  wt_in_scope "$d" || { REASON=outside-worktree-scope; return 1; }
   [ -f "$d/.git" ] || { REASON=not-a-linked-worktree; return 1; }        # a full clone has a .git DIR — left alone
+  gd=$("$GIT" -C "$d" rev-parse --path-format=absolute --git-dir 2>/dev/null)
+  cdir=$("$GIT" -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  [ -n "$gd" ] && [ "$gd" != "$cdir" ] || { REASON=not-a-linked-worktree; return 1; }   # submodule / separate git-dir
+  # `git worktree lock` is the owner's explicit "do not remove" (the `locked` line of `git worktree list
+  # --porcelain` is this file). Kept before any other rule, so apply never touches a locked tree's files.
+  [ -e "$gd/locked" ] && { REASON=locked; return 1; }
   wt_recently_touched "$d" && { REASON=touched-recently; return 1; }
   cwd_inside "$d" && { REASON=a-process-is-inside; return 1; }
   st=$("$GIT" -C "$d" status --porcelain 2>/dev/null) || { REASON=git-status-failed; return 1; }
-  [ -z "$st" ] || { REASON=dirty-uncommitted-work; return 1; }
+  if [ -n "$st" ]; then wt_dirt_scaffold_only "$d" || return 1; SCAFFOLD=1; fi   # only agent scaffolding ⇒ go on
   h=$("$GIT" -C "$d" rev-parse HEAD 2>/dev/null) || { REASON=no-head; return 1; }
   if [ -n "$("$GIT" -C "$d" branch -r --contains "$h" 2>/dev/null | /usr/bin/head -1)" ]; then REASON=pushed; return 0; fi
   if [ "$HYG_WT_MERGED_PR_CHECK" = 1 ] && [ -n "$GH" ]; then
@@ -136,9 +281,10 @@ check_worktree(){ local d="$1" b h repo f st
     repo=$("$GIT" -C "$d" remote get-url origin 2>/dev/null | /usr/bin/sed -E 's#.*github.com[:/]##; s#\.git$##')
     if [ -n "$repo" ]; then
       f="$TMPD/$(echo "$repo" | tr / _)"
-      [ -f "$f" ] || "$GH" pr list --repo "$repo" --state merged --limit 3000 --json headRefName,headRefOid \
-          --jq '.[] | "\(.headRefName) \(.headRefOid)"' > "$f" 2>/dev/null || : > "$f"   # gh failure ⇒ empty ⇒ KEEP
-      /usr/bin/grep -qxF "$b $h" "$f" && { REASON=merged-pr-head; return 0; }
+      [ -f "$f" ] || "$GH" pr list --repo "$repo" --state merged --limit 3000 --json headRefName,headRefOid,number \
+          --jq '.[] | "\(.headRefName) \(.headRefOid) \(.number)"' > "$f" 2>/dev/null || : > "$f"   # gh failure ⇒ empty ⇒ KEEP
+      while read -r rb ro rn; do [ "$rb" = "$b" ] && [ "$ro" = "$h" ] && { REASON=merged-pr-head; return 0; }; done < "$f"
+      if [ -n "$b" ] && [ "$b" != HEAD ] && merged_pr_commits_match "$d" "$repo" "$f" "$b"; then REASON=merged-pr-commits; return 0; fi
     fi
   fi
   REASON=unpushed-commits; return 1; }
@@ -146,9 +292,12 @@ check_worktree(){ local d="$1" b h repo f st
 check_item(){ # category path → 0 removable (REASON=why) / 1 keep (REASON=why)
   case "$2" in "$HOME"/*) ;; *) REASON=outside-home; return 1;; esac
   has_dot_component "$2" && { REASON=dot-component-in-path; return 1; }
+  if [ "$1" = worktrees ]; then
+    check_worktree "$2" || return 1
+    [ -z "$SCAFFOLD" ] || REASON="$REASON-scaffold-only"; return 0; fi   # removable once its scaffolding is archived
   case "$1" in
     derived-data) check_derived "$2";; plugin-clones) check_clone "$2";; browser-caches) check_pwcache "$2";;
-    model-caches) check_model "$2";; worktrees) check_worktree "$2";; *) REASON=unknown-category; return 1;; esac; }
+    model-caches) check_model "$2";; *) REASON=unknown-category; return 1;; esac; }
 
 # ---------- candidates ----------
 candidates(){  # category<TAB>path
@@ -179,7 +328,13 @@ plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS
 remove_item(){ local cat="$1" p="$2" common
   if [ "$cat" = worktrees ]; then
     common=$("$GIT" -C "$p" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-    "$GIT" -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1
+    if [ -n "$SCAFFOLD" ]; then
+      wt_archive_scaffold "$p" || { log "scaffold archive failed, kept $p"; return 1; }
+      /usr/bin/touch -r "$p" "$TMPD/wt-mtime" 2>/dev/null
+      # archive → delete → remove is not atomic: any failure after the archive puts the files back
+      if ! wt_delete_scaffold "$p" || ! "$GIT" -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1; then
+        wt_restore_scaffold "$p" "$TMPD/wt-mtime"; return 1; fi
+    else "$GIT" -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1; fi
     [ -n "$common" ] && "$GIT" --git-dir="$common" worktree prune >/dev/null 2>&1
   else /bin/rm -rf -- "$p" || return 1; fi; return 0; }
 

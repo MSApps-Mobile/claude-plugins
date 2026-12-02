@@ -1,0 +1,31 @@
+{
+  "name": "typescript-lsp",
+  "displayName": "MSApps TypeScript LSP",
+  "version": "1.0.2",
+  "description": "Real-time TypeScript and JavaScript code intelligence for Claude — type errors, go-to-definition, find references, and hover via typescript-language-server.",
+  "author": {
+    "name": "MSApps",
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
+  },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/typescript-lsp#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "javascript",
+    "tsx",
+    "jsx",
+    "react",
+    "node",
+    "lsp",
+    "code-intelligence",
+    "diagnostics",
+    "sosa-agents"
+  ],
+  "lspServers": "./.lsp.json"
+}

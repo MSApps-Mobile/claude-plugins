@@ -1,0 +1,32 @@
+{
+  "name": "java-lsp",
+  "displayName": "MSApps Java LSP",
+  "version": "1.0.2",
+  "description": "Real-time Java code intelligence for Claude — compile errors, go-to-definition, find references, and type info via Eclipse JDT Language Server (jdtls).",
+  "author": {
+    "name": "MSApps",
+    "email": "michal@msapps.mobi",
+    "url": "https://msapps.mobi"
+  },
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/java-lsp#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+  "license": "MIT",
+  "keywords": [
+    "java",
+    "jdtls",
+    "eclipse-jdt",
+    "android",
+    "maven",
+    "gradle",
+    "spring",
+    "lsp",
+    "code-intelligence",
+    "diagnostics",
+    "sosa-agents"
+  ],
+  "lspServers": "./.lsp.json"
+}

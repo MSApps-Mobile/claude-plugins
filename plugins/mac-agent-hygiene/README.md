@@ -29,7 +29,8 @@ This plugin turns the fix into a routine any Mac can install:
   04:30 by default).
 
 A worktree is removed only when it is untouched for 7 days, clean, nobody's current directory, and
-its HEAD is pushed (or is the head of a merged pull request). Browser profiles are logins: only their
+its HEAD is pushed (or is the head of a merged pull request, or every local-only commit of a rebased
+branch appears in that branch's merged pull request). Browser profiles are logins: only their
 cache subfolders go; cookies and local storage stay. DerivedData is skipped while Xcode builds. The
 full reasoning is in `skills/mac-agent-hygiene/references/safety-model.md`.
 
@@ -76,14 +77,18 @@ The log is `~/Library/Logs/mac-agent-hygiene.log`.
 ```bash
 HYG_WT_ROOT="$HOME/code"      # where agent worktrees live
 HYG_WT_GLOB="*wt-*"           # how they are named
+HYG_WT_NESTED="wt _worktrees" # also ~/code/wt/*/... and ~/code/_worktrees/*/... (agent worktrees); "" = off
+HYG_WT_DEPTH=3
 HYG_WT_AGE_DAYS=7
 HYG_MODEL_CACHES="$HOME/.cache/whisper $HOME/.cache/codex-runtimes"
 HYG_MODEL_CACHE_AGE_DAYS=7     # model caches go only when idle this long
+HYG_SCAFFOLD_ARCHIVE="$HOME/.local/state/mac-agent-hygiene/scaffold-archive"  # where agent scaffolding is tarred before its worktree goes
 ```
 
 Environment variables win over the config file, so one MCP call can override one value for one run.
 "Clean" means `git status --porcelain` is empty — gitignored files (a local `.env`, `node_modules`)
 are removed together with a clean worktree.
+Agent scaffolding (card d9GJrXfc): a worktree whose ONLY dirt is untracked `PROMPT.md` (top level) or files under `docs/qa/<card id>/` is not "uncommitted work", where `<card id>` must be the Trello shortLink the worktree itself declares (its branch `card/<id>-…` or an `<id>` token of its folder name, e.g. `qa-GTFuHzt9`); any other folder, such as `docs/qa/database/`, is real work and keeps the tree. It is removable (reason `<pushed|merged-pr-head|merged-pr-commits>-scaffold-only`) once apply has tarred those files to `HYG_SCAFFOLD_ARCHIVE/<date>/` and verified the archive; then the plain `git worktree remove` (never `--force`) runs. If that remove fails, the files are put back from the tarball. A locked worktree (`git worktree lock`) is always kept (reason `locked`). Any tracked or staged change, or any other untracked file, keeps `dirty-uncommitted-work` as before.
 
 ### Without the MCP server
 

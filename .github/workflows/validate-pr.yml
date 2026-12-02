@@ -13,6 +13,16 @@ on:
       # .claude-plugin/marketplace.json ran none of these jobs — including the
       # coverage check below, whose whole subject is that file.
       - '.claude-plugin/**'
+      # Card TNCrQi31: a PR that edits only this workflow ran none of its
+      # jobs, so a change to the gate itself was never exercised before merge.
+      - '.github/workflows/validate-pr.yml'
+      # Card rkdB5zOu: the hero plugin count lives in the docs page.
+      - 'docs/index.html'
+
+# Card DMqfyLzZ: no job here writes to the repo or the PR, so the token gets
+# read-only scope instead of the repo default.
+permissions:
+  contents: read
 
 jobs:
   # ── Job 1: Detect which plugins are in this PR ───────────────────
@@ -22,6 +32,8 @@ jobs:
     outputs:
       plugins: ${{ steps.detect.outputs.plugins }}
       has_plugins: ${{ steps.detect.outputs.has_plugins }}
+      tested_plugins: ${{ steps.detect.outputs.tested_plugins }}
+      has_tests: ${{ steps.detect.outputs.has_tests }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,23 +41,61 @@ jobs:
 
       - name: Detect changed plugins
         id: detect
+        # Card IcsmluvI: the names found here become the validate job's matrix
+        # entries. They come from the PR's own file paths, so they are
+        # attacker-controlled. Every name that is still a directory must match
+        # ^[a-z0-9-]+$ or this step FAILS the run (it does not skip the entry:
+        # a skipped directory would merge without ever being validated).
+        # Paths are read NUL-separated (-z), so a name with a quote, newline
+        # or "$(...)" reaches the check as written and is rejected there.
         run: |
-          # Card 4vgdDPNS: a DELETED plugin dir is not a plugin to validate. Before
-          # this filter a removal PR put the gone dir in the matrix and every
-          # structure check red on a directory that no longer exists. Names can
-          # contain spaces, so read line by line and test each one.
-          CHANGED=$(git diff --name-only origin/main...HEAD | grep '^plugins/' | cut -d'/' -f2 | sort -u \
-            | while IFS= read -r p; do [[ -n "$p" && -d "plugins/$p" ]] && echo "$p"; done || true)
+          git diff --name-only -z origin/main...HEAD > "$RUNNER_TEMP/changed-files.z"
+          python3 - "$RUNNER_TEMP/changed-files.z" <<'PYEOF'
+          import json, os, re, sys
 
-          if [[ -z "$CHANGED" ]]; then
-            echo "has_plugins=false" >> $GITHUB_OUTPUT
-            echo "plugins=[]" >> $GITHUB_OUTPUT
-          else
-            JSON=$(echo "$CHANGED" | python3 -c "import sys,json; lines=[l.strip() for l in sys.stdin if l.strip()]; print(json.dumps(lines))")
-            echo "has_plugins=true" >> $GITHUB_OUTPUT
-            echo "plugins=$JSON" >> $GITHUB_OUTPUT
-            echo "Plugins in this PR: $CHANGED"
-          fi
+          SAFE = re.compile(r"^[a-z0-9-]+$")
+
+          with open(sys.argv[1], "rb") as f:
+              paths = [p for p in f.read().decode("utf-8", "surrogateescape").split("\0") if p]
+
+          # Card 4vgdDPNS: a DELETED plugin dir is not a plugin to validate, so
+          # only names that still exist as directories are kept.
+          names = sorted({
+              p.split("/")[1]
+              for p in paths
+              if p.startswith("plugins/") and len(p.split("/")) > 2 and p.split("/")[1]
+          })
+          names = [n for n in names if os.path.isdir(os.path.join("plugins", n))]
+
+          bad = [n for n in names if not SAFE.fullmatch(n)]
+          if bad:
+              for n in bad:
+                  # ascii() escapes quotes, control characters and newlines, so
+                  # the name cannot break out of this annotation line.
+                  print(f"::error::Plugin directory name {ascii(n)} is not allowed: "
+                        "plugin directory names must match ^[a-z0-9-]+$ (lowercase letters, digits, hyphens).")
+              sys.exit(1)
+
+          # Card TNCrQi31: the plugins that carry their own test suites
+          # (plugins/<name>/tests/*.test.sh). Only these enter the tests job's
+          # matrix, so a plugin with no tests/ folder is skipped, not failed.
+          tested = [
+              n for n in names
+              if os.path.isdir(os.path.join("plugins", n, "tests"))
+              # Hidden files are skipped, as the tests job's bash glob skips them.
+              and any(f.endswith(".test.sh") and not f.startswith(".")
+                      for f in os.listdir(os.path.join("plugins", n, "tests")))
+          ]
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"has_plugins={'true' if names else 'false'}\n")
+              out.write(f"plugins={json.dumps(names)}\n")
+              out.write(f"has_tests={'true' if tested else 'false'}\n")
+              out.write(f"tested_plugins={json.dumps(tested)}\n")
+
+          print("Plugins in this PR: " + (", ".join(names) if names else "(none)"))
+          print("Plugins with tests/*.test.sh: " + (", ".join(tested) if tested else "(none)"))
+          PYEOF
 
   # ── Job 2: Validate each changed plugin ─────────────────────────
   validate:
@@ -58,13 +108,20 @@ jobs:
         plugin: ${{ fromJson(needs.detect.outputs.plugins) }}
       fail-fast: false
 
+    # Card IcsmluvI: the matrix entry reaches the shell and Python ONLY
+    # through this env var, never by expression text interpolation inside a
+    # run: body (a directory name is attacker-controlled PR input).
+    env:
+      PLUGIN: ${{ matrix.plugin }}
+
     steps:
       - uses: actions/checkout@v4
 
       # ── 1. Structure check ─────────────────────────────────────
       - name: Check plugin structure
         run: |
-          PLUGIN="${{ matrix.plugin }}"
+          # Defence in depth: detect already refuses any other name.
+          bash scripts/check-plugin-name.sh "$PLUGIN" || exit 1
           ERRORS=0
 
           if [[ ! -d "plugins/$PLUGIN/.claude-plugin" ]]; then
@@ -100,7 +157,7 @@ jobs:
           python3 - <<'PYEOF'
           import json, sys, re, os
 
-          path = f"plugins/${{ matrix.plugin }}/.claude-plugin/plugin.json"
+          path = f"plugins/{os.environ['PLUGIN']}/.claude-plugin/plugin.json"
 
           try:
               with open(path) as f:
@@ -124,15 +181,21 @@ jobs:
           if isinstance(author, dict) and 'name' not in author:
               errors.append("author.name is required")
 
-          if 'sosa' not in d:
-              warnings.append("Missing sosa block — recommended for marketplace compliance")
-          else:
-              for pillar in ['supervised', 'orchestrated', 'secured', 'agents']:
-                  if pillar not in d['sosa'].get('pillars', {}):
-                      warnings.append(f"sosa.pillars.{pillar} not documented")
-
-          if 'platforms' not in d:
-              warnings.append("platforms not specified — recommended: ['claude-code', 'cowork']")
+          # Card aU4QLjCx: the Claude directory refuses manifest fields outside its
+          # allowed list ("Config file fields outside the allowed list accepted only
+          # from Verified organizations"). Custom keys (sosa, topics, platforms,
+          # privacy_policy, …) blocked 33+ submissions. SOSA metadata belongs in the
+          # README, never in plugin.json.
+          ALLOWED = {'name', 'displayName', 'version', 'description', 'author', 'homepage',
+                     'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl',
+                     'repository', 'license', 'keywords', 'icon', 'commands', 'agents', 'skills',
+                     'hooks', 'mcpServers', 'lspServers', 'outputStyles', '$schema', 'defaultEnabled', 'userConfig'}
+          extra = sorted(k for k in d if k not in ALLOWED)
+          if extra:
+              errors.append(f"plugin.json fields the Claude directory does not accept: {', '.join(extra)}")
+          for field in ['displayName', 'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl']:
+              if not d.get(field):
+                  warnings.append(f"{field} missing — shown on the directory listing")
 
           for w in warnings:
               print(f"::warning file={path}::{w}")
@@ -148,7 +211,6 @@ jobs:
       # ── 3. SKILL.md quality check ─────────────────────────────
       - name: Check SKILL.md quality
         run: |
-          PLUGIN="${{ matrix.plugin }}"
           ISSUES=0
 
           while IFS= read -r skill_file; do
@@ -175,7 +237,6 @@ jobs:
       # ── 4. Secret scan ────────────────────────────────────────
       - name: Scan for hardcoded secrets
         run: |
-          PLUGIN="${{ matrix.plugin }}"
           FOUND=0
 
           PATTERNS=(
@@ -209,8 +270,69 @@ jobs:
       - name: Dry-run package build
         run: |
           chmod +x scripts/package-plugin.sh
-          bash scripts/package-plugin.sh ${{ matrix.plugin }} /tmp/dist-test
+          bash scripts/package-plugin.sh "$PLUGIN" /tmp/dist-test
           echo "✓ Package build succeeded"
+
+  # ── Job 2b: Run each changed plugin's own test suites ───────────
+  # Card TNCrQi31: plugins/*/tests/*.test.sh never ran in CI, so a regression
+  # in a plugin that runs `rm -rf` under ~/.claude (claude-folder-janitor)
+  # would merge green. Both runners on purpose: GNU (Linux) and BSD (macOS)
+  # stat/find/date differ, and a suite that only ever ran on one of them has
+  # never exercised the other branch. A suite may print SKIP and exit 0 on an
+  # OS it does not support (mac-agent-hygiene is macOS-only).
+  tests:
+    name: Test ${{ matrix.plugin }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    needs: detect
+    if: needs.detect.outputs.has_tests == 'true'
+    # Card Wy6nkkSR: the longest leg measured over 25 runs (2026-10-21..11-27)
+    # took 171 s, so 15 min is ~5x headroom; a hung suite no longer holds a
+    # runner for the 360-min default.
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        plugin: ${{ fromJson(needs.detect.outputs.tested_plugins) }}
+        os: [ubuntu-latest, macos-latest]
+      fail-fast: false
+
+    # Same rule as the validate job (card IcsmluvI): the matrix entry reaches
+    # the shell only through env, never as expression text in a run: body.
+    env:
+      PLUGIN: ${{ matrix.plugin }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Card Wy6nkkSR: nothing after checkout needs the git credential, so
+          # it is not left in .git/config where the test scripts could read it.
+          persist-credentials: false
+
+      - name: Run plugins/<plugin>/tests/*.test.sh
+        run: |
+          # Defence in depth, the same script the validate job runs.
+          bash scripts/check-plugin-name.sh "$PLUGIN" || exit 1
+          echo "runner: $(uname -s) $(uname -m), $(bash --version | head -1)"
+          FAILED=0
+          RAN=0
+          for t in "plugins/$PLUGIN"/tests/*.test.sh; do
+            [[ -f "$t" ]] || continue
+            RAN=$((RAN + 1))
+            echo "::group::$t"
+            if bash "$t"; then
+              echo "✓ $t passed"
+            else
+              rc=$?
+              echo "::error file=$t::$t exited $rc"
+              FAILED=$((FAILED + 1))
+            fi
+            echo "::endgroup::"
+          done
+          if [[ "$RAN" -eq 0 ]]; then
+            echo "::error::detect listed $PLUGIN as tested, but no plugins/$PLUGIN/tests/*.test.sh was found"
+            exit 1
+          fi
+          echo "$RAN suite(s) run, $FAILED failed"
+          [[ "$FAILED" -eq 0 ]]
 
   # ── Job 3: SOSA compliance (repo-wide) ──────────────────────────
   sosa:
@@ -245,6 +367,26 @@ jobs:
       - name: Marketplace coverage — prove the guard can FAIL
         run: python3 scripts/check-marketplace-coverage.test.py
 
+      # ── Card rkdB5zOu ──────────────────────────────────────────
+      # The docs hero said 29 plugins while the page rendered 30 cards. Fail a
+      # PR where the hero number and the .card count disagree.
+      - name: Docs hero plugin count — hero vs .card entries
+        run: python3 scripts/check-hero-plugin-count.py --page docs/index.html
+
+      - name: Docs hero plugin count — prove the guard can FAIL
+        run: python3 scripts/check-hero-plugin-count.test.py
+
+      # ── Card IMjjDwAS ──────────────────────────────────────────
+      # The marketplace published 38 plugins while the page listed 30 cards.
+      # Fail a PR where a plugin that should be shown has no card, a card names
+      # a plugin the marketplace does not publish, or the hidden-plugin
+      # allow-list (scripts/catalogue-hidden-plugins.json) has a stale entry.
+      - name: Docs catalogue — cards vs marketplace.json
+        run: python3 scripts/check-catalogue-matches-marketplace.py --root .
+
+      - name: Docs catalogue — prove the guard can FAIL
+        run: python3 scripts/check-catalogue-matches-marketplace.test.py
+
       # ── Card okOoGKTA ──────────────────────────────────────────
       # release.yml bumped plugin.json but never marketplace.json, so 17 of 33
       # listings advertised a stale version with every build green. Fail a PR
@@ -256,3 +398,78 @@ jobs:
       # the bump-version.sh integration run on every build, not once by hand.
       - name: Marketplace versions — prove the guard can FAIL
         run: python3 scripts/marketplace-versions.test.py
+
+      # ── Card czICbElh ──────────────────────────────────────────
+      # Nothing here ever read .lsp.json or an inline lspServers block, so an
+      # LSP plugin with a key Claude Code rejects (startupTimeoutMs for
+      # startupTimeout) merged and published green while the loader dropped
+      # the whole file. The allowed-key list is pinned in the script.
+      - name: LSP server configs — schema check
+        run: python3 scripts/check-lsp-config.py --root .
+
+      # Negative control: committed fixtures (startupTimeoutMs, missing
+      # command, unknown inline key, ...) must red on every run.
+      - name: LSP server configs — prove the guard can FAIL
+        run: python3 scripts/check-lsp-config.test.py
+
+      # ── Card IcsmluvI ──────────────────────────────────────────
+      # The matrix entry (a directory name from the PR's own files) was pasted
+      # into run: scripts as text, so a directory named with a command
+      # substitution ran it on the runner. Fail any expression inside a run:
+      # body of this workflow; values go through env: instead.
+      - name: Workflow run bodies — no expression interpolation
+        run: python3 scripts/check-workflow-run-expressions.py --root .
+
+      # Negative control: committed fixtures that interpolate into run: bodies
+      # (block, heredoc, inline, folded) must red on every run.
+      - name: Workflow run bodies — prove the guard can FAIL
+        run: python3 scripts/check-workflow-run-expressions.test.py
+
+      # ── Card TJ93ychx ──────────────────────────────────────────
+      # Two plugins shipped instructions that push transcript-derived content
+      # to the public repo on every run, which contradicts a "no telemetry"
+      # statement and trips the directory review. Fail a plugin whose shipped
+      # .md/.sh files instruct a push unless the push sits in a fenced block
+      # naming a default-off userConfig option. Plugin tests/ are not scanned.
+      # token-efficiency-audit (#76) and fix-chrome-connection (#77) are
+      # allow-listed line by line (plugin + path + exact line) in the script;
+      # a stale entry FAILS, so #76/#77 delete their entries when they merge.
+      - name: Shipped plugins — no push by default
+        run: python3 scripts/check-no-default-push.py --root .
+
+      # Negative control: committed fixtures (the real token-efficiency-audit
+      # CLAUDE.md as on main, a shell push, an 'update https://github.com/'
+      # prompt, ...) must red on every run; the real docs that merely mention
+      # git push must stay green.
+      - name: Shipped plugins — prove the guard can FAIL
+        run: python3 scripts/check-no-default-push.test.py
+
+      # ── Card ZfYaOKs4 ──────────────────────────────────────────
+      # scripts/check-plugin-name.sh is the one shell copy of the plugin-name
+      # guard that the validate and tests jobs run first, but its refuse
+      # branch had no committed test, so a broken guard stayed green. Run it
+      # on good and hostile names (path traversal, shell metacharacters,
+      # whitespace, newlines, ...); the hostile ones must exit 1.
+      - name: Plugin-name guard — prove the guard can FAIL
+        run: python3 scripts/check-plugin-name.test.py
+
+  # ── Job 4: PRs never change a plugin version ────────────────────
+  # Card Jmv8kJnp: release.yml patch-bumps on every merge to main, so a PR that
+  # also bumped by hand stacked a second bump (#76 advertised 1.0.4 and would
+  # have shipped 1.0.5). Rule (b), recorded in CONTRIBUTING.md: PRs never bump.
+  # Needs full history: the check diffs against the merge base with main.
+  no-manual-bump:
+    name: No manual version bump
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Plugin versions unchanged vs the merge base
+        run: python3 scripts/check-no-manual-bump.py --root . --base origin/main --head HEAD
+
+      # Negative control: throwaway git repos where a bumped plugin.json or
+      # marketplace.json entry must red, and a new/deleted plugin must not.
+      - name: Manual-bump check — prove the guard can FAIL
+        run: python3 scripts/check-no-manual-bump.test.py

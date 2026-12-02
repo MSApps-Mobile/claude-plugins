@@ -5,7 +5,7 @@
     "email": "michal@msapps.mobi"
   },
   "metadata": {
-    "description": "Free Claude plugins by MSApps \u2014 Google Drive upload, Toggl time tracking, YouTube transcription, Notion memory, session backups, SOSA governance, CLAUDE.md composer, Shopify Admin/Storefront tools, Mac agent hygiene, and more. Works in both Claude Code and Cowork.",
+    "description": "Free Claude plugins by MSApps — Google Drive upload, Toggl time tracking, YouTube transcription, Notion memory, session backups, SOSA governance, CLAUDE.md composer, Shopify Admin/Storefront tools, Mac agent hygiene, and more. Works in both Claude Code and Cowork.",
     "version": "3.5.0",
     "pluginRoot": "./plugins"
   },
@@ -13,8 +13,8 @@
     {
       "name": "google-drive-upload",
       "source": "./plugins/google-drive-upload",
-      "description": "Upload files from Claude directly to Google Drive \u2014 unlimited uploads, completely free",
-      "version": "1.2.1",
+      "description": "Upload files from Claude directly to Google Drive — unlimited uploads, completely free",
+      "version": "1.2.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -44,8 +44,8 @@
     {
       "name": "toggl-time-tracker",
       "source": "./plugins/toggl-time-tracker",
-      "description": "Track time and pull reports from Toggl Track \u2014 start/stop timers, log hours, weekly summaries",
-      "version": "1.1.0",
+      "description": "Track time and pull reports from Toggl Track — start/stop timers, log hours, weekly summaries",
+      "version": "1.1.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -77,7 +77,7 @@
       "name": "session-backup",
       "source": "./plugins/session-backup",
       "description": "Automated daily backups of Claude session data, skills, and configs to Google Drive",
-      "version": "0.4.0",
+      "version": "0.4.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -111,8 +111,8 @@
     {
       "name": "youtube-transcriber",
       "source": "./plugins/youtube-transcriber",
-      "description": "Transcribe any YouTube video or entire playlists \u2014 no API key required, supports any language",
-      "version": "1.1.0",
+      "description": "Transcribe any YouTube video or entire playlists — no API key required, supports any language",
+      "version": "1.1.2",
       "platforms": [
         "claude-code",
         "cowork"
@@ -144,8 +144,8 @@
     {
       "name": "notion-memory",
       "source": "./plugins/notion-memory",
-      "description": "Long-term memory for Claude across sessions via Notion \u2014 plus the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in",
-      "version": "2.0.1",
+      "description": "Long-term memory for Claude across sessions via Notion — plus the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in",
+      "version": "2.0.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -192,7 +192,7 @@
       "name": "mac-disk-cleaner",
       "source": "./plugins/mac-disk-cleaner",
       "description": "Free up disk space on Mac by clearing caches, finding large files, and getting smart storage recommendations",
-      "version": "0.2.3",
+      "version": "0.2.6",
       "platforms": [
         "claude-code",
         "cowork"
@@ -226,7 +226,7 @@
       "name": "vm-disk-cleanup",
       "source": "./plugins/vm-disk-cleanup",
       "description": "Prevent and recover from disk-full (ENOSPC) errors in Cowork session VMs and Claude Code sandboxes. 3-phase cleanup: caches, temp files, build artifacts, node_modules.",
-      "version": "0.1.1",
+      "version": "0.1.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -260,8 +260,8 @@
     {
       "name": "apify-scraper",
       "source": "./plugins/apify-scraper",
-      "description": "Full Apify web scraping platform integration \u2014 run Actors, manage datasets, key-value stores, schedules, webhooks, and tasks from within Claude",
-      "version": "0.1.0",
+      "description": "Full Apify web scraping platform integration — run Actors, manage datasets, key-value stores, schedules, webhooks, and tasks from within Claude",
+      "version": "0.1.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -294,8 +294,8 @@
     {
       "name": "apollo",
       "source": "./plugins/apollo",
-      "description": "Prospect, enrich leads, and load outreach sequences with Apollo.io \u2014 one-click MCP server integration with skills for enrichment, prospecting, and sequence loading",
-      "version": "0.2.0",
+      "description": "Prospect, enrich leads, and load outreach sequences with Apollo.io — one-click MCP server integration with skills for enrichment, prospecting, and sequence loading",
+      "version": "0.2.2",
       "platforms": [
         "claude-code",
         "cowork"
@@ -328,8 +328,8 @@
     {
       "name": "fix-chrome-connection",
       "source": "./plugins/fix-chrome-connection",
-      "description": "Diagnoses and repairs broken Claude in Chrome MCP connections in seconds \u2014 auto-detects stale extension service workers and fixes them without manual steps",
-      "version": "0.1.31",
+      "description": "Diagnoses and repairs broken Claude in Chrome MCP connections in seconds — auto-detects stale extension service workers and fixes them without manual steps",
+      "version": "0.1.35",
       "platforms": [
         "claude-code",
         "cowork"
@@ -362,8 +362,8 @@
     {
       "name": "linkedin-scraper",
       "source": "./plugins/linkedin-scraper",
-      "description": "Token-efficient LinkedIn data access \u2014 scrape profiles, companies, and jobs via structured MCP, 5-10x cheaper than browser-based approaches",
-      "version": "0.2.0",
+      "description": "Token-efficient LinkedIn data access — scrape profiles, companies, and jobs via structured MCP, 5-10x cheaper than browser-based approaches",
+      "version": "0.2.1",
       "platforms": [
         "claude-code",
         "cowork"
@@ -397,7 +397,7 @@
       "name": "rtl-chat-fixer",
       "source": "./plugins/rtl-chat-fixer",
       "description": "Fixes jumbled text when mixing RTL languages (Hebrew, Arabic, Persian, Urdu) with English in Cowork and Claude Desktop chat",
-      "version": "0.2.1",
+      "version": "0.2.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -430,8 +430,8 @@
     {
       "name": "whatsapp-mcp",
       "source": "./plugins/whatsapp-mcp",
-      "description": "Connect Claude to WhatsApp \u2014 search messages, read conversations, send texts and media, manage business outreach with persistent conversation memory",
-      "version": "0.2.3",
+      "description": "Connect Claude to WhatsApp — search messages, read conversations, send texts and media, manage business outreach with persistent conversation memory",
+      "version": "0.2.5",
       "platforms": [
         "claude-code",
         "cowork"
@@ -463,8 +463,8 @@
     {
       "name": "wordpress-mcp",
       "source": "./plugins/wordpress-mcp",
-      "description": "Manage WordPress sites directly from Claude \u2014 content, users, settings, and WooCommerce via the official WordPress MCP Adapter",
-      "version": "0.1.0",
+      "description": "Manage WordPress sites directly from Claude — content, users, settings, and WooCommerce via the official WordPress MCP Adapter",
+      "version": "0.1.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -496,8 +496,8 @@
     {
       "name": "x-content-intelligence",
       "source": "./plugins/x-content-intelligence",
-      "description": "Scrape X (Twitter) for community insights and generate matched content \u2014 analyze trends, engagement patterns, and create posts via Apify",
-      "version": "0.1.0",
+      "description": "Scrape X (Twitter) for community insights and generate matched content — analyze trends, engagement patterns, and create posts via Apify",
+      "version": "0.1.2",
       "platforms": [
         "claude-code",
         "cowork"
@@ -531,7 +531,7 @@
       "name": "cowork-session-fixer",
       "source": "./plugins/cowork-session-fixer",
       "description": "Addresses the 'RPC error: process with name already running' issue in Claude Cowork by identifying and removing orphaned session processes",
-      "version": "1.1.1",
+      "version": "1.1.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -564,8 +564,8 @@
     {
       "name": "digital-presence",
       "source": "./plugins/digital-presence",
-      "description": "Manage and optimize online presence across all major social platforms \u2014 unified dashboard for content, analytics, and engagement",
-      "version": "1.0.1",
+      "description": "Manage and optimize online presence across all major social platforms — unified dashboard for content, analytics, and engagement",
+      "version": "1.0.2",
       "platforms": [
         "claude-code",
         "cowork"
@@ -597,8 +597,8 @@
     {
       "name": "gcloud-cli-health-check",
       "source": "./plugins/gcloud-cli-health-check",
-      "description": "Comprehensive Google Cloud CLI validation \u2014 checks installation, authentication, project config, enabled APIs, billing, and Cloud Run availability",
-      "version": "1.1.4",
+      "description": "Comprehensive Google Cloud CLI validation — checks installation, authentication, project config, enabled APIs, billing, and Cloud Run availability",
+      "version": "1.1.7",
       "platforms": [
         "claude-code",
         "cowork"
@@ -632,8 +632,8 @@
     {
       "name": "github-cli-health-check",
       "source": "./plugins/github-cli-health-check",
-      "description": "Dual-path manual GitHub CLI health check. Ships as a Claude Code cloud Routine (cloud gh, native api.github.com access) + a Cowork manual task via Desktop Commander (Mac host gh) \u2014 redundant by design so a failure on either side is still caught by the other. Works around the Cowork sandbox api.github.com block tracked in claude-code#37970.",
-      "version": "0.10.2",
+      "description": "Dual-path manual GitHub CLI health check. Ships as a Claude Code cloud Routine (cloud gh, native api.github.com access) + a Cowork manual task via Desktop Commander (Mac host gh) — redundant by design so a failure on either side is still caught by the other. Works around the Cowork sandbox api.github.com block tracked in claude-code#37970.",
+      "version": "0.10.4",
       "platforms": [
         "claude-code",
         "cowork"
@@ -666,8 +666,8 @@
     {
       "name": "rtl-chat",
       "source": "./plugins/rtl-chat",
-      "description": "Right-to-left text formatting with inline processing \u2014 ensures proper display of Hebrew, Arabic, and other RTL scripts in Claude conversations",
-      "version": "0.1.0",
+      "description": "Right-to-left text formatting with inline processing — ensures proper display of Hebrew, Arabic, and other RTL scripts in Claude conversations",
+      "version": "0.1.2",
       "platforms": [
         "claude-code",
         "cowork"
@@ -700,8 +700,8 @@
     {
       "name": "skill-campfire",
       "source": "./plugins/skill-campfire",
-      "description": "Turn installed Cowork skills into living characters who hang out, joke, argue, and bond around a virtual campfire \u2014 SOSA-compliant orchestration layer for creative skill interaction",
-      "version": "0.1.0",
+      "description": "Turn installed Cowork skills into living characters who hang out, joke, argue, and bond around a virtual campfire — SOSA-compliant orchestration layer for creative skill interaction",
+      "version": "0.1.1",
       "platforms": [
         "claude-code",
         "cowork"
@@ -734,8 +734,8 @@
     {
       "name": "sosa-compliance-checker",
       "source": "./plugins/sosa-compliance-checker",
-      "description": "Compliance auditor for Claude plugins, skills, and coding agents \u2014 evaluates against SOSA principles (Supervised, Orchestrated, Secured, Agents) with governance features",
-      "version": "0.2.0",
+      "description": "Compliance auditor for Claude plugins, skills, and coding agents — evaluates against SOSA principles (Supervised, Orchestrated, Secured, Agents) with governance features",
+      "version": "0.2.4",
       "platforms": [
         "claude-code",
         "cowork"
@@ -770,8 +770,8 @@
     {
       "name": "sosa-governor",
       "source": "./plugins/sosa-governor",
-      "description": "SOSA governance for Claude Code \u2014 classifies MCP tool calls by impact level, enforces approval gates, tracks token budgets, and maintains audit logs",
-      "version": "0.1.2",
+      "description": "SOSA governance for Claude Code — classifies MCP tool calls by impact level, enforces approval gates, tracks token budgets, and maintains audit logs",
+      "version": "0.1.5",
       "platforms": [
         "claude-code",
         "cowork"
@@ -805,8 +805,8 @@
     {
       "name": "sosa-orchestrator",
       "source": "./plugins/sosa-orchestrator",
-      "description": "Token-aware task prioritization and budget management for Claude sessions \u2014 ranks tasks by importance vs. cost and tracks consumption in real time",
-      "version": "1.0.1",
+      "description": "Token-aware task prioritization and budget management for Claude sessions — ranks tasks by importance vs. cost and tracks consumption in real time",
+      "version": "1.0.4",
       "platforms": [
         "claude-code",
         "cowork"
@@ -840,8 +840,8 @@
     {
       "name": "token-efficiency-audit",
       "source": "./plugins/token-efficiency-audit",
-      "description": "Audits and optimizes token usage across skills, scheduled tasks, plugins, and MCP connectors \u2014 SOSA Supervised pillar enforcement for efficiency requirements",
-      "version": "1.0.3",
+      "description": "Audits and optimizes token usage across skills, scheduled tasks, plugins, and MCP connectors — SOSA Supervised pillar enforcement for efficiency requirements",
+      "version": "1.0.6",
       "platforms": [
         "claude-code",
         "cowork"
@@ -875,8 +875,8 @@
     {
       "name": "zoho-mail-health",
       "source": "./plugins/zoho-mail-health",
-      "description": "Daily Zoho Mail health check \u2014 verifies accounts are reachable, reads recent inbox messages, sends test emails, and produces a status report",
-      "version": "0.1.0",
+      "description": "Daily Zoho Mail health check — verifies accounts are reachable, reads recent inbox messages, sends test emails, and produces a status report",
+      "version": "0.1.1",
       "platforms": [
         "claude-code",
         "cowork"
@@ -909,8 +909,8 @@
     {
       "name": "cowork-mem",
       "source": "./plugins/cowork-mem",
-      "description": "Persistent memory across Cowork sessions \u2014 automatically recalls past decisions, file changes, insights, and errors so you never lose context between sessions. SQLite + FTS5, token-efficient 3-layer retrieval.",
-      "version": "0.2.3",
+      "description": "Persistent memory across Cowork sessions — automatically recalls past decisions, file changes, insights, and errors so you never lose context between sessions. SQLite + FTS5, token-efficient 3-layer retrieval.",
+      "version": "0.2.9",
       "platforms": [
         "claude-code",
         "cowork"
@@ -943,8 +943,8 @@
     {
       "name": "swift-lsp",
       "source": "./plugins/swift-lsp",
-      "description": "Real-time Swift code intelligence for Claude \u2014 instant diagnostics, go-to-definition, find references, and type info via SourceKit-LSP",
-      "version": "1.0.0",
+      "description": "Real-time Swift code intelligence for Claude — instant diagnostics, go-to-definition, find references, and type info via SourceKit-LSP",
+      "version": "1.0.1",
       "platforms": [
         "claude-code"
       ],
@@ -978,8 +978,8 @@
     {
       "name": "kotlin-lsp",
       "source": "./plugins/kotlin-lsp",
-      "description": "Real-time Kotlin code intelligence for Claude \u2014 instant diagnostics, go-to-definition, find references, and type info via kotlin-language-server",
-      "version": "1.0.0",
+      "description": "Real-time Kotlin code intelligence for Claude — instant diagnostics, go-to-definition, find references, and type info via kotlin-language-server",
+      "version": "1.0.1",
       "platforms": [
         "claude-code"
       ],
@@ -1012,8 +1012,8 @@
     {
       "name": "md-composer",
       "source": "./plugins/md-composer",
-      "description": "Audit, compose, and refactor CLAUDE.md files \u2014 keep memory files under 200 lines, flip negative rules, split across the 4-level hierarchy. Inspired by Kjramsy's 'CLAUDE.md eating your token budget' post.",
-      "version": "1.0.3",
+      "description": "Audit, compose, and refactor CLAUDE.md files — keep memory files under 200 lines, flip negative rules, split across the 4-level hierarchy. Inspired by Kjramsy's 'CLAUDE.md eating your token budget' post.",
+      "version": "1.0.4",
       "platforms": [
         "claude-code",
         "cowork"
@@ -1054,8 +1054,8 @@
     {
       "name": "opsagent-shopify",
       "source": "./plugins/opsagent-shopify",
-      "description": "MSApps OpsAgents Shopify plugin \u2014 full Admin API + Storefront MCP tools (products CRUD, files, orders, customers, themes, metafields), go-to-market guidance, and @opsagents/shopify-sdk typed contracts.",
-      "version": "0.3.7",
+      "description": "MSApps OpsAgents Shopify plugin — full Admin API + Storefront MCP tools (products CRUD, files, orders, customers, themes, metafields), go-to-market guidance, and @opsagents/shopify-sdk typed contracts.",
+      "version": "0.3.13",
       "platforms": [
         "claude-code",
         "cowork"
@@ -1094,7 +1094,7 @@
       "name": "agents-md-optimizer",
       "source": "./plugins/agents-md-optimizer",
       "description": "Audit bloated agent-instruction files (CLAUDE.md, AGENTS.md, and their variants) and rewrite them lean, or author a new one from scratch following the 200-line recipe-book principle. Detects antipatterns like embedded API docs, negative rules, tutorials, and preemptive file preloads.",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "platforms": [
         "claude-code",
         "cowork"
@@ -1128,8 +1128,8 @@
     {
       "name": "mac-agent-hygiene",
       "source": "./plugins/mac-agent-hygiene",
-      "description": "Keeps a Mac that runs Claude Code agents from filling its disk \u2014 daily LaunchAgent + MCP server that clear regenerable caches and reap stale, clean, pushed git worktrees (plan first, apply on confirm)",
-      "version": "0.1.3",
+      "description": "Keeps a Mac that runs Claude Code agents from filling its disk — daily LaunchAgent + MCP server that clear regenerable caches and reap stale, clean, pushed git worktrees (plan first, apply on confirm)",
+      "version": "0.1.10",
       "platforms": [
         "claude-code",
         "cowork"
@@ -1163,10 +1163,192 @@
       ]
     },
     {
+      "name": "python-lsp",
+      "source": "./plugins/python-lsp",
+      "description": "Real-time Python code intelligence for Claude — type errors, go-to-definition, find references, and hover via Pyright language server",
+      "version": "1.0.2",
+      "platforms": [
+        "claude-code"
+      ],
+      "author": {
+        "name": "MSApps",
+        "email": "michal@msapps.mobi"
+      },
+      "homepage": "https://msapps.mobi/plugins",
+      "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+      "license": "MIT",
+      "keywords": [
+        "python",
+        "pyright",
+        "type-checking",
+        "lsp",
+        "code-intelligence",
+        "diagnostics"
+      ],
+      "category": "devtools",
+      "tags": [
+        "python",
+        "pyright",
+        "type-checking",
+        "lsp",
+        "code-intelligence",
+        "diagnostics",
+        "free"
+      ]
+    },
+    {
+      "name": "typescript-lsp",
+      "source": "./plugins/typescript-lsp",
+      "description": "Real-time TypeScript and JavaScript code intelligence for Claude — type errors, go-to-definition, find references, and hover via typescript-language-server",
+      "version": "1.0.2",
+      "platforms": [
+        "claude-code"
+      ],
+      "author": {
+        "name": "MSApps",
+        "email": "michal@msapps.mobi"
+      },
+      "homepage": "https://msapps.mobi/plugins",
+      "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+      "license": "MIT",
+      "keywords": [
+        "typescript",
+        "javascript",
+        "tsx",
+        "jsx",
+        "react",
+        "node",
+        "lsp",
+        "code-intelligence",
+        "diagnostics"
+      ],
+      "category": "devtools",
+      "tags": [
+        "typescript",
+        "javascript",
+        "tsx",
+        "jsx",
+        "code-intelligence",
+        "diagnostics",
+        "free"
+      ]
+    },
+    {
+      "name": "csharp-lsp",
+      "source": "./plugins/csharp-lsp",
+      "description": "Real-time C# code intelligence for Claude — Roslyn diagnostics, go-to-definition, find references, and type info via OmniSharp",
+      "version": "1.0.2",
+      "platforms": [
+        "claude-code"
+      ],
+      "author": {
+        "name": "MSApps",
+        "email": "michal@msapps.mobi"
+      },
+      "homepage": "https://msapps.mobi/plugins",
+      "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+      "license": "MIT",
+      "keywords": [
+        "csharp",
+        "dotnet",
+        "omnisharp",
+        "roslyn",
+        "unity",
+        "xamarin",
+        "maui",
+        "lsp",
+        "code-intelligence",
+        "diagnostics"
+      ],
+      "category": "devtools",
+      "tags": [
+        "csharp",
+        "dotnet",
+        "omnisharp",
+        "roslyn",
+        "code-intelligence",
+        "diagnostics",
+        "free"
+      ]
+    },
+    {
+      "name": "java-lsp",
+      "source": "./plugins/java-lsp",
+      "description": "Real-time Java code intelligence for Claude — compile errors, go-to-definition, find references, and type info via Eclipse JDT Language Server (jdtls)",
+      "version": "1.0.2",
+      "platforms": [
+        "claude-code"
+      ],
+      "author": {
+        "name": "MSApps",
+        "email": "michal@msapps.mobi"
+      },
+      "homepage": "https://msapps.mobi/plugins",
+      "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+      "license": "MIT",
+      "keywords": [
+        "java",
+        "jdtls",
+        "eclipse-jdt",
+        "android",
+        "maven",
+        "gradle",
+        "spring",
+        "lsp",
+        "code-intelligence",
+        "diagnostics"
+      ],
+      "category": "devtools",
+      "tags": [
+        "java",
+        "jdtls",
+        "eclipse-jdt",
+        "android",
+        "code-intelligence",
+        "diagnostics",
+        "free"
+      ]
+    },
+    {
+      "name": "msapps-folder-janitor",
+      "source": "./plugins/msapps-folder-janitor",
+      "description": "Dry-run-first cleanup of ~/.claude — old .claude.json backups, empty session-env folders, a stale changelog cache and transcripts of projects whose folders are gone; deletes only on /janitor apply, never touches skills, plugins or settings",
+      "version": "0.1.3",
+      "platforms": [
+        "claude-code",
+        "cowork"
+      ],
+      "author": {
+        "name": "MSApps",
+        "email": "michal@msapps.mobi"
+      },
+      "homepage": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/msapps-folder-janitor",
+      "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+      "license": "MIT",
+      "keywords": [
+        "claude-code",
+        "cleanup",
+        "disk",
+        "transcripts",
+        "maintenance"
+      ],
+      "category": "utilities",
+      "tags": [
+        "claude-code",
+        "cleanup",
+        "disk-cleanup",
+        "transcripts",
+        "free"
+      ]
+    },
+    {
       "name": "mac-gpu-congestion",
       "source": "./plugins/mac-gpu-congestion",
       "description": "Diagnose and relieve GPU congestion on Apple Silicon Macs: stuttering, dropped frames, laggy video calls. Measures GPU load without sudo and relieves it least-destructive-first.",
       "version": "0.1.0",
+      "platforms": [
+        "claude-code"
+      ],
       "author": {
         "name": "MSApps",
         "email": "michal@msapps.mobi"

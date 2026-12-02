@@ -1,20 +1,11 @@
 ---
 name: backup-setup
-description: Configure the Google Drive backup connection
+description: Configure the Google Drive backup connection (plugin options) and, only if you ask, a daily schedule
 ---
 
-Guide the user through setting up the backup:
+Guide the user through setup. Do not read or write any config file on disk.
 
-1. **Check if config exists**: Read `~/.cowork-gdrive-config.json`
-2. **If not configured**: Walk the user through:
-   - Deploying the Google Apps Script web app
-   - Getting the script URL and API key
-   - Creating the config file:
-     ```json
-     {
-       "url": "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec",
-       "apiKey": "<REDACTED — stored in ~/.cowork-gdrive-config.json>"
-     }
-     ```
-3. **Test the connection**: Upload a small test file to verify it works
-4. **Set up scheduling**: Create a Cowork scheduled task for daily runs
+1. **Apps Script**: walk the user through deploying the Google Apps Script web app from CONNECTORS.md in their own Google account.
+2. **Plugin options**: have the user enter the web app URL (`upload_url`) and API key (`api_key`) in the plugin's settings (`claude plugin configure session-backup`). The key is stored as a sensitive option; never paste it into a file or into chat.
+3. **Test**: ask before uploading, then upload one small test zip with `scripts/upload.py` and confirm it appears in `Cowork-Backups`.
+4. **Schedule (optional, only if the user asks)**: offer to create a daily Cowork scheduled task that runs `/backup-now`. Tell the user it can be removed at any time from Cowork's Scheduled tasks list. Do not create launchd or cron jobs.
