@@ -80,10 +80,14 @@ HYG_WT_GLOB="*wt-*"           # how they are named
 HYG_WT_NESTED="wt _worktrees" # also ~/code/wt/*/... and ~/code/_worktrees/*/... (agent worktrees); "" = off
 HYG_WT_DEPTH=3
 HYG_WT_AGE_DAYS=7
+HYG_PROBE_TIMEOUT_S=30           # each worktree probe (recency walk, git status, pushed check, du) is killed after this; a timeout KEEPS the item (probe-timeout). 0 = off
+HYG_PLAN_BUDGET_S=900          # a plan stops probing after this many seconds; the rest read keep/plan-budget-exceeded. 0 = off
 HYG_MODEL_CACHES="$HOME/.cache/whisper $HOME/.cache/codex-runtimes"
 HYG_MODEL_CACHE_AGE_DAYS=7     # model caches go only when idle this long
 HYG_SCAFFOLD_ARCHIVE="$HOME/.local/state/mac-agent-hygiene/scaffold-archive"  # where agent scaffolding is tarred before its worktree goes
 ```
+
+**Bounded plan (card bWg1k9ka).** At 1,220 worktrees `hygiene_plan` once sent nothing for 30 minutes. Every probe is now time-bounded (a timeout keeps the item), the plan stops probing after `HYG_PLAN_BUDGET_S`, only the requested `categories` are probed, progress goes to the log and to MCP `notifications/progress`, and the returned `items` are paged (`limit` default 200, `offset`, `next_offset`; the summary counts cover the whole plan and `hygiene_apply` acts on all of it). The scheduled run starts its worktree list at a random point, so items deferred by the budget are reached on a later run.
 
 Environment variables win over the config file, so one MCP call can override one value for one run.
 "Clean" means `git status --porcelain` is empty — gitignored files (a local `.env`, `node_modules`)

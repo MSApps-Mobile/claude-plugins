@@ -22,7 +22,10 @@ Run the four MCP tools in this order. Never skip the plan.
 2. **`hygiene_plan`** — dry run. Every candidate comes back with `remove` or `keep`, its size, and a
    reason. Read the `keep` reasons as carefully as the `remove` ones: `dirty-uncommitted-work`,
    `unpushed-commits`, `a-process-is-inside`, `profile-in-use`, `xcode-building` are the routine
-   working. The plan returns a `plan_id` valid for 30 minutes.
+   working. `probe-timeout` (a probe hit `HYG_PROBE_TIMEOUT_S`) and `plan-budget-exceeded` (the plan ran out of
+   `HYG_PLAN_BUDGET_S` before reaching it) are kept, never removed; re-plan with fewer `categories` or run again.
+   The `items` list is paged (`limit`, `offset`, `next_offset`); the counts cover the whole plan. The plan returns
+   a `plan_id` valid for 30 minutes.
 3. **`hygiene_apply`** with that `plan_id` and `confirm: true` — each item is re-checked at apply
    time by the same function that planned it; anything that changed since the plan is refused, not
    removed. Report removed / refused / MB freed from the result.
@@ -64,6 +67,8 @@ HYG_WT_GLOB="*wt-*"           # how they are named
 HYG_WT_NESTED="wt _worktrees" # top-level dirs whose nested worktrees are agent-owned ("" = off)
 HYG_WT_DEPTH=3                # how deep under HYG_WT_ROOT to look
 HYG_WT_AGE_DAYS=7
+HYG_PROBE_TIMEOUT_S=30           # each worktree probe (recency walk, git status, pushed check, du) is killed after this; a timeout KEEPS the item (probe-timeout). 0 = off
+HYG_PLAN_BUDGET_S=900          # a plan stops probing after this many seconds; the rest read keep/plan-budget-exceeded. 0 = off
 HYG_MODEL_CACHES="$HOME/.cache/whisper $HOME/.cache/codex-runtimes"
 HYG_MODEL_CACHE_AGE_DAYS=7    # model caches go when not MODIFIED this long (a read does not count)
 HYG_WT_MERGED_PR_CHECK=1      # 0 = pushed-only (no gh call)

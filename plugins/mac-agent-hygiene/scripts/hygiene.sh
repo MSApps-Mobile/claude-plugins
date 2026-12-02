@@ -29,6 +29,15 @@
 #                    Note: "clean" is `git status --porcelain`, so gitignored files (a local .env,
 #                    node_modules) go with the worktree. The branch ref stays — nothing is unrecoverable.
 #
+# Bounded plan (card bWg1k9ka: hygiene_plan sent nothing for 1,803 s at 1,220 worktrees): every external probe
+# on a worktree (the recency walk, `git status`, the pushed check, du) runs under HYG_PROBE_TIMEOUT_S
+# (default 30; 0 = off) and a probe that times out KEEPS the item (reason probe-timeout, never removed
+# on doubt). The whole plan stops probing after HYG_PLAN_BUDGET_S (default 900; 0 = off): each remaining
+# candidate reads keep/plan-budget-exceeded with no probe. HYG_PLAN_START=<n> rotates the worktree list
+# to start at index n mod count (`run` passes a random one, so deferred worktrees are reached on a later
+# run); HYG_CATEGORIES="worktrees plugin-clones" probes only those categories. Progress is one stderr
+# line per 25 candidates: `progress<TAB><category><TAB><done><TAB><total>`, also written to the log.
+#
 # Config: ~/.config/mac-agent-hygiene/config.env (optional). Environment variables win over the
 # config file, so an MCP call can override one value for one run.
 # Never sudo. Never /System, /Library, ~/Library/Application Support, keychains, mail, ~/.ssh.
@@ -36,7 +45,7 @@ set -u
 umask 077
 
 # ---------- configuration: defaults < config file < environment ----------
-VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_SCAFFOLD_ARCHIVE HYG_GIT HYG_GH"
+VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_SCAFFOLD_ARCHIVE HYG_GIT HYG_GH HYG_PROBE_TIMEOUT_S HYG_PLAN_BUDGET_S HYG_PLAN_START HYG_CATEGORIES"
 for v in $VARS; do eval "ENV_$v=\"\${$v-}\""; done
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
 # shellcheck disable=SC1090
@@ -57,8 +66,9 @@ HYG_WT_DEPTH="${HYG_WT_DEPTH:-3}"
 HYG_WT_AGE_DAYS="${HYG_WT_AGE_DAYS:-7}"
 HYG_WT_MERGED_PR_CHECK="${HYG_WT_MERGED_PR_CHECK:-1}"
 HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE:-${XDG_STATE_HOME:-$HOME/.local/state}/mac-agent-hygiene/scaffold-archive}"; HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE%/}"
+HYG_PROBE_TIMEOUT_S="${HYG_PROBE_TIMEOUT_S:-30}"; HYG_PLAN_BUDGET_S="${HYG_PLAN_BUDGET_S:-900}"; HYG_PLAN_START="${HYG_PLAN_START:-0}"
 HYG_DERIVED_DATA="${HYG_DERIVED_DATA%/}"; HYG_PLUGIN_CACHE="${HYG_PLUGIN_CACHE%/}"
-case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
+case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH$HYG_PROBE_TIMEOUT_S$HYG_PLAN_BUDGET_S$HYG_PLAN_START" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
 
 GIT="${HYG_GIT:-}"
 if [ -z "$GIT" ]; then GIT=/usr/bin/git; [ -x "$HOME/.local/bin/git" ] && GIT="$HOME/.local/bin/git"; fi   # honour a user's git shim unless HYG_GIT is explicit
@@ -82,7 +92,18 @@ DATA_VOL=/; [ -d /System/Volumes/Data ] && DATA_VOL=/System/Volumes/Data   # `/`
 dfree(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $4}'; }
 dpct(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $5}'; }
 log(){ echo "$(/bin/date '+%F %T') $*" >> "$HYG_LOG"; }
-kb(){ /usr/bin/du -sk "$1" 2>/dev/null | /usr/bin/cut -f1; }
+# bounded <seconds> <cmd...>: run cmd in its own process group; after <seconds> the whole group is killed
+# (so a git child holding the output pipe cannot keep the caller waiting). perl ships with macOS; macOS has
+# no `timeout`. Exit 142 = timed out. 0 seconds, or no perl, runs the command unbounded.
+PROBE_TIMEOUT=""
+BOUND_PL='my $t=shift; my $p=fork(); if(!$p){ setpgrp(0,0); exec @ARGV or exit 127 }
+$SIG{ALRM}=sub{ kill "KILL", -$p; waitpid($p,0); exit 142 }; alarm $t; waitpid($p,0);
+exit(($? & 127) ? 128 + ($? & 127) : $? >> 8)'
+bounded(){ local s="$1"; shift
+  if [ "$s" -gt 0 ] && [ -x /usr/bin/perl ]; then /usr/bin/perl -e "$BOUND_PL" "$s" "$@"; else "$@"; fi; }
+kb(){ local o rc; o=$(bounded "$HYG_PROBE_TIMEOUT_S" /usr/bin/du -sk "$1" 2>/dev/null); rc=$?
+  [ $rc = 142 ] && { log "probe-timeout: du $1 (>${HYG_PROBE_TIMEOUT_S}s), size reported as 0"; return 0; }
+  printf '%s\n' "$o" | /usr/bin/cut -f1; }
 emit(){ printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5"; }   # category action kb reason path
 inuse(){ /usr/sbin/lsof +D "$1" >/dev/null 2>&1; }
 xcode_building(){ /usr/bin/pgrep -qx xcodebuild || /usr/bin/pgrep -qx Xcode || /usr/bin/pgrep -qx XCBBuildService; }
@@ -120,10 +141,13 @@ list_profiles(){ local p; for p in $HYG_PW_GLOB; do [ -d "$p" ] && printf '%s\n'
 # worktree's node_modules is what kept the first scheduled run in plan for >50 min (355 worktrees).
 WT_RECENCY_PRUNE=( .git node_modules .venv venv Pods build DerivedData )
 wt_recently_touched(){  # any regular file (outside the pruned dirs) newer than the age → touched
-  local n expr=()
+  local n expr=() o rc       # a walk that times out is "touched" (PROBE_TIMEOUT=1): doubt keeps the tree
+  PROBE_TIMEOUT=""
   for n in "${WT_RECENCY_PRUNE[@]}"; do expr+=( -name "$n" -o ); done
   unset 'expr[${#expr[@]}-1]'
-  [ -n "$(/usr/bin/find "$1" \( "${expr[@]}" \) -prune -o -type f -mtime -"$HYG_WT_AGE_DAYS" -print -quit 2>/dev/null)" ] ||
+  o=$(bounded "$HYG_PROBE_TIMEOUT_S" /usr/bin/find "$1" \( "${expr[@]}" \) -prune -o -type f -mtime -"$HYG_WT_AGE_DAYS" -print -quit 2>/dev/null); rc=$?
+  [ $rc = 142 ] && { PROBE_TIMEOUT=1; return 0; }
+  [ -n "$o" ] ||
   [ -n "$(/usr/bin/find "$1" -maxdepth 0 -mtime -"$HYG_WT_AGE_DAYS" 2>/dev/null)" ]; }
 
 # ---------- eligibility (the SAME function decides in plan and in apply) ----------
@@ -173,7 +197,7 @@ merged_pr_commits_match(){ local d="$1" repo="$2" f="$3" b="$4" ls="$TMPD/local-
     [ "$rb" = "$b" ] && [ -n "$rn" ] || continue
     case "$rn" in *[!0-9]*) continue;; esac
     pf="$f.pr$rn"
-    [ -f "$pf" ] || "$GH" pr view "$rn" --repo "$repo" --json commits --jq '.commits[].messageHeadline' > "$pf" 2>/dev/null || : > "$pf"
+    [ -f "$pf" ] || bounded $((HYG_PROBE_TIMEOUT_S*2)) "$GH" pr view "$rn" --repo "$repo" --json commits --jq '.commits[].messageHeadline' > "$pf" 2>/dev/null || : > "$pf"
     subjects_all_in "$ls" "$pf" && return 0
   done < "$f"
   return 1; }
@@ -260,7 +284,7 @@ wt_restore_scaffold(){ local d="$1" ref="$2" p miss=0
   [ $miss = 0 ] || { log "RESTORE FAILED for $d: scaffold is in $SCAFFOLD_TGZ"; return 1; }
   log "remove failed, scaffold of $d restored from $SCAFFOLD_TGZ"; return 0; }
 
-check_worktree(){ local d="$1" b h repo f st rb ro rn gd cdir
+check_worktree(){ local d="$1" b h repo f st rb ro rn gd cdir rc pb
   SCAFFOLD=""
   wt_in_scope "$d" || { REASON=outside-worktree-scope; return 1; }
   [ -f "$d/.git" ] || { REASON=not-a-linked-worktree; return 1; }        # a full clone has a .git DIR — left alone
@@ -270,18 +294,22 @@ check_worktree(){ local d="$1" b h repo f st rb ro rn gd cdir
   # `git worktree lock` is the owner's explicit "do not remove" (the `locked` line of `git worktree list
   # --porcelain` is this file). Kept before any other rule, so apply never touches a locked tree's files.
   [ -e "$gd/locked" ] && { REASON=locked; return 1; }
-  wt_recently_touched "$d" && { REASON=touched-recently; return 1; }
+  wt_recently_touched "$d" && { REASON=touched-recently; [ -z "$PROBE_TIMEOUT" ] || REASON=probe-timeout; return 1; }
   cwd_inside "$d" && { REASON=a-process-is-inside; return 1; }
-  st=$("$GIT" -C "$d" status --porcelain 2>/dev/null) || { REASON=git-status-failed; return 1; }
+  st=$(bounded "$HYG_PROBE_TIMEOUT_S" "$GIT" -C "$d" status --porcelain 2>/dev/null); rc=$?
+  [ $rc = 142 ] && { REASON=probe-timeout; return 1; }
+  [ $rc = 0 ] || { REASON=git-status-failed; return 1; }
   if [ -n "$st" ]; then wt_dirt_scaffold_only "$d" || return 1; SCAFFOLD=1; fi   # only agent scaffolding ⇒ go on
   h=$("$GIT" -C "$d" rev-parse HEAD 2>/dev/null) || { REASON=no-head; return 1; }
-  if [ -n "$("$GIT" -C "$d" branch -r --contains "$h" 2>/dev/null | /usr/bin/head -1)" ]; then REASON=pushed; return 0; fi
+  pb=$(bounded "$HYG_PROBE_TIMEOUT_S" "$GIT" -C "$d" branch -r --contains "$h" 2>/dev/null); rc=$?
+  [ $rc = 142 ] && { REASON=probe-timeout; return 1; }
+  if [ -n "$pb" ]; then REASON=pushed; return 0; fi
   if [ "$HYG_WT_MERGED_PR_CHECK" = 1 ] && [ -n "$GH" ]; then
     b=$("$GIT" -C "$d" rev-parse --abbrev-ref HEAD 2>/dev/null)
     repo=$("$GIT" -C "$d" remote get-url origin 2>/dev/null | /usr/bin/sed -E 's#.*github.com[:/]##; s#\.git$##')
     if [ -n "$repo" ]; then
       f="$TMPD/$(echo "$repo" | tr / _)"
-      [ -f "$f" ] || "$GH" pr list --repo "$repo" --state merged --limit 3000 --json headRefName,headRefOid,number \
+      [ -f "$f" ] || bounded $((HYG_PROBE_TIMEOUT_S*4)) "$GH" pr list --repo "$repo" --state merged --limit 3000 --json headRefName,headRefOid,number \
           --jq '.[] | "\(.headRefName) \(.headRefOid) \(.number)"' > "$f" 2>/dev/null || : > "$f"   # gh failure ⇒ empty ⇒ KEEP
       while read -r rb ro rn; do [ "$rb" = "$b" ] && [ "$ro" = "$h" ] && { REASON=merged-pr-head; return 0; }; done < "$f"
       if [ -n "$b" ] && [ "$b" != HEAD ] && merged_pr_commits_match "$d" "$repo" "$f" "$b"; then REASON=merged-pr-commits; return 0; fi
@@ -312,16 +340,33 @@ candidates(){  # category<TAB>path
   list_worktrees | while IFS= read -r d; do printf 'worktrees\t%s\n' "$d"; done
 }
 
-plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS
+# Candidates are listed first (cheap), then probed one by one: the total is known, so progress reads
+# done/total, and a HYG_PLAN_START rotation or the budget can act on the list.
+want_cat(){ [ -z "${HYG_CATEGORIES:-}" ] && return 0; case " $HYG_CATEGORIES " in *" $1 "*) return 0;; esac; return 1; }
+plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS tstart=$SECONDS cl="$TMPD/cands" tot done_n=0 off
   # One log line per category as it finishes (card ugCwRX0v), so a slow or stuck plan is visible
   # from `log_tail` / hygiene_status instead of a silent gap after "=== scheduled run".
   plan_mark(){ [ -n "$prev" ] && log "plan: $prev $n candidates ($r remove) in $((SECONDS-t0))s"; }
+  candidates | while IFS=$'\t' read -r cat p; do want_cat "$cat" && printf '%s\t%s\n' "$cat" "$p"; done > "$cl"
+  if [ "$HYG_PLAN_START" -gt 0 ]; then   # rotate the worktrees block only: start at HYG_PLAN_START mod count
+    tot=$(/usr/bin/grep -c '^worktrees'"$(printf '\t')" "$cl")
+    if [ "$tot" -gt 1 ]; then off=$((HYG_PLAN_START % tot))
+      { /usr/bin/grep -v '^worktrees'"$(printf '\t')" "$cl"
+        /usr/bin/grep '^worktrees'"$(printf '\t')" "$cl" | /usr/bin/awk -v o="$off" '{a[NR]=$0} END{for(i=1;i<=NR;i++) print a[((i-1+o)%NR)+1]}'; } > "$cl.rot" && /bin/mv "$cl.rot" "$cl"
+    fi
+  fi
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
-    if [ "$cat" != "$prev" ]; then plan_mark; prev="$cat"; n=0; r=0; t0=$SECONDS; fi
-    n=$((n+1)); k=$(kb "$p"); [ -n "$k" ] || k=0
+    if [ "$cat" != "$prev" ]; then plan_mark; prev="$cat"; n=0; r=0; t0=$SECONDS; done_n=0
+      tot=$(/usr/bin/awk -F'\t' -v c="$cat" '$1==c{n++} END{print n+0}' "$cl"); fi
+    n=$((n+1)); done_n=$((done_n+1))
+    if [ "$HYG_PLAN_BUDGET_S" -gt 0 ] && [ $((SECONDS-tstart)) -ge "$HYG_PLAN_BUDGET_S" ]; then
+      emit "$cat" keep 0 plan-budget-exceeded "$p"; continue; fi          # never probed, never removed
+    k=$(kb "$p"); [ -n "$k" ] || k=0
     if check_item "$cat" "$p"; then r=$((r+1)); emit "$cat" remove "$k" "$REASON" "$p"; else emit "$cat" keep "$k" "$REASON" "$p"; fi
-  done < <(candidates)
+    if [ $((done_n % 25)) -eq 0 ] || [ "$done_n" -eq "$tot" ]; then
+      printf 'progress\t%s\t%s\t%s\n' "$cat" "$done_n" "$tot" >&2; log "progress: $cat $done_n/$tot after $((SECONDS-tstart))s"; fi
+  done < "$cl"
   plan_mark
 }
 
@@ -369,7 +414,8 @@ status(){ local prof lock=0 inu=0 nprof=0 d stale=0 total=0
 
 run(){ local pf="$TMPD/plan.tsv"
   log "=== scheduled run"
-  plan | /usr/bin/awk -F'\t' '$2=="remove"{print $1"\t"$5}' > "$pf"
+  [ -n "$ENV_HYG_PLAN_START" ] || HYG_PLAN_START=$((RANDOM + 1))   # a scheduled run starts the worktree list somewhere new
+  plan 2>/dev/null | /usr/bin/awk -F'\t' '$2=="remove"{print $1"\t"$5}' > "$pf"
   apply "$pf"; }
 
 case "${1:-}" in
