@@ -27,6 +27,11 @@
 - System binaries by absolute path; explicit PATH in the plist; `mktemp` with a `${TMPDIR:-/tmp}` template.
 - Paths compared as fixed strings (never a grep pattern); `.`/`..` components refused at the apply gate; every
   category checks `dirname`/`basename`, not a glob across `/`. Environment > config file > defaults.
+- Config values are literal data (0.1.12): roots and cache entries are validated by `root_ok` (absolute, below
+  `$HOME`, never `$HOME`/`/`/an ancestor as written or resolved, no glob characters); a bad value exits 2 before
+  any listing. Lists are one entry per line (`read_list`), never word-split or globbed. Every candidate passes
+  `path_safe` (no symlink component below `$HOME`, resolves to `$RHOME/<same relative path>`) in `check_item`
+  and again in `remove_item` right before the delete, and only `$RESOLVED` is passed to `rm`.
 
 ## Testing
 
@@ -36,6 +41,7 @@ bash tests/hygiene-worktrees.test.sh        # fixture git repos + stubbed gh; ru
 bash tests/hygiene-wt-scan-roots.test.sh    # default scope incl. ~/code/_worktrees, keep rules, status count
 bash tests/hygiene-wt-scaffold.test.sh      # agent-scaffold-only dirt: archived, then removed; real dirt kept
 bash tests/hygiene-keeps-logins.test.sh     # macOS only
+bash tests/hygiene-path-hardening.test.sh   # roots/lists as literal data, symlinked components; macOS + Linux
 bash scripts/hygiene.sh status
 bash scripts/hygiene.sh plan | awk -F'\t' '{print $1, $2, $4}' | sort | uniq -c
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}' \
