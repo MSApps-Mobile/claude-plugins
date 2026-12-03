@@ -1,7 +1,7 @@
 {
   "name": "token-efficiency-audit",
   "displayName": "token-efficiency-audit",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "SOSA Level 3 plugin that audits and optimizes token usage across skills, scheduled tasks, plugins, and MCP connectors. Enforces the Orchestrated pillar's efficiency requirements (O6).",
   "author": {
     "name": "MSApps",
