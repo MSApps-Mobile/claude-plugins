@@ -9,11 +9,7 @@ Full Apify web scraping platform integration for Claude. Run Actors, manage data
 2. Copy your API token
 
 ### 2. Install the Plugin
-Install the `.plugin` file in Claude. When prompted, set the environment variable:
-
-```
-APIFY_API_TOKEN=your_token_here
-```
+Install the plugin. When you enable it, Claude Code asks for your **Apify API token** and keeps it in your system's secure credential store (a masked `userConfig` option). You do not set an environment variable or edit a config file. Paste the token you copied in step 1 (a placeholder looks like `YOUR_API_TOKEN`).
 
 ## Available Tools (27)
 
@@ -68,7 +64,7 @@ apify-scraper/
 
 ## Tech Stack
 
-- **Runtime**: Node.js with `npx tsx` (no build step)
+- **Runtime**: Node.js with `npx --yes tsx@4.19.2` (pinned launcher, no build step)
 - **MCP SDK**: `@modelcontextprotocol/sdk` (stdio transport)
 - **HTTP**: Axios with Bearer token auth
 - **Validation**: Zod schemas

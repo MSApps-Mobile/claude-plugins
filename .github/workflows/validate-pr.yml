@@ -16,6 +16,11 @@ on:
       # Card TNCrQi31: a PR that edits only this workflow ran none of its
       # jobs, so a change to the gate itself was never exercised before merge.
       - '.github/workflows/validate-pr.yml'
+      # Card 7uYEVnlQ: plugin-name-as-data.test.py runs release.yml's own
+      # release-notes step, so an edit to release.yml alone must run it too.
+      - '.github/workflows/release.yml'
+      # Card rkdB5zOu: the hero plugin count lives in the docs page.
+      - 'docs/index.html'
 
 # Card DMqfyLzZ: no job here writes to the repo or the PR, so the token gets
 # read-only scope instead of the repo default.
@@ -33,7 +38,7 @@ jobs:
       tested_plugins: ${{ steps.detect.outputs.tested_plugins }}
       has_tests: ${{ steps.detect.outputs.has_tests }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -113,7 +118,7 @@ jobs:
       PLUGIN: ${{ matrix.plugin }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # ── 1. Structure check ─────────────────────────────────────
       - name: Check plugin structure
@@ -179,15 +184,21 @@ jobs:
           if isinstance(author, dict) and 'name' not in author:
               errors.append("author.name is required")
 
-          if 'sosa' not in d:
-              warnings.append("Missing sosa block — recommended for marketplace compliance")
-          else:
-              for pillar in ['supervised', 'orchestrated', 'secured', 'agents']:
-                  if pillar not in d['sosa'].get('pillars', {}):
-                      warnings.append(f"sosa.pillars.{pillar} not documented")
-
-          if 'platforms' not in d:
-              warnings.append("platforms not specified — recommended: ['claude-code', 'cowork']")
+          # Card aU4QLjCx: the Claude directory refuses manifest fields outside its
+          # allowed list ("Config file fields outside the allowed list accepted only
+          # from Verified organizations"). Custom keys (sosa, topics, platforms,
+          # privacy_policy, …) blocked 33+ submissions. SOSA metadata belongs in the
+          # README, never in plugin.json.
+          ALLOWED = {'name', 'displayName', 'version', 'description', 'author', 'homepage',
+                     'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl',
+                     'repository', 'license', 'keywords', 'icon', 'commands', 'agents', 'skills',
+                     'hooks', 'mcpServers', 'lspServers', 'outputStyles', '$schema', 'defaultEnabled', 'userConfig'}
+          extra = sorted(k for k in d if k not in ALLOWED)
+          if extra:
+              errors.append(f"plugin.json fields the Claude directory does not accept: {', '.join(extra)}")
+          for field in ['displayName', 'documentationUrl', 'supportUrl', 'privacyPolicyUrl', 'termsOfServiceUrl']:
+              if not d.get(field):
+                  warnings.append(f"{field} missing — shown on the directory listing")
 
           for w in warnings:
               print(f"::warning file={path}::{w}")
@@ -277,6 +288,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     needs: detect
     if: needs.detect.outputs.has_tests == 'true'
+    # Card Wy6nkkSR: the longest leg measured over 25 runs (2026-10-21..11-27)
+    # took 171 s, so 15 min is ~5x headroom; a hung suite no longer holds a
+    # runner for the 360-min default.
+    timeout-minutes: 15
     strategy:
       matrix:
         plugin: ${{ fromJson(needs.detect.outputs.tested_plugins) }}
@@ -289,7 +304,11 @@ jobs:
       PLUGIN: ${{ matrix.plugin }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Card Wy6nkkSR: nothing after checkout needs the git credential, so
+          # it is not left in .git/config where the test scripts could read it.
+          persist-credentials: false
 
       - name: Run plugins/<plugin>/tests/*.test.sh
         run: |
@@ -323,7 +342,7 @@ jobs:
     name: SOSA Compliance
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: SOSA lint
         run: |
@@ -351,6 +370,36 @@ jobs:
       - name: Marketplace coverage — prove the guard can FAIL
         run: python3 scripts/check-marketplace-coverage.test.py
 
+      # ── Card rkdB5zOu ──────────────────────────────────────────
+      # The docs hero said 29 plugins while the page rendered 30 cards. Fail a
+      # PR where the hero number and the .card count disagree.
+      - name: Docs hero plugin count — hero vs .card entries
+        run: python3 scripts/check-hero-plugin-count.py --page docs/index.html
+
+      - name: Docs hero plugin count — prove the guard can FAIL
+        run: python3 scripts/check-hero-plugin-count.test.py
+
+      # ── Card I6sF6fRf ──────────────────────────────────────────
+      # The SOSA subtitle link had text-decoration:none and a colour 1.01:1
+      # from its sentence (WCAG 1.4.1). Fail a PR that leaves a link inside
+      # running text without an underline.
+      - name: Docs inline links — underlined in running text
+        run: python3 scripts/check-inline-links-underlined.py --page docs/index.html
+
+      - name: Docs inline links — prove the guard can FAIL
+        run: python3 scripts/check-inline-links-underlined.test.py
+
+      # ── Card IMjjDwAS ──────────────────────────────────────────
+      # The marketplace published 38 plugins while the page listed 30 cards.
+      # Fail a PR where a plugin that should be shown has no card, a card names
+      # a plugin the marketplace does not publish, or the hidden-plugin
+      # allow-list (scripts/catalogue-hidden-plugins.json) has a stale entry.
+      - name: Docs catalogue — cards vs marketplace.json
+        run: python3 scripts/check-catalogue-matches-marketplace.py --root .
+
+      - name: Docs catalogue — prove the guard can FAIL
+        run: python3 scripts/check-catalogue-matches-marketplace.test.py
+
       # ── Card okOoGKTA ──────────────────────────────────────────
       # release.yml bumped plugin.json but never marketplace.json, so 17 of 33
       # listings advertised a stale version with every build green. Fail a PR
@@ -362,6 +411,15 @@ jobs:
       # the bump-version.sh integration run on every build, not once by hand.
       - name: Marketplace versions — prove the guard can FAIL
         run: python3 scripts/marketplace-versions.test.py
+
+      # ── Card 7uYEVnlQ ──────────────────────────────────────────
+      # release.yml runs under contents: write. package-plugin.sh and the
+      # release-notes step pasted the plugin folder name (and the checkout
+      # path) into python3 -c source, so a crafted folder name ran as code.
+      # Crafted names and checkout paths must execute nothing; a plain name
+      # must still package and get its description into the notes.
+      - name: Plugin name reaches Python as data, never as source
+        run: python3 scripts/plugin-name-as-data.test.py
 
       # ── Card czICbElh ──────────────────────────────────────────
       # Nothing here ever read .lsp.json or an inline lspServers block, so an
@@ -375,6 +433,16 @@ jobs:
       # command, unknown inline key, ...) must red on every run.
       - name: LSP server configs — prove the guard can FAIL
         run: python3 scripts/check-lsp-config.test.py
+
+      # ── Card qn7w3OsR ──────────────────────────────────────────
+      # bump-version.sh and package-plugin.sh run in release.yml steps that
+      # hold a write token, and printed the checkout path, the plugin.json
+      # version and other values raw in ::error:: and status lines. A newline
+      # in one of them started a workflow-command line of its own. Each value
+      # now goes through scripts/gha-escape.sh; this runs both scripts with a
+      # newline + ::set-output / ::error:: payload and fails on any injected line.
+      - name: Release scripts — no workflow-command injection
+        run: python3 scripts/gha-escape.test.py
 
       # ── Card IcsmluvI ──────────────────────────────────────────
       # The matrix entry (a directory name from the PR's own files) was pasted
@@ -407,3 +475,60 @@ jobs:
       # git push must stay green.
       - name: Shipped plugins — prove the guard can FAIL
         run: python3 scripts/check-no-default-push.test.py
+
+      # ── Directory package allow-list ───────────────────────────
+      # The Claude directory accepts a short file list from an unverified org
+      # and refuses shebangs, package-manager files, and extra manifests.
+      # Enforced for token-efficiency-audit. Every other plugin is report-only
+      # in this job, so a pre-existing extra file elsewhere cannot fail CI.
+      # --enforce-all is the opt-in that fails the whole catalogue.
+      - name: Directory package — allow-list (token-efficiency-audit enforced)
+        run: python3 scripts/check-directory-package.py --root .
+
+      - name: Directory package — prove the guard can FAIL
+        run: python3 scripts/check-directory-package.test.py
+
+      # ── Card ZfYaOKs4 ──────────────────────────────────────────
+      # scripts/check-plugin-name.sh is the one shell copy of the plugin-name
+      # guard that the validate and tests jobs run first, but its refuse
+      # branch had no committed test, so a broken guard stayed green. Run it
+      # on good and hostile names (path traversal, shell metacharacters,
+      # whitespace, newlines, ...); the hostile ones must exit 1.
+      - name: Plugin-name guard — prove the guard can FAIL
+        run: python3 scripts/check-plugin-name.test.py
+
+      # ── Card lONGiMw1 ──────────────────────────────────────────
+      # opsagent-shopify pinned its Shopify API version in seven carriers that
+      # did not agree, all past Shopify's 12-month support window, and nothing
+      # here read any of them. Fail a PR unless every carrier declares the one
+      # pin (DEFAULT_SHOPIFY_API_VERSION) and that pin is supported today. This
+      # step also goes red with no code change once the pin ages out.
+      # Node built-ins only (preinstalled on ubuntu-latest): no new action.
+      - name: Shopify API version — one pin, inside the support window
+        run: node scripts/shopify-api-version.mjs --root .
+
+      # Negative control: planted out-of-window versions (a source literal, an
+      # install carrier, a README line, an aged-out pin) must red on every run.
+      - name: Shopify API version — prove the guard can FAIL
+        run: node --test --test-concurrency=3 scripts/shopify-api-version.test.mjs
+
+  # ── Job 4: PRs never change a plugin version ────────────────────
+  # Card Jmv8kJnp: release.yml patch-bumps on every merge to main, so a PR that
+  # also bumped by hand stacked a second bump (#76 advertised 1.0.4 and would
+  # have shipped 1.0.5). Rule (b), recorded in CONTRIBUTING.md: PRs never bump.
+  # Needs full history: the check diffs against the merge base with main.
+  no-manual-bump:
+    name: No manual version bump
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Plugin versions unchanged vs the merge base
+        run: python3 scripts/check-no-manual-bump.py --root . --base origin/main --head HEAD
+
+      # Negative control: throwaway git repos where a bumped plugin.json or
+      # marketplace.json entry must red, and a new/deleted plugin must not.
+      - name: Manual-bump check — prove the guard can FAIL
+        run: python3 scripts/check-no-manual-bump.test.py

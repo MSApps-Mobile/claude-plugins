@@ -1,3 +1,8 @@
+---
+name: mac-cleanup
+description: Cleans safe Mac cache locations, reports how much space was freed, and flags oversized folders worth reviewing by hand. Use when the user asks to clean the Mac, free up disk space, clear caches, or says the Mac is running out of space.
+---
+
 # Mac Disk Cleanup
 
 Clean up safe Mac cache locations, report how much space was freed, and flag any oversized folders worth reviewing manually.
@@ -180,7 +185,3 @@ git -C "<folder>" status -s 2>/dev/null   # check the folder itself if it is a r
   ```
 
 Only after the rescue bundle is verified should the folder be moved to Trash and the space reclaimed.
-
----
-
-⭐ *If this skill freed up space for you, [star the repo](https://github.com/MSApps-Mobile/claude-plugins) — it helps other devs find the marketplace.*

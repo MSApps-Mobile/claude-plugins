@@ -13,6 +13,8 @@ This plugin gives Claude full access to your WhatsApp account through an MCP bri
 
 ## Install (marketplace first)
 
+> **Settings:** when you turn this plugin on, Claude asks for the **WhatsApp MCP folder** (a `userConfig` option): the folder where you cloned whatsapp-mcp. You no longer need to export `WHATSAPP_MCP_PATH`. Change it later from `/config` (Claude Code) or the plugin's settings.
+
 This plugin ships in the **[MSApps-Mobile/claude-plugins](https://github.com/MSApps-Mobile/claude-plugins)** marketplace.
 
 **Claude Code (CLI):**
@@ -85,7 +87,7 @@ All memory data is stored in your private Notion workspace. Nothing is shared ex
 Before installing this plugin, you need to set up the WhatsApp MCP bridge on your machine:
 
 1. **Go** (1.21+) — `brew install go`
-2. **Python + UV** — `brew install uv`
+2. **Python + UV** — `brew install uv`. The plugin starts the server with `uv run --frozen`, so it installs exactly what the bridge's `uv.lock` pins and never re-resolves versions. Clone the bridge (Setup below) and keep its `whatsapp-mcp-server/uv.lock` in place; if that file is missing, run `git restore uv.lock` inside `whatsapp-mcp-server/`, or re-clone the bridge. Do not run `uv lock`: it re-resolves to a newer `mcp`, and the server then exits with `ModuleNotFoundError: No module named 'mcp.server.fastmcp'`.
 3. **FFmpeg** (optional, for voice messages) — `brew install ffmpeg`
 ## Setup
 
@@ -107,13 +109,9 @@ go build -o whatsapp-bridge
 
 On first run, scan the QR code with WhatsApp (Settings → Linked Devices → Link a Device).
 
-### 3. Set the environment variable
+### 3. Point the plugin at your clone
 
-```bash
-export WHATSAPP_MCP_PATH="$HOME/whatsapp-mcp"
-```
-
-Add this to your `~/.zshrc` or `~/.bashrc` to persist it.
+When you enable the plugin, Claude asks for the **WhatsApp MCP folder**. Enter the folder you cloned in step 1 (for example `~/whatsapp-mcp`). No environment variable or shell profile edit is needed.
 
 ### 4. Confirm the marketplace plugin is installed
 

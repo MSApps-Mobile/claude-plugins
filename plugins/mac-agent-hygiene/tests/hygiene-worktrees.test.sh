@@ -13,7 +13,7 @@
 #   KNOWN-POSITIVE  apply removes exactly the planned worktrees; branch refs survive (`git worktree remove`)
 #
 # Needs git and the absolute-path tools hygiene.sh calls (/usr/bin/find, /usr/bin/du, ...); prints SKIP
-# without them. lsof is optional (missing ⇒ a stub that lists no cwd). Nothing here touches the real HOME.
+# without them. lsof is optional (missing ⇒ a /proc stub, or one that lists no cwd). Nothing here touches the real HOME.
 # shellcheck disable=SC2015  # ok()/bad() always return 0, so A && ok || bad is safe here
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -38,15 +38,23 @@ export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CAC
 export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$CODE"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=1 HYG_GIT="$GITBIN" HYG_GH="$FX/bin/gh"
 
-# lsof: the real one when present; otherwise a stub that lists no cwd (hygiene.sh treats a MISSING lsof as
-# unmeasured and keeps everything, card wURBXBTk, so the fixture states "nobody is inside" explicitly).
+# Process-cwd lister for hygiene.sh (HYG_LSOF, card wURBXBTk). hygiene.sh fails CLOSED on a missing or
+# failing lister (cwd-unmeasured keeps everything under HYG_WT_ROOT), so the fixture names a working one:
+# the real lsof (macOS /usr/sbin, Linux /usr/bin), else on Linux a stub that reads /proc/<pid>/cwd and prints
+# lsof's -F form, else a stub listing no cwd.
 if [ -z "${HYG_LSOF:-}" ]; then
-  if [ -x /usr/sbin/lsof ]; then export HYG_LSOF=/usr/sbin/lsof
-  else mkdir -p "$FX/lsof-stub"; printf '#!/bin/bash\nexit 0\n' > "$FX/lsof-stub/lsof"; chmod +x "$FX/lsof-stub/lsof"; export HYG_LSOF="$FX/lsof-stub/lsof"; fi
+  if [ -x /usr/sbin/lsof ]; then HYG_LSOF=/usr/sbin/lsof
+  elif [ -x /usr/bin/lsof ]; then HYG_LSOF=/usr/bin/lsof
+  else mkdir -p "$FX/lsof-stub"; HYG_LSOF="$FX/lsof-stub/lsof"
+    if [ -d /proc/self ]; then
+      printf '%s\n' '#!/bin/bash' 'for p in /proc/[0-9]*; do c=$(readlink "$p/cwd" 2>/dev/null) || continue; printf "p%s\nn%s\n" "${p#/proc/}" "$c"; done' > "$HYG_LSOF"
+    else printf '#!/bin/bash\nexit 0\n' > "$HYG_LSOF"; fi
+    chmod +x "$HYG_LSOF"; fi
+  export HYG_LSOF
 fi
 
-PASS=0; FAILN=0
-ok(){ PASS=$((PASS+1)); echo "ok   - $1"; }
+NOK=0; FAILN=0
+ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
 bad(){ FAILN=$((FAILN+1)); echo "FAIL - $1"; }
 q(){ "$GITBIN" "$@" >/dev/null 2>&1 || { echo "setup failed: git $*"; exit 1; }; }
 commit(){ echo "$2" > "$1/$(echo "$2" | tr -c 'a-zA-Z0-9\n' _)"; q -C "$1" add -A; q -C "$1" commit -qm "$2"; }
@@ -143,5 +151,5 @@ for d in "$INCONC" "$CLONE" "$OWN" "$MAIN"; do [ -d "$d" ] && ok "kept $d" || ba
 ! "$GITBIN" -C "$MAIN" worktree list --porcelain | grep -qF "$REBASED" && ok "git worktree list no longer has the rebased worktree" \
   || bad "worktree metadata not pruned"
 
-echo "---"; echo "pass=$PASS fail=$FAILN"
+echo "---"; echo "pass=$NOK fail=$FAILN"
 [ "$FAILN" = 0 ]
