@@ -261,7 +261,7 @@
       "name": "apify-scraper",
       "source": "./plugins/apify-scraper",
       "description": "Full Apify web scraping platform integration — run Actors, manage datasets, key-value stores, schedules, webhooks, and tasks from within Claude",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "platforms": [
         "claude-code",
         "cowork"
