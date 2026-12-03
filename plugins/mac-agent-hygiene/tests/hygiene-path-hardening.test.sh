@@ -53,6 +53,7 @@ mkhome(){
 }
 home_intact(){ [ -f "$HOME/Documents/notes.txt" ] && [ -f "$HOME/Projects/app/main.c" ]; }
 # $1 label, then env assignments: run plan and run with them; expect exit 2, no deletion.
+# shellcheck disable=SC2163  # "$@" holds NAME=value words: export them all
 expect_refused(){ local label="$1" rc1 rc2; shift
   ( base_env; export "$@"; hyg plan > "$FX/out.tsv" 2> "$FX/err.txt" ); rc1=$?
   ( base_env; export "$@"; hyg run  > /dev/null 2>> "$FX/err.txt" ); rc2=$?

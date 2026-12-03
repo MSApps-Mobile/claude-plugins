@@ -142,8 +142,11 @@ root_ok HYG_WT_ROOT "$HYG_WT_ROOT" && HYG_WT_ROOT="$CANON"
 PW_PARENT="${HYG_PW_GLOB%/*}"; PW_PAT="${HYG_PW_GLOB##*/}"
 case "$HYG_PW_GLOB" in */*) PW_PARENT="${PW_PARENT:-/}";; *) PW_PARENT="$HYG_PW_GLOB";; esac
 if root_ok "HYG_PW_GLOB directory" "$PW_PARENT"; then PW_PARENT="$CANON"
-  case "$PW_PAT" in ''|*'['*|*"$NL"*) cfg_bad "HYG_PW_GLOB must end in one name pattern using only * and ?: $HYG_PW_GLOB";;
-    *[!'*?']*) ;; *) cfg_bad "HYG_PW_GLOB name pattern must contain a literal character: $HYG_PW_GLOB";; esac
+  if [ -z "$PW_PAT" ] || case "$PW_PAT" in *'['*|*"$NL"*) true;; *) false;; esac; then
+    cfg_bad "HYG_PW_GLOB must end in one name pattern using only * and ?: $HYG_PW_GLOB"
+  elif case "$PW_PAT" in *[!'*?']*) false;; *) true;; esac; then
+    cfg_bad "HYG_PW_GLOB name pattern must contain a literal character: $HYG_PW_GLOB"
+  fi
 fi
 MODEL_CACHES=()
 read_list "$HYG_MODEL_CACHES"
@@ -191,6 +194,7 @@ wt_in_scope(){ local rel top slashes n
   case "$1" in "$HYG_WT_ROOT"/*) ;; *) return 1;; esac
   rel="${1#"$HYG_WT_ROOT"/}"; top="${rel%%/*}"
   slashes="${rel//[!\/]/}"; [ $(( ${#slashes} + 1 )) -le "$HYG_WT_DEPTH" ] || return 1
+  # shellcheck disable=SC2254  # HYG_WT_GLOB is a name pattern on purpose (validated: no /)
   if [ "$rel" = "$top" ]; then case "$top" in $HYG_WT_GLOB) return 0;; esac; fi
   for n in ${WT_NESTED[@]+"${WT_NESTED[@]}"}; do [ "$top" = "$n" ] && [ "$rel" != "$top" ] && return 0; done
   return 1; }
