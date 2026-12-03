@@ -44,6 +44,20 @@ const server = new McpServer({
   version: "0.2.0",
 });
 
+/**
+ * True only for a well-formed http(s) URL with a non-empty host. The `://` check
+ * matters: WHATWG `new URL("http:/x")` silently repairs it to `http://x/`.
+ */
+function isHttpUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    const u = new URL(value);
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname !== "";
+  } catch {
+    return false;
+  }
+}
+
 /** Every tool accepts this shop context. */
 const shopArg = {
   shop: z
@@ -452,7 +466,10 @@ server.tool(
   {
     ...shopArg,
     files: z.array(z.object({
-      originalSource: z.string().url().describe("Public URL of the file to import (Shopify fetches it)."),
+      originalSource: z
+        .string()
+        .refine(isHttpUrl, { message: "Must be a well-formed http(s) URL with a host." })
+        .describe("Public http(s) URL of the file to import (Shopify fetches it)."),
       alt: z.string().optional().describe("Alt text for images."),
       contentType: z.enum(["IMAGE", "FILE"]).optional().describe("Content type hint (default IMAGE)."),
     })).min(1).describe("Files to upload. Each needs a publicly accessible URL."),
