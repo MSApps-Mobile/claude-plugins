@@ -37,7 +37,7 @@ The `mcp-server/` directory contains a stdio MCP server with **22 tools** across
 
 Claude Code asks for these when you enable the plugin (plugin options; the tokens are marked sensitive and kept in your system's secure credential store, never in a file):
 
-- `shopify_default_shop`: `your-store.myshopify.com`
+- `shopify_default_shop`: `<handle>.myshopify.com`
 - `shopify_admin_token`: `shpat_YOUR_TOKEN`
 - `shopify_storefront_token`: `YOUR_STOREFRONT_TOKEN` (optional)
 - `shopify_api_version`: defaults to `2025-04`

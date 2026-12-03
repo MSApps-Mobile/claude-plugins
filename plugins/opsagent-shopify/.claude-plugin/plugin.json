@@ -45,7 +45,7 @@
     "shopify_default_shop": {
       "type": "string",
       "title": "Shop domain",
-      "description": "Your store's myshopify.com domain, for example your-store.myshopify.com",
+      "description": "Your store's myshopify.com domain, for example <handle>.myshopify.com",
       "required": true
     },
     "shopify_admin_token": {
