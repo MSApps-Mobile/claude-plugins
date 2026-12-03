@@ -6,6 +6,7 @@
         "--directory",
         "${user_config.whatsapp_mcp_path}/whatsapp-mcp-server",
         "run",
+        "--frozen",
         "main.py"
       ],
       "env": {
