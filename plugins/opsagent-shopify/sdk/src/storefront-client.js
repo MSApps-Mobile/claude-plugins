@@ -18,6 +18,23 @@ import { DEFAULT_SHOPIFY_API_VERSION } from "./api-version.js";
 const DEFAULT_API_VERSION = DEFAULT_SHOPIFY_API_VERSION;
 
 /**
+ * Preserve the previous 2,000-character policy response limit in the client,
+ * because ShopPolicy.body does not accept a truncateAt GraphQL argument.
+ */
+function truncatePolicyBodies(shop, limit = 2000) {
+  if (!shop || typeof shop !== "object") return shop;
+
+  const result = { ...shop };
+  for (const field of ["shippingPolicy", "refundPolicy", "privacyPolicy", "termsOfService"]) {
+    const policy = result[field];
+    if (policy && typeof policy === "object" && typeof policy.body === "string") {
+      result[field] = { ...policy, body: policy.body.slice(0, limit) };
+    }
+  }
+  return result;
+}
+
+/**
  * @typedef {Object} StorefrontClientConfig
  * @property {string} shopDomain
  * @property {string} [storefrontToken] Storefront API access token
@@ -131,9 +148,9 @@ export function createStorefrontClient(config) {
 
     async getPolicies() {
       const data = await graphql(`
-        query { shop { name shippingPolicy { title body(truncateAt: 2000) } refundPolicy { title body(truncateAt: 2000) } privacyPolicy { title body(truncateAt: 2000) } termsOfService { title body(truncateAt: 2000) } } }
+        query { shop { name shippingPolicy { title body } refundPolicy { title body } privacyPolicy { title body } termsOfService { title body } } }
       `);
-      return data.shop;
+      return truncatePolicyBodies(data.shop);
     },
 
     async getCart(cartId) {
