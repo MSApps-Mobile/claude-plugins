@@ -21,5 +21,33 @@
     "msapps",
     "monitoring",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "zoho_mail_mcp_path": {
+      "type": "directory",
+      "title": "Zoho Mail MCP folder",
+      "description": "Folder of your local Zoho Mail MCP server (the one holding dist/index.js).",
+      "required": true
+    },
+    "zoho_client_id": {
+      "type": "string",
+      "title": "Zoho client ID",
+      "description": "OAuth client ID from api-console.zoho.com.",
+      "required": true
+    },
+    "zoho_client_secret": {
+      "type": "string",
+      "title": "Zoho client secret",
+      "description": "OAuth client secret from api-console.zoho.com. Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    },
+    "zoho_accounts": {
+      "type": "string",
+      "title": "Zoho accounts",
+      "description": "The mailbox accounts to check, in the format your Zoho Mail MCP server expects. Stored in your system's secure credential store.",
+      "sensitive": true,
+      "required": true
+    }
+  }
 }
