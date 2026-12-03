@@ -61,7 +61,7 @@ describe("storefrontGraphQL shop-domain validation", () => {
     );
     expect(data).toEqual({ shop: { name: "Demo" } });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://demo-shop.myshopify.com/api/2025-01/graphql.json");
+    expect(url).toBe("https://demo-shop.myshopify.com/api/2026-10/graphql.json");
     expect(init.headers["X-Shopify-Storefront-Access-Token"]).toBe("sf-token");
     expect(JSON.parse(init.body)).toEqual({ query: "{ shop { name } }", variables: { a: 1 } });
   });
@@ -87,11 +87,11 @@ describe("adminGraphQL", () => {
     const data = await adminGraphQL(
       "{ shop { name } }",
       { v: true },
-      { shop: "demo-shop.myshopify.com", adminToken: "adm", apiVersion: "2025-04" }
+      { shop: "demo-shop.myshopify.com", adminToken: "adm", apiVersion: "2026-10" }
     );
     expect(data).toEqual({ shop: { name: "Demo" } });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://demo-shop.myshopify.com/admin/api/2025-04/graphql.json");
+    expect(url).toBe("https://demo-shop.myshopify.com/admin/api/2026-10/graphql.json");
     expect(init.method).toBe("POST");
     expect(init.headers["X-Shopify-Access-Token"]).toBe("adm");
   });

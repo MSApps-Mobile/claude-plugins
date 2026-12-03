@@ -65,7 +65,7 @@
       "type": "string",
       "title": "API version",
       "description": "Shopify API version to call",
-      "default": "2025-04"
+      "default": "2026-10"
     }
   }
 }
