@@ -1,7 +1,7 @@
 {
   "name": "zoho-mail-health",
   "displayName": "MSApps Zoho Mail Health",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Daily Zoho Mail health check — verifies both MSApps accounts are reachable, reads recent inbox messages, sends test emails, and produces a status report.",
   "author": {
     "name": "MSApps",
