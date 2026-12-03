@@ -97,6 +97,20 @@ scenario("trailer on a downgrade", 1, lambda d: (plugin(d, "alpha", "0.9.0"), ma
 scenario("manifest changed to something other than plugin.json", 1,
          lambda d: manifest(d, {"alpha": "1.0.9", "beta": "0.1.0"}), match="alpha")
 
+def tea_at(d, version):
+    plugin(d, "token-efficiency-audit", version)
+    manifest(d, {"alpha": "1.0.3", "beta": "0.1.0", "token-efficiency-audit": version})
+
+scenario("directory pin without the trailer still fails", 1,
+         lambda d: tea_at(d, "1.0.7"), base=lambda d: tea_at(d, "1.0.6"),
+         match="1.0.6 -> 1.0.7")
+scenario("Directory-Pin trailer does not authorize a different patch", 1,
+         lambda d: tea_at(d, "1.0.8"), base=lambda d: tea_at(d, "1.0.6"),
+         msg="x\n\nDirectory-Pin: token-efficiency-audit 1.0.8", match="1.0.6 -> 1.0.8")
+scenario("Directory-Pin trailer does not authorize another plugin's patch", 1,
+         lambda d: (plugin(d, "alpha", "1.0.4"), manifest(d, {"alpha": "1.0.4", "beta": "0.1.0"})),
+         msg="x\n\nDirectory-Pin: alpha 1.0.4", match="1.0.3 -> 1.0.4")
+
 print("known-positives - these MUST be green:")
 scenario("PR touches no version", 0, lambda d: write(d, "plugins/alpha/notes.json", {"a": 1}))
 scenario("PR edits plugin.json but not its version", 0,
@@ -114,6 +128,9 @@ scenario("minor bump WITH a Release-Bump trailer (documented override)", 0, BUMP
 scenario("major bump WITH a Release-Bump trailer", 0,
          lambda d: (plugin(d, "alpha", "2.0.0"), manifest(d, {"alpha": "2.0.0", "beta": "0.1.0"})),
          msg="release: alpha 2.0.0\n\nRelease-Bump: alpha 2.0.0")
+scenario("directory pin 1.0.6 -> 1.0.7 with Directory-Pin trailer", 0,
+         lambda d: tea_at(d, "1.0.7"), base=lambda d: tea_at(d, "1.0.6"),
+         msg="directory package\n\nDirectory-Pin: token-efficiency-audit 1.0.7")
 # The --sync-all drift repair: main's manifest drifted (0.0.1), plugin.json is 1.0.3 and unchanged.
 scenario("manifest re-synced to the unchanged plugin.json version (drift repair)", 0,
          lambda d: manifest(d, {"alpha": "1.0.3", "beta": "0.1.0"}),
