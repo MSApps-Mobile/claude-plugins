@@ -1,5 +1,5 @@
 #!/bin/bash
-# hygiene-wt-scan-roots.test.sh — card uO9PFYg8: ~/code/_worktrees is a worktree scan root, with every
+# hygiene-wt-scan-roots.test.sh — ~/code/_worktrees is a worktree scan root, with every
 # keep rule intact, against the REAL scripts/hygiene.sh and its DEFAULT scope (HYG_WT_NESTED unset).
 #
 # Measured 2026-10-29: ~/code/_worktrees held 21 GB in 70 dirs (62 linked worktrees), and the routine

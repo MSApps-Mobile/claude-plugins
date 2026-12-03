@@ -22,7 +22,7 @@
 #                    HYG_WT_AGE_DAYS, clean, nobody's cwd, and HEAD on a remote ref, or a merged PR for
 #                    the branch: exact head SHA, or (rebased / force-pushed heads) every local-only
 #                    commit subject matches one of the PR's commits. Dirty / unpushed / in-use: KEPT.
-#                    Exception (card d9GJrXfc): dirt that is ONLY untracked agent scaffolding (PROMPT.md,
+#                    Exception: dirt that is ONLY untracked agent scaffolding (PROMPT.md,
 #                    docs/qa/<card>/... for the card id the worktree's branch or folder declares) is tarred
 #                    to HYG_SCAFFOLD_ARCHIVE/<date>/ first, then the tree goes; a failed remove restores it.
 #                    A locked worktree (`git worktree lock`) is always kept.
@@ -98,7 +98,7 @@ trap '/bin/rm -rf "$TMPD"' EXIT
 # Is $1 a place agent worktrees live? A direct child of HYG_WT_ROOT whose name matches HYG_WT_GLOB, or
 # a path at most HYG_WT_DEPTH levels deep under a top-level dir listed in HYG_WT_NESTED (card SIDmENpf:
 # phase sessions put them under ~/code/wt/{sup,ref,pipe}-*/..., 163 GB the direct-child scan never saw;
-# card uO9PFYg8: ~/code/_worktrees/<card>/, 21 GB in 62 linked worktrees, the same gap).
+# ~/code/_worktrees/<card>/, 21 GB in 62 linked worktrees, the same gap).
 # A human's own ~/code/project/feature worktree stays out of scope.
 wt_in_scope(){ local rel top slashes n
   case "$1" in "$HYG_WT_ROOT"/*) ;; *) return 1;; esac
@@ -116,7 +116,7 @@ list_worktrees(){ local g d
 list_clones(){ [ -d "$HYG_PLUGIN_CACHE" ] && /usr/bin/find "$HYG_PLUGIN_CACHE" -maxdepth 1 -mindepth 1 -type d -name 'temp_git_*' 2>/dev/null | /usr/bin/sort; }
 list_profiles(){ local p; for p in $HYG_PW_GLOB; do [ -d "$p" ] && printf '%s\n' "$p"; done; }
 # Directories a human does not edit — dependency trees, VCS internals, build output. Pruned from the
-# recency walk (card ugCwRX0v): a file under node_modules is not a human touch, and walking every idle
+# recency walk: a file under node_modules is not a human touch, and walking every idle
 # worktree's node_modules is what kept the first scheduled run in plan for >50 min (355 worktrees).
 WT_RECENCY_PRUNE=( .git node_modules .venv venv Pods build DerivedData )
 wt_recently_touched(){  # any regular file (outside the pruned dirs) newer than the age → touched
@@ -177,7 +177,7 @@ merged_pr_commits_match(){ local d="$1" repo="$2" f="$3" b="$4" ls="$TMPD/local-
     subjects_all_in "$ls" "$pf" && return 0
   done < "$f"
   return 1; }
-# ---------- agent scaffolding (card d9GJrXfc) ----------
+# ---------- agent scaffolding ----------
 # Untracked files an agent session writes into its own worktree: the phase prompt and a QA evidence
 # folder. Fixed in code on purpose, exact shapes only, never a broad glob. A worktree whose ONLY dirt is
 # these is not "uncommitted work": apply archives them (wt_archive_scaffold) and then removes the tree.
@@ -313,7 +313,7 @@ candidates(){  # category<TAB>path
 }
 
 plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS
-  # One log line per category as it finishes (card ugCwRX0v), so a slow or stuck plan is visible
+  # One log line per category as it finishes, so a slow or stuck plan is visible
   # from `log_tail` / hygiene_status instead of a silent gap after "=== scheduled run".
   plan_mark(){ [ -n "$prev" ] && log "plan: $prev $n candidates ($r remove) in $((SECONDS-t0))s"; }
   while IFS=$'\t' read -r cat p; do

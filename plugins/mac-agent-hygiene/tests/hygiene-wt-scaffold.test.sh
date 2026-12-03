@@ -1,5 +1,5 @@
 #!/bin/bash
-# hygiene-wt-scaffold.test.sh — card d9GJrXfc: a worktree whose ONLY dirt is the agent session's own
+# hygiene-wt-scaffold.test.sh — a worktree whose ONLY dirt is the agent session's own
 # untracked scaffolding (PROMPT.md, docs/qa/<card>/...) no longer pins it forever. Runs the REAL
 # scripts/hygiene.sh against a fixture HOME (local bare "github.com/acme/demo" origin, no gh).
 #
