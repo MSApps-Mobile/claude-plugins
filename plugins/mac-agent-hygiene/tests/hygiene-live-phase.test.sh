@@ -35,7 +35,7 @@ git config --global advice.detachedHead false
 
 CODE="$HOME/code"
 export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CACHE="$HOME/pc-none"
-export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$CODE"
+export HYG_PW_GLOB="$HOME/pw-none/playwright-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$CODE"
 export HYG_WT_AGE_DAYS=1 HYG_WT_DEPTH=4 HYG_WT_MERGED_PR_CHECK=0 HYG_GIT="$GITBIN" HYG_GH=""
 unset HYG_LIVE_TTL_MIN HYG_WT_NESTED HYG_WT_GLOB
 
