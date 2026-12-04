@@ -34,6 +34,9 @@
 - System binaries by absolute path; explicit PATH in the plist; `mktemp` with a `${TMPDIR:-/tmp}` template.
 - Paths compared as fixed strings (never a grep pattern); `.`/`..` components refused at the apply gate; every
   category checks `dirname`/`basename`, not a glob across `/`. Environment > config file > defaults.
+- `config.env` is DATA (card 4FEvw4Ov): `load_conf` parses it; never `.`/`source`/`eval` it. Keys outside
+  `$VARS` are ignored, and `HYG_GIT`/`HYG_GH` (programs the cleaner runs) are environment-only. Pinned by
+  `tests/hygiene-config-is-data.test.sh`.
 
 ## Testing
 
@@ -44,6 +47,7 @@ bash tests/hygiene-wt-scan-roots.test.sh    # default scope incl. ~/code/_worktr
 bash tests/hygiene-wt-scaffold.test.sh      # agent-scaffold-only dirt: archived, then removed; real dirt kept
 bash tests/hygiene-live-phase.test.sh       # live phase folders keep their worktrees; stubbed lsof
 bash tests/hygiene-keeps-logins.test.sh     # macOS only
+bash tests/hygiene-config-is-data.test.sh   # config.env is parsed as data; nothing in it runs
 bash scripts/hygiene.sh status
 bash scripts/hygiene.sh plan | awk -F'\t' '{print $1, $2, $4}' | sort | uniq -c
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}' \

@@ -50,8 +50,49 @@ umask 077
 VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_SCAFFOLD_ARCHIVE HYG_LIVE_TTL_MIN HYG_GIT HYG_GH HYG_LSOF"
 for v in $VARS; do eval "ENV_$v=\"\${$v-}\""; done
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
-# shellcheck disable=SC1090
-[ -f "$CONF" ] && . "$CONF"
+# Card 4FEvw4Ov (Giora outside review 2026-11-05, finding 3, /opsagents-mac-expert). This LaunchAgent runs
+# every hour and holds `rm -rf`; it used to `. "$CONF"`, i.e. RUN the config file as shell, so anything that
+# could write ~/.config/mac-agent-hygiene/config.env (any agent session as this user) got hourly code
+# execution inside the cleaner. Now the file is DATA, read by load_conf and never sourced or eval'd:
+#   - `KEY=VALUE` lines (an `export ` prefix, blank lines and `# comments` are allowed);
+#   - KEY must be one of $VARS, and HYG_GIT / HYG_GH are refused: they name a program the cleaner runs,
+#     so they are environment-only (a config line pointing them at a script would be code execution again);
+#   - VALUE is one word, or one "double-" or 'single-'quoted string; after it only `# comment` may follow;
+#   - the only expansion is $HOME: `~/` at the start, `${HOME}` anywhere, `$HOME` before `/`, a space or
+#     the end. Any other `$`, a backtick, `;`, `|`, `&`, `<` or `>` refuses the line, named on stderr.
+# Environment still wins over the file.
+conf_sub(){ local s="$1" t="$2" r="$3" out=""   # every literal $2 in $1 replaced by $3 (no patsub: bash 3.2/5.2 differ)
+  while :; do case "$s" in *"$t"*) out="$out${s%%"$t"*}$r"; s="${s#*"$t"}";; *) break;; esac; done
+  printf '%s' "$out$s"; }
+conf_home(){ local v; v=$(conf_sub "$1" '${HOME}' "$2"); v=$(conf_sub "$v" '$HOME/' "$2/"); v=$(conf_sub "$v" '$HOME ' "$2 ")
+  case "$v" in *'$HOME') v="${v%\$HOME}$2";; esac; printf '%s' "$v"; }
+load_conf(){ local line k v tail chk
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"; line="${line#"${line%%[![:space:]]*}"}"
+    case "$line" in ''|'#'*) continue;; esac
+    case "$line" in 'export'[[:space:]]*) line="${line#export}"; line="${line#"${line%%[![:space:]]*}"}";; esac
+    k="${line%%=*}"; v="${line#*=}"
+    if [ "$k" = "$line" ]; then echo "hygiene: config line ignored (not KEY=VALUE): ${line:0:60}" >&2; continue; fi
+    case " $VARS " in *" $k "*) ;; *) echo "hygiene: config key ignored (not one of the HYG_ settings): ${k:0:60}" >&2; continue;; esac
+    case "$k" in HYG_GIT|HYG_GH) echo "hygiene: config key refused for $k (it names a program the cleaner runs: environment only; the file is data, never run)" >&2; continue;; esac
+    case "$v" in
+      \"*) v="${v#\"}"; case "$v" in *\"*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; continue;; esac
+           tail="${v#*\"}"; v="${v%%\"*}";;
+      \'*) v="${v#\'}"; case "$v" in *\'*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; continue;; esac
+           tail="${v#*\'}"; v="${v%%\'*}";;
+      *) tail="${v#"${v%%[[:space:]]*}"}"; v="${v%%[[:space:]]*}";;
+    esac
+    case "$tail" in ''|[[:space:]]*) tail="${tail#"${tail%%[![:space:]]*}"}";; *) tail="x";; esac
+    case "$tail" in ''|'#'*) ;; *) echo "hygiene: config value refused for $k (text after the value; the file is data, never run)" >&2; continue;; esac
+    chk=$(conf_home "$v" "")
+    case "$chk" in *'$'*|*'`'*|*';'*|*'|'*|*'&'*|*'<'*|*'>'*)
+      echo "hygiene: config value refused for $k (expansion or shell metacharacter; the file is data, never run)" >&2; continue;; esac
+    # shellcheck disable=SC2088  # a literal ~ from the file, expanded here by hand
+    case "$v" in '~') v="$HOME";; '~/'*) v="$HOME/${v#\~/}";; esac
+    v=$(conf_home "$v" "$HOME")
+    printf -v "$k" '%s' "$v"
+  done < "$1"; }
+[ -f "$CONF" ] && load_conf "$CONF"
 for v in $VARS; do eval "e=\"\${ENV_$v}\""; [ -n "$e" ] && eval "$v=\"\$e\""; done
 
 HYG_LOG="${HYG_LOG:-$HOME/Library/Logs/mac-agent-hygiene.log}"
