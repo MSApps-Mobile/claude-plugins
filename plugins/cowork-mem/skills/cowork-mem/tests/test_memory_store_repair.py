@@ -1,4 +1,4 @@
-"""Tests for cowork-mem DB hardening (card dId4lcGa). Synthetic rows only.
+"""Tests for cowork-mem DB hardening. Synthetic rows only.
 
 Run: python3 -m unittest discover -s plugins/cowork-mem/skills/cowork-mem/tests
 """

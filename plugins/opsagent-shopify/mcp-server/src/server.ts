@@ -107,8 +107,8 @@ server.tool(
   async ({ shop, query, limit }) => {
     try {
       const result = await callStorefrontMcp(
-        // Shopify renamed the tool and nested the args (card N1UJorTX,
-        // probed live 2026-08-26 on a live store: the old name answers
+        // Shopify renamed the tool and nested the args (probed live 2026-08-26
+        // on a live store: the old name answers
         // JSON-RPC -32602 "Tool not found: search_shop_catalog").
         "search_catalog",
         { catalog: { query, pagination: { limit: limit ?? 10 } } },
@@ -130,7 +130,7 @@ server.tool(
   },
   async ({ shop, handle }) => {
     try {
-      // Card Q0W9KeDW: `productByHandle` is DEPRECATED; the supported spelling is the
+      // `productByHandle` is DEPRECATED; the supported spelling is the
       // top-level `product(handle:)`. Leaving the old spelling behind a version bump is
       // exactly what produced this card, so the guard test pins it.
       const data = await storefrontGraphQL<{ product: unknown }>(

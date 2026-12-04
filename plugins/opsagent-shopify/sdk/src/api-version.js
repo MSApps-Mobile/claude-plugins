@@ -1,7 +1,7 @@
 /**
  * The ONE Shopify API version this SDK ships.
  *
- * Card Q0W9KeDW (sibling of j6K8DZka): `admin-client.js` and `storefront-client.js`
+ * `admin-client.js` and `storefront-client.js`
  * each carried their own literal, and both were already past Shopify's 12-month
  * support window. A per-file literal is why this class of defect recurred three times
  * in one package — there was no single place a bump could be applied or a guard could
