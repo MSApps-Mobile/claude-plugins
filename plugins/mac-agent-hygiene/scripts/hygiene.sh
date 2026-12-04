@@ -96,7 +96,7 @@ trap '/bin/rm -rf "$TMPD"' EXIT
 
 # ---------- enumerators (shared by status, plan and the candidate list) ----------
 # Is $1 a place agent worktrees live? A direct child of HYG_WT_ROOT whose name matches HYG_WT_GLOB, or
-# a path at most HYG_WT_DEPTH levels deep under a top-level dir listed in HYG_WT_NESTED (card SIDmENpf:
+# a path at most HYG_WT_DEPTH levels deep under a top-level dir listed in HYG_WT_NESTED:
 # phase sessions put them under ~/code/wt/{sup,ref,pipe}-*/..., 163 GB the direct-child scan never saw;
 # ~/code/_worktrees/<card>/, 21 GB in 62 linked worktrees, the same gap).
 # A human's own ~/code/project/feature worktree stays out of scope.

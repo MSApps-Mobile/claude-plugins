@@ -1,5 +1,5 @@
 #!/bin/bash
-# hygiene-worktrees.test.sh — the worktree rules of card SIDmENpf, against the REAL scripts/hygiene.sh.
+# hygiene-worktrees.test.sh — the worktree rules, against the REAL scripts/hygiene.sh.
 #
 # Fixture HOME with a fake "github.com/acme/demo" origin (a local bare repo) and a stubbed `gh`:
 #

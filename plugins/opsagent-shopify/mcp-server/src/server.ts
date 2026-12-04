@@ -107,8 +107,8 @@ server.tool(
   async ({ shop, query, limit }) => {
     try {
       const result = await callStorefrontMcp(
-        // Shopify renamed the tool and nested the args (probed live 2026-08-26,
-        // probed live 2026-08-26 on a live store: the old name answers
+        // Shopify renamed the tool and nested the args (probed live 2026-08-26
+        // on a live store: the old name answers
         // JSON-RPC -32602 "Tool not found: search_shop_catalog").
         "search_catalog",
         { catalog: { query, pagination: { limit: limit ?? 10 } } },

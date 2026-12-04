@@ -61,7 +61,7 @@ MAIN="$CODE/demo"; q clone -q "$ORIGIN" "$MAIN"
 commit "$MAIN" "initial"; q -C "$MAIN" push -q origin HEAD:main
 
 UW="$CODE/_worktrees"
-P_FLAT="$UW/2VyzZhtZ";               pushed wt-flat "$P_FLAT"
+P_FLAT="$UW/EXAMPLE2";               pushed wt-flat "$P_FLAT"
 P_NEST="$UW/pipe-abc/demo";          pushed wt-nest "$P_NEST"
 P_SESS="$CODE/wt/pipe-2vFqlJyB/demo"; pushed wt-sess "$P_SESS"
 K_DIRTY="$UW/dirty";      pushed wt-dirty "$K_DIRTY"; echo edit >> "$K_DIRTY/wt-dirty_work"
@@ -70,7 +70,7 @@ K_RECENT="$UW/recent";    pushed wt-recent "$K_RECENT"
 K_CWD="$UW/busy";         pushed wt-busy "$K_CWD"
 K_SESSDIRTY="$CODE/wt/pipe-2vFqlJyB/dirty"; pushed wt-sessdirty "$K_SESSDIRTY"; echo x > "$K_SESSDIRTY/untracked.txt"
 DEEP="$UW/a/b/c/demo";    pushed wt-deep "$DEEP"
-CLONE="$UW/4DCulfyt";     mkdir -p "$UW"; q clone -q "$ORIGIN" "$CLONE"
+CLONE="$UW/EXAMPLE3";     mkdir -p "$UW"; q clone -q "$ORIGIN" "$CLONE"
 q -C "$MAIN" fetch -q origin
 
 # Age everything past HYG_WT_AGE_DAYS, then touch the one "recent" worktree.

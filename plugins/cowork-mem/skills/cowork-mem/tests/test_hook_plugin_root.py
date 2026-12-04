@@ -1,4 +1,4 @@
-"""Tests for the cowork-mem PostToolUse hook wiring (card gFeFnGRA). Synthetic data only.
+"""Tests for the cowork-mem PostToolUse hook wiring. Synthetic data only.
 
 The hook must run the script from the INSTALLED plugin (CLAUDE_PLUGIN_ROOT), never from a
 hand-made symlink under the user's .claude skills folder, and a failure must leave one line in capture-errors.log.
