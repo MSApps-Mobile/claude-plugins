@@ -99,7 +99,37 @@ dpct(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $5}'; }
 log(){ echo "$(/bin/date '+%F %T') $*" >> "$HYG_LOG"; }
 kb(){ /usr/bin/du -sk "$1" 2>/dev/null | /usr/bin/cut -f1; }
 emit(){ printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5"; }   # category action kb reason path
-inuse(){ /usr/sbin/lsof +D "$1" >/dev/null 2>&1; }
+# Is anyone using directory $1? 0 = in use, 1 = not in use, 2 = cannot tell (INUSE_WHY says why).
+# Card KYpfPmiy: lsof's exit status is not the answer. On macOS `lsof +D` exits 1 on an idle directory AND
+# on a populated one with a process inside (it printed the rows), and a failed or blind lsof (exit 0 or 1,
+# nothing printed, or no binary) looks the same as "nobody". So the rows are read, not the exit code, and a
+# canary proves lsof can see this directory: a sleep parked with its cwd inside must show up in the output.
+#   other pids in the rows        → 0 in use   (whatever happened to the canary)
+#   only the canary               → 1 not in use
+#   canary missing from the rows  → 2 lsof-blind          (exit 0 / exit 1 with nothing, a partial read)
+#   only the canary, lsof exit ≥2 → 2 lsof-blind          (an lsof error: the rows may be partial)
+#   no executable lsof            → 2 lsof-unavailable
+#   the canary could not start    → 2 lsof-canary-failed  (directory gone or not enterable)
+# Every caller treats 2 as KEEP and writes INUSE_WHY into the plan row's reason.
+INUSE_WHY=""
+inuse(){ local d="$1" c out rc l n=0 seen=1 other=1
+  INUSE_WHY=""
+  [ -x "$HYG_LSOF" ] && [ ! -d "$HYG_LSOF" ] || { INUSE_WHY=lsof-unavailable; return 2; }
+  ( cd "$d" 2>/dev/null && exec /bin/sleep 30 ) </dev/null >/dev/null 2>&1 & c=$!
+  until case "$(/bin/ps -o comm= -p "$c" 2>/dev/null)" in *sleep) true;; *) false;; esac; do   # exec'd ⇒ cwd is in $d
+    n=$((n+1))
+    if [ $n -gt 40 ] || ! kill -0 "$c" 2>/dev/null; then
+      kill "$c" 2>/dev/null; wait "$c" 2>/dev/null; INUSE_WHY=lsof-canary-failed; return 2; fi
+    /bin/sleep 0.05
+  done
+  out=$("$HYG_LSOF" +D "$d" -F p </dev/null 2>/dev/null); rc=$?
+  kill "$c" 2>/dev/null; wait "$c" 2>/dev/null
+  while IFS= read -r l; do
+    case "$l" in p*) if [ "${l#p}" = "$c" ]; then seen=0; else other=0; fi;; esac
+  done <<< "$out"
+  [ $other = 0 ] && { INUSE_WHY=in-use; return 0; }
+  [ $seen = 0 ] && [ $rc -le 1 ] || { INUSE_WHY=lsof-blind; return 2; }   # exit >= 2: an error, the read may be partial
+  INUSE_WHY=not-in-use; return 1; }
 xcode_building(){ /usr/bin/pgrep -qx xcodebuild || /usr/bin/pgrep -qx Xcode || /usr/bin/pgrep -qx XCBBuildService; }
 has_dot_component(){ case "/$1/" in */./*|*/../*) return 0;; esac; return 1; }
 # Every process's cwd, read ONCE per plan and again at apply; compared as fixed strings (never as a pattern).
@@ -169,12 +199,12 @@ check_pwcache(){ local p="$1" prof sub ok=1
       case "$sub" in BrowserMetrics*) [ "$(dirname "$sub")" = . ] && ok=0;; esac
       [ $ok = 0 ] || { REASON=not-in-cache-allowlist; return 1; }
       [ -L "$prof/SingletonLock" ] && { REASON=profile-has-singleton-lock; return 1; }
-      inuse "$prof" && { REASON=profile-in-use; return 1; }
+      inuse "$prof"; case $? in 1) ;; 0) REASON=profile-in-use; return 1;; *) REASON="profile-$INUSE_WHY"; return 1;; esac
       REASON=regenerable-browser-cache; return 0;; esac
   done < <(list_profiles); REASON=not-inside-a-profile; return 1; }
 check_model(){ local m; for m in $HYG_MODEL_CACHES; do
     [ "$1" = "${m%/}" ] || continue
-    inuse "$1" && { REASON=in-use; return 1; }
+    inuse "$1"; case $? in 1) ;; 0) REASON=in-use; return 1;; *) REASON="$INUSE_WHY"; return 1;; esac
     [ -n "$(/usr/bin/find "$1" -maxdepth 0 -mtime +"$HYG_MODEL_CACHE_AGE_DAYS" 2>/dev/null)" ] || { REASON=used-recently; return 1; }
     REASON=re-downloadable-model-cache; return 0; done
   REASON=not-a-listed-model-cache; return 1; }
@@ -413,12 +443,12 @@ apply(){ local file="$1" cat p k freed=0 n=0 refused=0
   emit summary done "$freed" "removed=$n refused=$refused" "$(dfree) free"
 }
 
-status(){ local prof lock=0 inu=0 nprof=0 d stale=0 total=0
+status(){ local prof lock=0 inu=0 unk=0 nprof=0 d stale=0 total=0
   printf 'disk_free\t%s\ndisk_used_pct\t%s\n' "$(dfree)" "$(dpct)"
   printf 'derived_data_kb\t%s\n' "$( [ -d "$HYG_DERIVED_DATA" ] && kb "$HYG_DERIVED_DATA" || echo 0)"
   printf 'plugin_clones\t%s\n' "$(list_clones | /usr/bin/wc -l | tr -d ' ')"
-  while IFS= read -r prof; do [ -n "$prof" ] || continue; nprof=$((nprof+1)); [ -L "$prof/SingletonLock" ] && lock=$((lock+1)); inuse "$prof" && inu=$((inu+1)); done < <(list_profiles)
-  printf 'browser_profiles\t%s\nbrowser_profiles_locked\t%s\nbrowser_profiles_in_use\t%s\n' "$nprof" "$lock" "$inu"
+  while IFS= read -r prof; do [ -n "$prof" ] || continue; nprof=$((nprof+1)); [ -L "$prof/SingletonLock" ] && lock=$((lock+1)); inuse "$prof"; case $? in 0) inu=$((inu+1));; 2) unk=$((unk+1));; esac; done < <(list_profiles)
+  printf 'browser_profiles\t%s\nbrowser_profiles_locked\t%s\nbrowser_profiles_in_use\t%s\nbrowser_profiles_in_use_unknown\t%s\n' "$nprof" "$lock" "$inu" "$unk"
   while IFS= read -r d; do [ -n "$d" ] || continue; total=$((total+1)); wt_recently_touched "$d" || stale=$((stale+1)); done < <(list_worktrees)
   printf 'worktrees_total\t%s\nworktrees_idle_over_%sd\t%s\n' "$total" "$HYG_WT_AGE_DAYS" "$stale"
   printf 'xcode_building\t%s\n' "$(xcode_building && echo yes || echo no)"
