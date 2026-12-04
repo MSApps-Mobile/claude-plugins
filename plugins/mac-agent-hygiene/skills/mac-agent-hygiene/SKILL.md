@@ -52,7 +52,7 @@ fails toward keeping. Paths outside `$HOME` are refused at apply time regardless
 
 Root and cache values are literal data (0.1.12). `HYG_DERIVED_DATA`, `HYG_PLUGIN_CACHE`, `HYG_WT_ROOT`,
 each `HYG_MODEL_CACHES` entry and the directory part of `HYG_PW_GLOB` must be an absolute path below `$HOME`:
-`$HOME` itself, `/`, an ancestor of `$HOME`, anything that resolves to one of those, a relative path, a
+`$HOME` itself, `/`, an ancestor of `$HOME`, anything that resolves to one of those, a path outside `$HOME`, a relative path, a
 `.`/`..` component or a `*` `?` `[` stops the run with exit 2 before anything is listed. Lists
 (`HYG_MODEL_CACHES`, `HYG_WT_NESTED`) hold one entry per line; a space is part of the path. A one-line,
 space-separated value from an older config is read as ONE path (it then matches nothing) and a warning names

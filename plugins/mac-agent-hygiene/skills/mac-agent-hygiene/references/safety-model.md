@@ -75,7 +75,9 @@ A root or cache value decides what `rm -rf` may reach, so it is checked before a
 - `HYG_DERIVED_DATA`, `HYG_PLUGIN_CACHE`, `HYG_WT_ROOT`, every `HYG_MODEL_CACHES` entry and the directory part
   of `HYG_PW_GLOB` must be absolute, one line, free of `*` `?` `[` and of `.`/`..` components. After repeated
   and trailing slashes are squeezed, a value that is `$HOME`, `/` or an ancestor of `$HOME`, as written or as
-  resolved on disk (`cd -P`), stops the run with exit 2. Nothing is planned or removed on a bad config.
+  resolved on disk (`cd -P`), or that is not written strictly below `$HOME`, stops the run with exit 2.
+  Nothing is planned or removed on a bad config. A root below `$HOME` that resolves elsewhere through a
+  symlink is accepted, but every candidate under it is refused by the per-candidate check below.
 - Lists are one entry per line and are never word-split or globbed: a space is part of the path. A legacy
   one-line, space-separated value is read as one path (it matches nothing) and a warning names it.
 - `HYG_PW_GLOB` is a literal directory plus one name pattern (`*` and `?` only); `find -type d -name` matches it,
