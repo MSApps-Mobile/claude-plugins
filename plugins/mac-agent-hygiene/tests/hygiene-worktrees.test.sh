@@ -13,7 +13,7 @@
 #   KNOWN-POSITIVE  apply removes exactly the planned worktrees; branch refs survive (`git worktree remove`)
 #
 # Needs git and the absolute-path tools hygiene.sh calls (/usr/bin/find, /usr/bin/du, ...); prints SKIP
-# without them. lsof is optional (missing ⇒ no cwd is "inside"). Nothing here touches the real HOME.
+# without them. lsof is optional (missing ⇒ a /proc stub, or one that lists no cwd). Nothing here touches the real HOME.
 # shellcheck disable=SC2015  # ok()/bad() always return 0, so A && ok || bad is safe here
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -37,6 +37,21 @@ CODE="$HOME/code"
 export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CACHE="$HOME/pc-none"
 export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$CODE"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=1 HYG_GIT="$GITBIN" HYG_GH="$FX/bin/gh"
+
+# Process-cwd lister for hygiene.sh (HYG_LSOF, card wURBXBTk). hygiene.sh fails CLOSED on a missing or
+# failing lister (cwd-unmeasured keeps everything under HYG_WT_ROOT), so the fixture names a working one:
+# the real lsof (macOS /usr/sbin, Linux /usr/bin), else on Linux a stub that reads /proc/<pid>/cwd and prints
+# lsof's -F form, else a stub listing no cwd.
+if [ -z "${HYG_LSOF:-}" ]; then
+  if [ -x /usr/sbin/lsof ]; then HYG_LSOF=/usr/sbin/lsof
+  elif [ -x /usr/bin/lsof ]; then HYG_LSOF=/usr/bin/lsof
+  else mkdir -p "$FX/lsof-stub"; HYG_LSOF="$FX/lsof-stub/lsof"
+    if [ -d /proc/self ]; then
+      printf '%s\n' '#!/bin/bash' 'for p in /proc/[0-9]*; do c=$(readlink "$p/cwd" 2>/dev/null) || continue; printf "p%s\nn%s\n" "${p#/proc/}" "$c"; done' > "$HYG_LSOF"
+    else printf '#!/bin/bash\nexit 0\n' > "$HYG_LSOF"; fi
+    chmod +x "$HYG_LSOF"; fi
+  export HYG_LSOF
+fi
 
 NOK=0; FAILN=0
 ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
