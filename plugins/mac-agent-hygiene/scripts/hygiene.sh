@@ -44,8 +44,10 @@
 # Config: ~/.config/mac-agent-hygiene/config.env (optional). Environment variables win over the
 # config file, so an MCP call can override one value for one run.
 # Never sudo. Never /System, /Library, ~/Library/Application Support, keychains, mail, ~/.ssh.
-# Every root/cache value is one literal path below $HOME (never $HOME, / or an ancestor); every candidate
-# is refused if a component below $HOME is a symlink, and only its resolved physical path is removed.
+# Every root/cache value is one literal absolute path written strictly below $HOME (root_ok: $HOME, /, an
+# ancestor of $HOME, or a path outside $HOME exits 2). A root that resolves elsewhere through a symlink is
+# not refused here, but every candidate under it is (path_safe: a component below $HOME is a symlink, or it
+# does not resolve to $RHOME/<same relative path>), and only a candidate's resolved physical path is removed.
 set -u
 umask 077
 
@@ -148,6 +150,7 @@ root_ok(){ local name="$1" v="$2" r
   canon "$v"; v="$CANON"
   has_dot_component "$v" && { cfg_bad "$name must not contain a . or .. component: $v"; return 1; }
   case "$HOME/" in "$v"/*) cfg_bad "$name must be a directory below \$HOME, not \$HOME, / or an ancestor: ${v:-/}"; return 1;; esac
+  case "$v" in "$HOME"/?*) ;; *) cfg_bad "$name must be a directory below \$HOME: $v"; return 1;; esac
   if [ -d "$v" ]; then r=$(phys_dir "$v")
     case "$RHOME/" in "$r"/*) cfg_bad "$name resolves to \$HOME, / or an ancestor of \$HOME: $v"; return 1;; esac
   fi

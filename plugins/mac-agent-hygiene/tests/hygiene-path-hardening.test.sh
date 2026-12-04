@@ -9,6 +9,8 @@
 #   R4  a model-cache path with a symlinked component is kept, and apply refuses it
 #   R5  default config: a browser-profile path with a symlinked component is kept, and apply refuses it
 #   R6  HYG_WT_ROOT equal to $HOME stops the run, exit 2
+#   R7  a root or cache entry outside $HOME (a sibling of it, or /tmp-style) stops the run, exit 2, and
+#       old data there survives
 #   +   known-positive controls (the same fixtures without the defect ARE removed), non-canonical plan
 #       lines refused, legacy one-line lists warned about
 #
@@ -74,6 +76,22 @@ ln -s "$HOME" "$HOME/home-link"
 expect_refused "R1 HYG_DERIVED_DATA = a symlink to \$HOME" HYG_DERIVED_DATA="$HOME/home-link"
 expect_refused "R1 HYG_DERIVED_DATA = an ancestor of \$HOME" HYG_DERIVED_DATA="$FX"
 rm -f "$HOME/home-link"
+
+# ---- R7: a root outside $HOME (not $HOME, / or an ancestor, just elsewhere) ------------------------------
+OUT="$FX/outside"
+mkdir -p "$OUT/dd/proj-1" "$OUT/mc" "$OUT/code/wt-x"
+echo keep > "$OUT/dd/proj-1/f"; echo keep > "$OUT/mc/model.bin"
+touch -t "$OLD" "$OUT/dd/proj-1" "$OUT/dd" "$OUT/mc" "$OUT/code/wt-x" "$OUT/code"
+outside_intact(){ [ -f "$OUT/dd/proj-1/f" ] && [ -f "$OUT/mc/model.bin" ] && [ -d "$OUT/code/wt-x" ]; }
+expect_refused "R7 HYG_DERIVED_DATA outside \$HOME"  HYG_DERIVED_DATA="$OUT/dd"
+expect_refused "R7 HYG_PLUGIN_CACHE outside \$HOME"  HYG_PLUGIN_CACHE="$OUT/dd"
+expect_refused "R7 HYG_WT_ROOT outside \$HOME"       HYG_WT_ROOT="$OUT/code"
+expect_refused "R7 HYG_MODEL_CACHES entry outside \$HOME" HYG_MODEL_CACHES="$OUT/mc"
+expect_refused "R7 HYG_PW_GLOB directory outside \$HOME"  HYG_PW_GLOB="$OUT/playwright-*"
+expect_refused "R7 HYG_DERIVED_DATA = /tmp-style path" HYG_DERIVED_DATA="/nonexistent-hygiene-root/dd"
+( base_env; export HYG_DERIVED_DATA="$OUT/dd"; hyg plan 2>&1 >/dev/null ) | grep -q 'must be a directory below \$HOME' \
+  && ok "R7 the refusal names the outside-home rule" || bad "R7 refusal message does not name the rule"
+outside_intact && ok "R7 data outside \$HOME intact" || bad "R7 data outside \$HOME was removed"
 
 # ---- R2: cache values that name $HOME or / or carry a glob ---------------------------------------------
 expect_refused "R2 HYG_MODEL_CACHES=\$HOME//" HYG_MODEL_CACHES="$HOME//"
