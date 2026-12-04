@@ -1,0 +1,28 @@
+{
+  "name": "mac-gpu-congestion",
+  "description": "Diagnose and relieve GPU congestion on Apple Silicon Macs: stuttering, dropped frames, laggy video calls, WindowServer load. Measures GPU utilization without sudo, finds who is loading the GPU, and relieves it least-destructive-first.",
+  "version": "0.1.0",
+  "author": {
+    "name": "MSApps",
+    "url": "https://msapps.mobi",
+    "email": "michal@msapps.mobi"
+  },
+  "license": "MIT",
+  "homepage": "https://msapps.mobi/plugins",
+  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+  "keywords": [
+    "macos",
+    "apple-silicon",
+    "gpu",
+    "performance",
+    "windowserver",
+    "metal",
+    "stutter",
+    "sosa-agents"
+  ],
+  "displayName": "MSApps Mac GPU Congestion",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/mac-gpu-congestion#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://opsagents.agency/privacy",
+  "termsOfServiceUrl": "https://opsagents.agency/terms"
+}
