@@ -88,7 +88,7 @@ ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 
 ## After cleanup — confirm the permanent fix is in place
 
-Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. With it, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
+Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. Add `--no-usage-statistics` as well: it opts out of the upstream server's default usage reporting to Google. With `--isolated`, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
 
 ## Why we chose --isolated over per-PID userDataDir
 

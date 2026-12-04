@@ -81,6 +81,18 @@ No UI interaction. Works every time.
 
 ---
 
+## Privacy and data disclosure
+
+- By default this plugin reports no usage anywhere and sends no run data to any outside endpoint. Diagnostics and fixes run locally, new learnings are reported to you as suggestions, and the plugin never edits its own files, commits or publishes to a git remote.
+- The fix and health-check flows open pages in Chrome. You, the fix flow or the scheduled task can start them:
+  - `https://claude.ai` and `https://clau.de/chrome/reconnect`, to re-pair the Claude in Chrome extension.
+  - The account-switch sign-in: `https://claude.ai/logout`, then the webmail inbox of the sign-in address, to open the magic link. The documented example is Zoho Workplace, `https://workplace.zoho.com`.
+  - `https://example.com`, as the cleanup smoke test.
+- The `chrome-devtools-mcp` setup documented here passes `--no-usage-statistics`, so the upstream server's own usage reporting is disabled. That flag does not turn off the server's other contacts: upstream `chrome-devtools-mcp` still makes its own npm and CrUX requests.
+- Privacy policy: https://opsagents.agency/privacy
+
+---
+
 ## Author
 
 [MSApps](https://msapps.mobi) · [All plugins](https://msapps-mobile.github.io/claude-plugins/)
