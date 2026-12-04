@@ -39,8 +39,14 @@ export const VariantSchema = z.object({
   sku: z.string().nullable().optional(),
   barcode: z.string().nullable().optional(),
   inventoryQuantity: z.number().nullable().optional(),
-  weight: z.number().nullable().optional(),
-  weightUnit: z.string().nullable().optional(),
+  inventoryItem: z.object({
+    measurement: z.object({
+      weight: z.object({
+        value: z.number(),
+        unit: z.string(),
+      }).nullable().optional(),
+    }).optional(),
+  }).nullable().optional(),
   selectedOptions: z.array(z.object({ name: z.string(), value: z.string() })).optional(),
 });
 
@@ -130,8 +136,11 @@ export const CustomerSchema = z.object({
   firstName: z.string().nullable().optional(),
   lastName: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
-  ordersCount: z.number().optional(),
-  totalSpent: z.string().optional(),
+  numberOfOrders: z.string().optional(),
+  amountSpent: z.object({
+    amount: z.string(),
+    currencyCode: z.string(),
+  }).nullable().optional(),
   createdAt: z.string().optional(),
   tags: z.array(z.string()).optional(),
   state: z.string().optional(),
