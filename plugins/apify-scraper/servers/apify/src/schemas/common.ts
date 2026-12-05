@@ -42,7 +42,7 @@ export const RqIdSchema = z.string()
   .describe("The unique ID of the request queue");
 
 /** Optional JSON input schema */
-export const JsonInputSchema = z.record(z.unknown())
+export const JsonInputSchema = z.record(z.string(), z.unknown())
   .optional()
   .describe("JSON input for the Actor (optional). Pass the Actor's expected input fields.");
 
