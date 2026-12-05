@@ -1,0 +1,32 @@
+name: Shopify API version — weekly check
+
+# Card emDrY9fJ (parent llxgMJL2, AC-3 of the fresh-context review of lONGiMw1 #106).
+# The Shopify API-version guard runs in validate-pr.yml only on pull requests, so a pin
+# that ages past its support window stays silent until someone opens a PR that touches
+# the repo. This workflow runs the same guard on a weekly schedule, so the aged-out pin
+# turns CI red with no PR and no code change.
+#
+# The guard is the same invocation validate-pr.yml runs (Node built-ins only, no install).
+# It is read-only: no job here writes to the repo or to a PR.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-version-guard:
+    name: Shopify API version — one pin, inside the support window
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Shopify API version — one pin, inside the support window
+        run: node scripts/shopify-api-version.mjs --root .
+
+      # Negative control, same as validate-pr.yml: the guard must be able to FAIL.
+      - name: Shopify API version — prove the guard can FAIL
+        run: node --test --test-concurrency=3 scripts/shopify-api-version.test.mjs
