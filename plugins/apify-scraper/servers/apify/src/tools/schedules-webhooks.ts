@@ -44,7 +44,7 @@ export function registerScheduleWebhookTools(server: McpServer): void {
         timezone: z.string().default("UTC").describe("Timezone (default: UTC)"),
         isEnabled: z.boolean().default(true).describe("Active immediately (default: true)"),
         actorId: z.string().min(1).describe("Actor ID to schedule"),
-        actorInput: z.record(z.unknown()).optional().describe("Actor input JSON"),
+        actorInput: z.record(z.string(), z.unknown()).optional().describe("Actor input JSON"),
       }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
@@ -153,7 +153,7 @@ export function registerScheduleWebhookTools(server: McpServer): void {
       description: `Run a saved Actor task.\n\nArgs:\n  - task_id, input (optional override), waitForFinish (0-300, optional)\n\nReturns: Run details with storage IDs.`,
       inputSchema: z.object({
         task_id: z.string().min(1).describe("Task ID or full name"),
-        input: z.record(z.unknown()).optional().describe("Input override (merges with saved)"),
+        input: z.record(z.string(), z.unknown()).optional().describe("Input override (merges with saved)"),
         waitForFinish: z.number().int().min(0).max(300).optional().describe("Seconds to wait"),
       }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
