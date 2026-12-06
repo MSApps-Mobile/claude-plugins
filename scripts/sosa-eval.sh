@@ -61,21 +61,21 @@ eval_item() {
   fi
 
   # S2: Impact level declared (1 pt)
-  if grep -rqi "impact.*level\|impact.*:.*\(low\|medium\|high\)" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "impact.*level\|impact.*:.*\(low\|medium\|high\)" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
     ((s_score+=1))
   else
     issues="$issues|S: No impact level declared"
   fi
 
   # S3: Human approval gates for high-impact (1 pt)
-  if grep -rqi "confirm\|approval\|human.*review\|ask.*user\|permission" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "confirm\|approval\|human.*review\|ask.*user\|permission" "$dir" --include="*.md" 2>/dev/null; then
     ((s_score+=1))
   else
     issues="$issues|S: No approval/confirmation gates found"
   fi
 
   # S4: Escalation path defined (1 pt)  
-  if grep -rqi "escalat\|fallback\|error.*handling\|fail.*safe" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "escalat\|fallback\|error.*handling\|fail.*safe" "$dir" --include="*.md" 2>/dev/null; then
     ((s_score+=1))
   fi
 
@@ -103,14 +103,14 @@ eval_item() {
   if $lean; then ((o_score+=1)); fi
 
   # O3: Plan-Act-Verify loop (1 pt)
-  if grep -rqi "plan.*phase\|act.*phase\|verify.*phase\|plan.*act.*verify\|step.*1.*step.*2\|## Plan\|## Act\|## Verify\|workflow\|procedure" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "plan.*phase\|act.*phase\|verify.*phase\|plan.*act.*verify\|step.*1.*step.*2\|## Plan\|## Act\|## Verify\|workflow\|procedure" "$dir" --include="*.md" 2>/dev/null; then
     ((o_score+=1))
   else
     issues="$issues|O: No Plan-Act-Verify structure found"
   fi
 
   # O4: Structured outputs (1 pt)
-  if grep -rqi "json\|structured.*output\|report\|summary.*format\|markdown" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "json\|structured.*output\|report\|summary.*format\|markdown" "$dir" --include="*.md" 2>/dev/null; then
     ((o_score+=1))
   fi
 
@@ -123,7 +123,7 @@ eval_item() {
   sec_max=5
 
   # SEC1: No hardcoded secrets (2 pts — critical)
-  if grep -rn "api_key\s*=\s*['\"].\+['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" "$dir" --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py" 2>/dev/null | grep -q .; then
+  if grep -rn --exclude-dir=node_modules --exclude-dir=.git "api_key\s*=\s*['\"].\+['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" "$dir" --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py" 2>/dev/null | grep -q .; then
     issues="$issues|SEC: HARDCODED SECRETS DETECTED"
   else
     ((sec_score+=2))
@@ -137,12 +137,12 @@ eval_item() {
   fi
 
   # SEC3: Credential reference to config/env vars (1 pt)
-  if grep -rqi "env.*var\|config.*file\|~/.config\|environment\|credential.*store\|keyring\|secret.*manag" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "env.*var\|config.*file\|~/.config\|environment\|credential.*store\|keyring\|secret.*manag" "$dir" --include="*.md" 2>/dev/null; then
     ((sec_score+=1))
   fi
 
   # SEC4: Prompt injection awareness (1 pt)
-  if grep -rqi "inject\|sanitiz\|validat\|untrusted\|malicious" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "inject\|sanitiz\|validat\|untrusted\|malicious" "$dir" --include="*.md" 2>/dev/null; then
     ((sec_score+=1))
   fi
 
@@ -152,24 +152,24 @@ eval_item() {
   a_max=5
 
   # A1: Role spec — R (1 pt)
-  if grep -rqi "role\|purpose\|objective\|responsible\|boundaries" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "role\|purpose\|objective\|responsible\|boundaries" "$dir" --include="*.md" 2>/dev/null; then
     ((a_score+=1))
   else
     issues="$issues|A: No role specification"
   fi
 
   # A2: Tool manifest — T (1 pt)
-  if grep -rqi "tool\|mcp\|api\|connector\|integration" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "tool\|mcp\|api\|connector\|integration" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
     ((a_score+=1))
   fi
 
   # A3: Memory — M (1 pt)
-  if grep -rqi "memory\|persist\|state\|store\|notion\|calendar\|database\|history" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "memory\|persist\|state\|store\|notion\|calendar\|database\|history" "$dir" --include="*.md" 2>/dev/null; then
     ((a_score+=1))
   fi
 
   # A4: Planning policy — P (1 pt)
-  if grep -rqi "step\|workflow\|procedure\|sequence\|precondition\|postcondition\|instruction" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "step\|workflow\|procedure\|sequence\|precondition\|postcondition\|instruction" "$dir" --include="*.md" 2>/dev/null; then
     ((a_score+=1))
   fi
 
