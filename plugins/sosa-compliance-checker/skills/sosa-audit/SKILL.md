@@ -1,7 +1,7 @@
 ---
 name: sosa-audit
 description: >
-  Four-pillar SOSA™ compliance audit (Supervised, Orchestrated, Secured, Agents) of AI
+  Four-pillar SOSA™ compliance audit (Supervised, Orchestrated, Secured, Accountable) of AI
   operations and AI-assisted code generation. Scores plugins, skills, scheduled tasks and
   repositories against Level 1/2/3 controls and lists remediation actions. Trigger on
   "SOSA audit", "SOSA check", "compliance check", "run SOSA scan", "audit my agents",
@@ -11,14 +11,14 @@ description: >
 # SOSA Compliance Audit
 
 ## Objective
-Conduct comprehensive SOSA™ (Supervised Orchestrated Secured Agents) compliance assessment across your AI operations infrastructure and software engineering workflows. This skill audits adherence to the four SOSA pillars — for both enterprise agent operations and AI-assisted code generation — and identifies remediation actions needed to achieve target compliance levels.
+Conduct comprehensive SOSA™ (Supervised, Orchestrated, Secured, Accountable) compliance assessment across your AI operations infrastructure and software engineering workflows. This skill audits adherence to the four SOSA pillars — for both enterprise agent operations and AI-assisted code generation — and identifies remediation actions needed to achieve target compliance levels.
 
 ## Context
 SOSA compliance ensures production-grade autonomous AI operations through four interdependent pillars:
 - **Supervised**: Graduated human oversight calibrated to action impact
 - **Orchestrated**: Coordinated multi-agent workflows with structured context sharing
 - **Secured**: Zero-trust security with scoped permissions and immutable audit trails
-- **Agents**: Formally specified autonomous entities with defined roles, tools, memory, and planning policies
+- **Accountable**: Formally specified autonomous entities with defined roles, tools, memory, and planning policies
 
 Compliance is assessed at three levels:
 - **Level 1** (70%): Basic compliance with foundational controls
@@ -155,7 +155,7 @@ For each pillar, calculate compliance percentage:
 - **Supervised score**: (controls_met / total_supervised_controls) × 100
 - **Orchestrated score**: (controls_met / total_orchestrated_controls) × 100
 - **Secured score**: (controls_met / total_secured_controls) × 100
-- **Agents score**: (controls_met / total_agent_controls) × 100
+- **Accountable score**: (controls_met / total_agent_controls) × 100
 - **Overall score**: weighted average (equal weights by default)
 
 Level determination:

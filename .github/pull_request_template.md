@@ -21,7 +21,7 @@
 - [ ] Credentials reference local config or environment variables
 - [ ] External data inputs validated for prompt injection
 
-### Agents (RTMP)
+### Accountable (RTMP)
 - [ ] **R**ole — Clear boundaries and success criteria in SKILL.md
 - [ ] **T**ools — Tool manifest defined (which APIs/MCPs it accesses)
 - [ ] **M**emory — Persistence strategy documented (if applicable)
