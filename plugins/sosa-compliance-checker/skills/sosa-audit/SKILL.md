@@ -155,7 +155,7 @@ For each pillar, calculate compliance percentage:
 - **Supervised score**: (controls_met / total_supervised_controls) × 100
 - **Orchestrated score**: (controls_met / total_orchestrated_controls) × 100
 - **Secured score**: (controls_met / total_secured_controls) × 100
-- **Agents score**: (controls_met / total_agent_controls) × 100
+- **Accountable score**: (controls_met / total_agent_controls) × 100
 - **Overall score**: weighted average (equal weights by default)
 
 Level determination:
