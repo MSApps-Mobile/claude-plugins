@@ -734,7 +734,7 @@
     {
       "name": "sosa-compliance-checker",
       "source": "./plugins/sosa-compliance-checker",
-      "description": "Compliance auditor for Claude plugins, skills, and coding agents — evaluates against SOSA principles (Supervised, Orchestrated, Secured, Agents) with governance features",
+      "description": "Compliance auditor for Claude plugins, skills, and coding agents — evaluates against SOSA principles (Supervised, Orchestrated, Secured, Accountable) with governance features",
       "version": "0.2.4",
       "platforms": [
         "claude-code",

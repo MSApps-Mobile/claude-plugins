@@ -1,6 +1,6 @@
 # SOSA Governor
 
-**Supervised, Orchestrated, Secured, Agents — Governance for Claude Code**
+**Supervised, Orchestrated, Secured, Accountable — Governance for Claude Code**
 
 A plugin that implements the SOSA methodology as a real-time governance layer for Claude Code sessions. Every MCP tool call is classified by impact level, high-impact actions are gated with approval requirements, and all actions are audit-logged.
 

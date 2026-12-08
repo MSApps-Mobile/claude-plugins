@@ -1,4 +1,4 @@
-# SOSA™: Supervised Orchestrated Secured Agents
+# SOSA™: Supervised, Orchestrated, Secured, Accountable
 
 **A Methodology for Production-Grade Autonomous AI Operations and Software Engineering**
 
@@ -10,7 +10,7 @@ March 2026
 
 ## Abstract
 
-The rapid proliferation of large language model (LLM)-based agents in enterprise workflows and software engineering has exposed a critical gap: the absence of a unifying framework that governs how autonomous agents should be supervised, coordinated, and constrained in production environments. Whether these agents automate business operations or generate production code, existing approaches treat autonomy and control as opposing forces, resulting in systems that are either too brittle to scale or too opaque to trust. We propose SOSA™ — Supervised Orchestrated Secured Agents — a four-pillar methodology that reconciles agent autonomy with organizational accountability. SOSA provides a formal structure for deploying multi-agent systems that operate continuously across both operational and engineering domains, adapt to heterogeneous toolchains, and maintain verifiable compliance with security and governance policies. This paper presents the unified SOSA methodology and demonstrates its applicability to both enterprise automation and AI-assisted software development.
+The rapid proliferation of large language model (LLM)-based agents in enterprise workflows and software engineering has exposed a critical gap: the absence of a unifying framework that governs how autonomous agents should be supervised, coordinated, and constrained in production environments. Whether these agents automate business operations or generate production code, existing approaches treat autonomy and control as opposing forces, resulting in systems that are either too brittle to scale or too opaque to trust. We propose SOSA™ — Supervised, Orchestrated, Secured, Accountable — a four-pillar methodology that reconciles agent autonomy with organizational accountability. SOSA provides a formal structure for deploying multi-agent systems that operate continuously across both operational and engineering domains, adapt to heterogeneous toolchains, and maintain verifiable compliance with security and governance policies. This paper presents the unified SOSA methodology and demonstrates its applicability to both enterprise automation and AI-assisted software development.
 
 **Keywords:** AI agents, multi-agent systems, enterprise automation, agent governance, orchestration, human-in-the-loop, zero-trust security, production AI, LLM operations, AI coding agents, software engineering automation, code generation governance, SDLC automation
 
@@ -28,7 +28,7 @@ The second failure mode is **over-autonomy**: agents deployed with insufficient 
 
 Both failure modes stem from the same root cause: the absence of a structured methodology for calibrating the supervision-autonomy spectrum. Organizations lack a principled framework for determining which tasks an agent should handle independently, which require human oversight, and how multiple agents should coordinate without creating brittle dependencies or security vulnerabilities.
 
-This paper introduces **SOSA™ — Supervised Orchestrated Secured Agents** — a four-pillar methodology designed to bridge this gap across both enterprise operations and software engineering.
+This paper introduces **SOSA™ — Supervised, Orchestrated, Secured, Accountable** — a four-pillar methodology designed to bridge this gap across both enterprise operations and software engineering.
 
 ---
 
@@ -144,7 +144,7 @@ Capabilities are not inherited from the orchestrator or from peer agents; they a
 
 **Immutable audit trails.** Every action taken by every agent is logged to an immutable audit store. The audit trail includes the action type, timestamp, input parameters, output results, the agent's identity, and the authorization chain that permitted the action — including the reasoning chain that led to each decision. This provides complete forensic traceability, a requirement for regulatory compliance in financial services, healthcare, and government sectors.
 
-### 4.4 Agents
+### 4.4 Accountable
 
 SOSA agents are not scripts with LLM wrappers. They are goal-directed autonomous entities with persistent context, tool-use capabilities, and adaptive planning. Each agent possesses a defined role ontology, success metrics, and failure recovery strategies — enabling them to operate as reliable participants in a larger organizational system.
 
