@@ -12,6 +12,7 @@
  */
 
 import { DEFAULT_SHOPIFY_API_VERSION } from "./storefront.js";
+import { assertShopDomain } from "./shop-domain.js";
 
 export interface AdminContext {
   shop: string;            // e.g. <handle>.myshopify.com
@@ -44,6 +45,9 @@ function resolveAdminContext(partial: Partial<AdminContext>): AdminContext {
   if (!shop) {
     throw new AdminError("No shop configured. Pass `shop` argument or set SHOPIFY_DEFAULT_SHOP.");
   }
+  // The Admin token is sent to `https://${shop}/...`: pin the host before anything else.
+  // Thrown here, outside adminGraphQL's retry loop, so it is never retried.
+  assertShopDomain(shop, message => new AdminError(message));
   const adminToken = partial.adminToken || process.env.SHOPIFY_ADMIN_TOKEN;
   if (!adminToken) {
     throw new AdminError(
