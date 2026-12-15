@@ -1,6 +1,5 @@
 name: Shopify API version — weekly check
 
-# Card emDrY9fJ (parent llxgMJL2, AC-3 of the fresh-context review of lONGiMw1 #106).
 # The Shopify API-version guard runs in validate-pr.yml only on pull requests, so a pin
 # that ages past its support window stays silent until someone opens a PR that touches
 # the repo. This workflow runs the same guard on a weekly schedule, so the aged-out pin
@@ -21,6 +20,7 @@ jobs:
   api-version-guard:
     name: Shopify API version — one pin, inside the support window
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
