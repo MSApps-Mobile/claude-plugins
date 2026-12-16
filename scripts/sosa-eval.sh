@@ -55,7 +55,7 @@ eval_item() {
       issues="$issues|S: SKILL.md missing trigger/role spec"
     fi
     break  # score first SKILL.md only
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  done < <(find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "SKILL.md" -print 2>/dev/null)
   if [ "$skill_found" = false ]; then
     issues="$issues|S: No SKILL.md found"
   fi
@@ -85,7 +85,7 @@ eval_item() {
   o_max=5
 
   # O1: Dependency manifest (1 pt)
-  if [ -f "$dir/.mcp.json" ] || [ -f "$dir/.claude-plugin/plugin.json" ] || find "$dir" -name "plugin.json" -path "*/.claude-plugin/*" 2>/dev/null | grep -q .; then
+  if [ -f "$dir/.mcp.json" ] || [ -f "$dir/.claude-plugin/plugin.json" ] || find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "plugin.json" -path "*/.claude-plugin/*" -print 2>/dev/null | grep -q .; then
     ((o_score+=1))
   else
     issues="$issues|O: No dependency manifest (.mcp.json or plugin.json)"
@@ -99,7 +99,7 @@ eval_item() {
       lean=false
       issues="$issues|O: SKILL.md is $wc words (target <2000)"
     fi
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  done < <(find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "SKILL.md" -print 2>/dev/null)
   if $lean; then ((o_score+=1)); fi
 
   # O3: Plan-Act-Verify loop (1 pt)
@@ -130,7 +130,7 @@ eval_item() {
   fi
 
   # SEC2: No .env files (1 pt)
-  if find "$dir" -name ".env" -o -name ".env.*" 2>/dev/null | grep -q .; then
+  if find "$dir" \( -name node_modules -o -name .git \) -prune -o \( -name ".env" -o -name ".env.*" \) -print 2>/dev/null | grep -q .; then
     issues="$issues|SEC: .env files committed"
   else
     ((sec_score+=1))
