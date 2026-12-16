@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import { DEFAULT_SHOPIFY_API_VERSION } from "./api-version.js";
 
-// Card Q0W9KeDW: one constant for the whole SDK — see api-version.js.
+// One constant for the whole SDK — see api-version.js.
 const DEFAULT_API_VERSION = DEFAULT_SHOPIFY_API_VERSION;
 const MAX_RETRIES = 3;
 const RETRY_BASE_MS = 500;

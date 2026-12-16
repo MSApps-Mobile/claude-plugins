@@ -1,10 +1,10 @@
 #!/bin/bash
-# hygiene-wt-scaffold.test.sh — card d9GJrXfc: a worktree whose ONLY dirt is the agent session's own
+# hygiene-wt-scaffold.test.sh — a worktree whose ONLY dirt is the agent session's own
 # untracked scaffolding (PROMPT.md, docs/qa/<card>/...) no longer pins it forever. Runs the REAL
 # scripts/hygiene.sh against a fixture HOME (local bare "github.com/acme/demo" origin, no gh).
 #
 #   KNOWN-POSITIVE  pushed + only `?? PROMPT.md`                        → remove pushed-scaffold-only
-#   KNOWN-POSITIVE  pushed + only `?? docs/qa/GTFuHzt9/...` in folder qa-GTFuHzt9 → remove pushed-scaffold-only
+#   KNOWN-POSITIVE  pushed + only `?? docs/qa/EXAMPLE1/...` in folder qa-EXAMPLE1 → remove pushed-scaffold-only
 #   KNOWN-POSITIVE  only `?? docs/qa/Xy7Kp2Qa/...` on branch card/Xy7Kp2Qa-…    → remove pushed-scaffold-only
 #   KNOWN-NEGATIVE  B1 (review 5817501927): docs/qa/<id> the worktree does NOT declare → keep
 #                   dirty-uncommitted-work: docs/qa/database/schema.sql (also in a folder named
@@ -85,7 +85,7 @@ mkwt(){ local w="$CODE/wt/pipe-test/$1" br="${BR:-b-$1}"; mkdir -p "$(dirname "$
 
 CLEAN=$(mkwt clean)
 PROMPT=$(mkwt prompt-only);   printf 'phase prompt\nline 2\n' > "$PROMPT/PROMPT.md"
-QA=$(mkwt qa-GTFuHzt9);       mkdir -p "$QA/docs/qa/GTFuHzt9/shots"; echo evidence > "$QA/docs/qa/GTFuHzt9/report.md"; echo png > "$QA/docs/qa/GTFuHzt9/shots/a.png"
+QA=$(mkwt qa-EXAMPLE1);       mkdir -p "$QA/docs/qa/EXAMPLE1/shots"; echo evidence > "$QA/docs/qa/EXAMPLE1/report.md"; echo png > "$QA/docs/qa/EXAMPLE1/shots/a.png"
 MIXED=$(mkwt mixed);          echo p > "$MIXED/PROMPT.md"; echo real > "$MIXED/notes.txt"
 TRACKED=$(mkwt tracked);      echo edit >> "$TRACKED/tracked.txt"
 TRPROMPT=$(mkwt tracked-prompt); echo edit >> "$TRPROMPT/tracked.txt"; echo p > "$TRPROMPT/PROMPT.md"
@@ -103,7 +103,7 @@ QABR=$(BR=card/Xy7Kp2Qa-fix-thing mkwt qa-branch); mkdir -p "$QABR/docs/qa/Xy7Kp
 # B1: an 8-character folder under docs/qa/ that the worktree does not declare is real work
 QADB=$(mkwt qa-db);           mkdir -p "$QADB/docs/qa/database"; echo 'create table t(id int);' > "$QADB/docs/qa/database/schema.sql"
 QADB2=$(mkwt research-database); mkdir -p "$QADB2/docs/qa/database"; echo x > "$QADB2/docs/qa/database/x"
-QAOTH=$(mkwt w2-Pq8Lm3Zt);    mkdir -p "$QAOTH/docs/qa/GTFuHzt9"; echo x > "$QAOTH/docs/qa/GTFuHzt9/x"
+QAOTH=$(mkwt w2-Pq8Lm3Zt);    mkdir -p "$QAOTH/docs/qa/EXAMPLE1"; echo x > "$QAOTH/docs/qa/EXAMPLE1/x"
 QADATE=$(mkwt pipe-sUIVGVt2-20261114-2352); mkdir -p "$QADATE/docs/qa/20261114"; echo x > "$QADATE/docs/qa/20261114/x"
 # B2: a locked worktree, and one whose `git worktree remove` fails after the scaffold is deleted
 LOCKED=$(mkwt locked);        printf 'locked prompt\n' > "$LOCKED/PROMPT.md"; q -C "$MAIN" worktree lock "$LOCKED"
@@ -167,11 +167,11 @@ TODAY=$(date +%F)
 n=$(find "$ARCH/$TODAY" -name '*.tar.gz' 2>/dev/null | wc -l | tr -d ' ')
 [ "$n" = 3 ] && ok "three scaffold archives under $TODAY" || bad "expected 3 archives, got $n: $(ls -R "$ARCH" 2>&1)"
 PT=$(find "$ARCH/$TODAY" -name '*prompt-only*.tar.gz' | head -1)
-QT=$(find "$ARCH/$TODAY" -name '*qa-GTFuHzt9*.tar.gz' | head -1)
+QT=$(find "$ARCH/$TODAY" -name '*qa-EXAMPLE1*.tar.gz' | head -1)
 X="$FX/x"; mkdir -p "$X/p" "$X/q"
 [ -n "$PT" ] && tar -xzf "$PT" -C "$X/p" && [ "$(cat "$X/p/PROMPT.md")" = "$(printf 'phase prompt\nline 2')" ] \
   && ok "PROMPT.md recoverable byte for byte" || bad "PROMPT.md archive: ${PT:-missing}"
-[ -n "$QT" ] && tar -xzf "$QT" -C "$X/q" && [ "$(cat "$X/q/docs/qa/GTFuHzt9/report.md")" = evidence ] && [ -f "$X/q/docs/qa/GTFuHzt9/shots/a.png" ] \
+[ -n "$QT" ] && tar -xzf "$QT" -C "$X/q" && [ "$(cat "$X/q/docs/qa/EXAMPLE1/report.md")" = evidence ] && [ -f "$X/q/docs/qa/EXAMPLE1/shots/a.png" ] \
   && ok "docs/qa/<card>/ recoverable" || bad "qa archive: ${QT:-missing}"
 "$GITBIN" -C "$MAIN" rev-parse -q --verify refs/heads/b-prompt-only >/dev/null && ok "branch b-prompt-only survives" || bad "branch ref gone"
 grep -q "archived scaffold" "$HYG_LOG" && ok "log names the archive" || bad "no archive line in log"
