@@ -7,6 +7,8 @@
  * falls back to SHOPIFY_DEFAULT_SHOP from env. No per-shop state is stored in-process.
  */
 
+import { assertShopDomain, SHOP_DOMAIN_FORMAT_HINT } from "./shop-domain.js";
+
 /**
  * The ONE Shopify API version this package ships.
  *
@@ -48,14 +50,10 @@ function resolveContext(partial: Partial<ShopContext>): ShopContext {
   if (!shop) {
     throw new StorefrontError(
       "No shop configured. Pass `shop` argument or set SHOPIFY_DEFAULT_SHOP env var. " +
-      "Format: <handle>.myshopify.com"
+      SHOP_DOMAIN_FORMAT_HINT
     );
   }
-  if (!/^[a-z0-9-]+\.myshopify\.com$/i.test(shop)) {
-    throw new StorefrontError(
-      `Invalid shop domain "${shop}". Expected format: <handle>.myshopify.com`
-    );
-  }
+  assertShopDomain(shop, message => new StorefrontError(message));
   return {
     shop,
     storefrontToken: partial.storefrontToken || process.env.SHOPIFY_STOREFRONT_TOKEN,

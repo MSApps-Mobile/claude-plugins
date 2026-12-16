@@ -13,6 +13,7 @@
 // from @opsagent/core if available, otherwise provide a standalone version.
 
 import { DEFAULT_SHOPIFY_API_VERSION } from "./api-version.js";
+import { assertShopDomain } from "./shop-domain.js";
 
 // Card Q0W9KeDW: one constant for the whole SDK — see api-version.js.
 const DEFAULT_API_VERSION = DEFAULT_SHOPIFY_API_VERSION;
@@ -36,6 +37,8 @@ const DEFAULT_API_VERSION = DEFAULT_SHOPIFY_API_VERSION;
  */
 export function createStorefrontClient(config) {
   if (!config?.shopDomain) throw new Error("shopify-sdk: shopDomain required");
+  // The Storefront token is sent to `https://${shopDomain}/...`: pin the host first.
+  assertShopDomain(config.shopDomain);
 
   const apiVersion = config.apiVersion || DEFAULT_API_VERSION;
   const fetchImpl = config.fetchImpl || globalThis.fetch;
