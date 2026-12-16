@@ -17,7 +17,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Card tIL3cCkK: the plugin name is a folder name from merged repo content and
 # this runs in release.yml's bump step, which holds a write token. Refuse any
-# name outside ^[a-z0-9-]+$ (the same guard validate-pr.yml's jobs run) before
+# name outside ^[a-z0-9][a-z0-9-]*$ (the same guard validate-pr.yml's jobs run) before
 # it is used in a path. Defence in depth: the Python below still takes the name
 # and path only as argv, never inside its source.
 bash "$SCRIPT_DIR/check-plugin-name.sh" "$PLUGIN_NAME"

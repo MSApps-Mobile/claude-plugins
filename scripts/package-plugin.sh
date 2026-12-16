@@ -23,7 +23,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Card 7uYEVnlQ: the plugin name is a folder name from merged repo content and
 # release.yml runs this under contents: write. Refuse any name outside
-# ^[a-z0-9-]+$ (the same guard bump-version.sh runs), and pass the name and
+# ^[a-z0-9][a-z0-9-]*$ (the same guard bump-version.sh runs), and pass the name and
 # path to Python only as argv, never inside its source.
 bash "$SCRIPT_DIR/check-plugin-name.sh" "$PLUGIN_NAME"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
