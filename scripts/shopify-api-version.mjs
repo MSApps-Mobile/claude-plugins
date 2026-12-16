@@ -41,8 +41,8 @@
  *
  * Self-contained on purpose: Node built-ins only, no install step in CI.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { readFileSync, readdirSync, statSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join, relative, resolve } from "node:path";
 
 export const PLUGIN_DIR = join("plugins", "opsagent-shopify");
@@ -216,7 +216,16 @@ export function auditShopifyApiVersion({ root, now = Date.now() }) {
   return { findings, pin };
 }
 
-const isMain = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
+// import.meta.url is the RESOLVED real path, so argv[1] must be resolved too: a run through
+// a symlinked path (on macOS /tmp is one) would otherwise skip the guard and exit 0.
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+})();
 
 if (isMain) {
   const i = process.argv.indexOf("--root");
