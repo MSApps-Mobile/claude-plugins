@@ -31,6 +31,34 @@ declare -a RESULTS_LEVEL=()
 declare -a RESULTS_ISSUES=()
 BELOW_LEVEL1=0
 
+# The files under directory $1 that are part of the repo, written to file $2 as
+# NUL-separated paths relative to $1. In a git work tree that is what git tracks
+# there: a dependency someone committed (node_modules included) is listed and
+# scored like any other file, while a local, untracked `npm install` is not part
+# of the repo and cannot change a score. Outside a work tree every file under $1
+# is listed. Returns 0 only when the listing is complete, so callers fail closed.
+tracked_files() {
+  local d="${1%/}" out="$2" raw f
+  if [ "$(git -C "$d" rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+    raw="$(mktemp)" || return 1
+    if ! git -C "$d" ls-files -z -- . > "$raw"; then
+      rm -f "$raw"
+      return 1
+    fi
+    if ! : > "$out"; then
+      rm -f "$raw"
+      return 1
+    fi
+    while IFS= read -r -d '' f; do
+      if [ -e "$d/$f" ]; then printf '%s\0' "$f" >> "$out"; fi
+    done < "$raw"
+    rm -f "$raw"
+  else
+    ( cd "$d" && find . -type f -print0 ) > "$out" || return 1
+  fi
+  return 0
+}
+
 eval_item() {
   local dir="$1" name="$2" type="$3"
   local s_score=0 s_max=0
@@ -38,6 +66,12 @@ eval_item() {
   local sec_score=0 sec_max=0
   local a_score=0 a_max=0
   local issues=""
+
+  # The item's files, listed once (see tracked_files). A check that reads the
+  # listing awards nothing when it did not complete.
+  local listing listed=true
+  listing="$(mktemp)"
+  tracked_files "$dir" "$listing" || listed=false
 
   # ════════════════════════════════════
   # PILLAR 1: SUPERVISED (max 5 points)
@@ -122,8 +156,29 @@ eval_item() {
   # ════════════════════════════════════
   sec_max=5
 
-  # SEC1: No hardcoded secrets (2 pts — critical)
-  if grep -rn --exclude-dir=node_modules --exclude-dir=.git "api_key\s*=\s*['\"].\+['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" "$dir" --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py" 2>/dev/null | grep -q .; then
+  # SEC1: No hardcoded secrets (2 pts — critical). Every file under the item is
+  # searched, node_modules included, and a hit counts when the file is part of
+  # the repo (see tracked_files): a committed dependency's secret is flagged, a
+  # local untracked install's is not. Fail closed: a grep status other than 0
+  # or 1, or a listing that did not complete, never awards the points.
+  local sec1_hits sec1_rc=0 sec1_found=false hit t
+  sec1_hits="$(mktemp)"
+  ( cd "$dir" || exit 2
+    grep -rl --null "api_key\s*=\s*['\"].\+['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" . --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py"
+  ) > "$sec1_hits" || sec1_rc=$?
+  if [ "$sec1_rc" -eq 0 ] && $listed; then
+    while IFS= read -r -d '' hit; do
+      hit="${hit#./}"
+      while IFS= read -r -d '' t; do
+        if [ "${t#./}" = "$hit" ]; then sec1_found=true; break; fi
+      done < "$listing"
+      if $sec1_found; then break; fi
+    done < "$sec1_hits"
+  fi
+  rm -f "$sec1_hits"
+  if [ "$sec1_rc" -gt 1 ] || ! $listed; then
+    issues="$issues|SEC: secrets scan did not complete (grep status $sec1_rc)"
+  elif $sec1_found; then
     issues="$issues|SEC: HARDCODED SECRETS DETECTED"
   else
     ((sec_score+=2))
@@ -179,6 +234,8 @@ eval_item() {
   else
     issues="$issues|A: No CLAUDE.md or README.md"
   fi
+
+  rm -f "$listing"
 
   # ── Calculate total ──
   local total_score=$((s_score + o_score + sec_score + a_score))
