@@ -80,5 +80,7 @@ PYEOF
 # Same commit, same script - this is the only bumper (no second bumper to drift).
 python3 "$SCRIPT_DIR/marketplace-versions.py" --root "$REPO_ROOT" --set "$PLUGIN_NAME" "$NEW_VERSION"
 
-echo "new_version=$NEW_VERSION" >> "${GITHUB_OUTPUT:-/dev/null}" 2>/dev/null || true
-echo "old_version=$CURRENT" >> "${GITHUB_OUTPUT:-/dev/null}" 2>/dev/null || true
+# Output for GitHub Actions step chaining. Both values are plain x.y.z by now;
+# gha_set_outputs still refuses a value with CR or LF, so this write never
+# depends on that check staying upstream of it.
+gha_set_outputs new_version "$NEW_VERSION" old_version "$CURRENT" || exit 1
