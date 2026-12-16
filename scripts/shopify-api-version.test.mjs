@@ -22,7 +22,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -249,6 +249,25 @@ describe("the real repo tree, through the CLI the workflow runs (card lONGiMw1 A
       assert.equal(r.status, 0, r.stderr);
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // The entry-point check must hold when the script is started through a symlinked path
+  // (on macOS /tmp is one). Before the fix the guard ran nothing and exited 0 there.
+  it("started through a symlinked path, a broken tree still exits 1", () => {
+    const root = copyOfRealPlugin();
+    const linkDir = mkdtempSync(join(tmpdir(), "shopify-apiver-link-"));
+    try {
+      const full = join(root, PLUGIN_DIR, "mcp-server/src/server.ts");
+      writeFileSync(full, readFileSync(full, "utf8") + '\nexport const LEGACY_API = "2025-04";\n');
+      const linked = join(linkDir, "scripts");
+      symlinkSync(here, linked, "dir");
+      const r = spawnSync(process.execPath, [join(linked, "shopify-api-version.mjs"), "--root", root], { encoding: "utf8" });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      assert.match(r.stderr, /server\.ts names Shopify API version\(s\) 2025-04/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(linkDir, { recursive: true, force: true });
     }
   });
 
