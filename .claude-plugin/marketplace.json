@@ -1340,6 +1340,36 @@
         "transcripts",
         "free"
       ]
+    },
+    {
+      "name": "mac-gpu-congestion",
+      "source": "./plugins/mac-gpu-congestion",
+      "description": "Diagnose and relieve GPU congestion on Apple Silicon Macs: stuttering, dropped frames, laggy video calls. Measures GPU load without sudo and relieves it least-destructive-first.",
+      "version": "0.1.0",
+      "platforms": [
+        "claude-code"
+      ],
+      "author": {
+        "name": "MSApps",
+        "email": "michal@msapps.mobi"
+      },
+      "homepage": "https://msapps.mobi/plugins",
+      "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+      "license": "MIT",
+      "keywords": [
+        "macos",
+        "apple-silicon",
+        "gpu",
+        "performance"
+      ],
+      "category": "utilities",
+      "tags": [
+        "macos",
+        "gpu",
+        "performance",
+        "apple-silicon",
+        "free"
+      ]
     }
   ]
 }
