@@ -17,6 +17,14 @@ of that site, and re-login is a human action (passkeys, 2FA, bot checks). So:
   whole. The lock test is existence-only on purpose: a stale lock from a crashed browser makes the
   routine skip that profile forever — a silent no-op, not data loss. Never delete the lock to "fix"
   it; clearing a lock a live sibling holds kills that session's in-flight work.
+- "Has files open" reads lsof's rows, never its exit code (card KYpfPmiy): on macOS `lsof +D` exits 1
+  both on an idle folder and on a populated one with a process inside. A canary (a `sleep` parked with
+  its cwd in the folder) must appear in the rows, or lsof is blind and the folder is KEPT
+  (`*lsof-blind`, also when lsof exits 2 or more: an error, so the rows may be partial). lsof is
+  `$HYG_LSOF`, the one path `load_cwds` uses too (`/usr/sbin/lsof`, else `/usr/bin/lsof`); a missing
+  lsof keeps too (`*lsof-unavailable`), as does a canary that cannot start (`*lsof-canary-failed`).
+  The same rule guards `model-caches`. Enforced by `tests/hygiene-inuse-fail-closed.test.sh` (real
+  lsof plus stubbed exit 0 / exit 1 / exit 2 / missing binary).
 
 These rules are enforced by `tests/hygiene-keeps-logins.test.sh` (macOS only; fixture HOME, touches nothing
 real): known-positive caches are planned, known-negative login paths are never listed and `apply` refuses a
