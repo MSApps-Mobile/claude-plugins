@@ -47,7 +47,7 @@ jobs:
         # Card IcsmluvI: the names found here become the validate job's matrix
         # entries. They come from the PR's own file paths, so they are
         # attacker-controlled. Every name that is still a directory must match
-        # ^[a-z0-9-]+$ or this step FAILS the run (it does not skip the entry:
+        # ^[a-z0-9][a-z0-9-]*$ or this step FAILS the run (it does not skip the entry:
         # a skipped directory would merge without ever being validated).
         # Paths are read NUL-separated (-z), so a name with a quote, newline
         # or "$(...)" reaches the check as written and is rejected there.
@@ -56,7 +56,7 @@ jobs:
           python3 - "$RUNNER_TEMP/changed-files.z" <<'PYEOF'
           import json, os, re, sys
 
-          SAFE = re.compile(r"^[a-z0-9-]+$")
+          SAFE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
           with open(sys.argv[1], "rb") as f:
               paths = [p for p in f.read().decode("utf-8", "surrogateescape").split("\0") if p]
@@ -76,7 +76,7 @@ jobs:
                   # ascii() escapes quotes, control characters and newlines, so
                   # the name cannot break out of this annotation line.
                   print(f"::error::Plugin directory name {ascii(n)} is not allowed: "
-                        "plugin directory names must match ^[a-z0-9-]+$ (lowercase letters, digits, hyphens).")
+                        "plugin directory names must match ^[a-z0-9][a-z0-9-]*$ (lowercase letters, digits, hyphens).")
               sys.exit(1)
 
           # Card TNCrQi31: the plugins that carry their own test suites
