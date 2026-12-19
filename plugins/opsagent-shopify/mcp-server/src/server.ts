@@ -12,6 +12,7 @@
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { truncatePolicyBodies } from "./policy.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import {
@@ -246,17 +247,17 @@ server.tool(
             shop {
               name
               primaryDomain { url host }
-              shippingPolicy { title body(truncateAt: 2000) }
-              refundPolicy   { title body(truncateAt: 2000) }
-              privacyPolicy  { title body(truncateAt: 2000) }
-              termsOfService { title body(truncateAt: 2000) }
+              shippingPolicy { title body }
+              refundPolicy   { title body }
+              privacyPolicy  { title body }
+              termsOfService { title body }
             }
           }
         `,
         {},
         { shop }
       );
-      return asText(data.shop);
+      return asText(truncatePolicyBodies(data.shop));
     } catch (e) {
       return asError(e);
     }

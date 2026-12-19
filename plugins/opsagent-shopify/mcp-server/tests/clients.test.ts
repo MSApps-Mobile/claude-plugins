@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { storefrontGraphQL, StorefrontError } from "../src/storefront";
-import { adminGraphQL, AdminError } from "../src/admin";
+import { truncatePolicyBodies } from "../src/policy";
+import { adminGraphQL, AdminError, ADMIN_QUERIES } from "../src/admin";
 
 const ENV_KEYS = [
   "SHOPIFY_DEFAULT_SHOP",
@@ -109,5 +110,75 @@ describe("adminGraphQL", () => {
       adminGraphQL("{ x }", {}, { shop: "demo-shop.myshopify.com", adminToken: "adm" })
     ).rejects.toMatchObject({ statusCode: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Shopify GraphQL schema compatibility", () => {
+  it("uses the supported inventory item weight fields", () => {
+    expect(ADMIN_QUERIES.PRODUCTS_LIST).toContain(
+      "inventoryItem"
+    );
+    expect(ADMIN_QUERIES.PRODUCTS_LIST).toContain(
+      "measurement"
+    );
+    expect(ADMIN_QUERIES.PRODUCTS_LIST).toContain(
+      "weight { value unit }"
+    );
+    expect(ADMIN_QUERIES.PRODUCTS_LIST).not.toMatch(
+      /\bweightUnit\b/
+    );
+  });
+
+  it("uses the supported customer fields", () => {
+    expect(ADMIN_QUERIES.CUSTOMERS_LIST).toContain(
+      "numberOfOrders"
+    );
+    expect(ADMIN_QUERIES.CUSTOMERS_LIST).toContain(
+      "amountSpent { amount currencyCode }"
+    );
+    expect(ADMIN_QUERIES.CUSTOMERS_LIST).not.toContain(
+      "ordersCount"
+    );
+    expect(ADMIN_QUERIES.CUSTOMERS_LIST).not.toContain(
+      "totalSpent"
+    );
+  });
+});
+
+describe("Shopify policy body truncation", () => {
+  it("truncates all policy bodies to 2000 characters", () => {
+    const longBody = "A".repeat(2500);
+
+    const shop = {
+      name: "Demo Shop",
+      shippingPolicy: { title: "Shipping", body: longBody },
+      refundPolicy: { title: "Refund", body: longBody },
+      privacyPolicy: { title: "Privacy", body: longBody },
+      termsOfService: { title: "Terms", body: longBody },
+    };
+
+    const result = truncatePolicyBodies(shop) as typeof shop;
+
+    expect(result.shippingPolicy.body).toHaveLength(2000);
+    expect(result.refundPolicy.body).toHaveLength(2000);
+    expect(result.privacyPolicy.body).toHaveLength(2000);
+    expect(result.termsOfService.body).toHaveLength(2000);
+
+    expect(result.name).toBe("Demo Shop");
+    expect(result.shippingPolicy.title).toBe("Shipping");
+
+    // The original data should remain unchanged.
+    expect(shop.shippingPolicy.body).toHaveLength(2500);
+  });
+
+  it("handles null input and policies without a string body", () => {
+    expect(truncatePolicyBodies(null)).toBeNull();
+
+    const shop = {
+      shippingPolicy: null,
+      refundPolicy: { title: "Refund" },
+    };
+
+    expect(truncatePolicyBodies(shop)).toEqual(shop);
   });
 });
