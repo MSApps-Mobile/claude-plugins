@@ -1,7 +1,7 @@
 # Security Policy
 
 This repository is a public marketplace of Claude Code plugins maintained by MSApps / OpsAgents AI,
-built around the SOSA™ (Supervised, Orchestrated, Secured Agents) methodology.
+built around the SOSA™ (Supervised, Orchestrated, Secured, Accountable) methodology.
 
 This page states only what is actually in place. If something is not listed here, do not assume it exists.
 

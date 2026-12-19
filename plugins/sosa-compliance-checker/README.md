@@ -1,6 +1,6 @@
 # SOSA™ Compliance Checker
 
-Audit your Claude plugins, skills, and coding agents against the SOSA™ methodology — Supervised Orchestrated Secured Agents.
+Audit your Claude plugins, skills, and coding agents against the SOSA™ methodology — Supervised, Orchestrated, Secured, Accountable.
 
 ## About the publisher
 
@@ -13,7 +13,7 @@ Scans your entire plugin ecosystem and evaluates each component against the four
 1. **Supervised** — Are high-impact actions gated on human approval? Is the trust gradient active? Are code changes scored by impact (L0-L4)? Does each task maintain a living CLAUDE.md with institutional memory?
 2. **Orchestrated** — Does the skill follow Plan→Act→Verify? For code: is merge serialization enforced? Are code context registries shared between planning and implementation agents? Are inline verification checkpoints running?
 3. **Secured** — Are credentials safe? Are coding agents sandboxed with scoped repository permissions? Are secrets excluded from agent capability sets? Is external data scanned for prompt injection?
-4. **Agents** — Is the role specification formal (R, T, M, P, K)? For coding agents: is the codebase knowledge model K populated and maintained? Are distinct roles (Planner, Implementer, Tester, Reviewer, Deployer, Monitor) enforced by the security layer?
+4. **Accountable** — Is the role specification formal (R, T, M, P, K)? For coding agents: is the codebase knowledge model K populated and maintained? Are distinct roles (Planner, Implementer, Tester, Reviewer, Deployer, Monitor) enforced by the security layer?
 
 ## SOSA for Code
 

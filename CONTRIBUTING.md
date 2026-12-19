@@ -65,12 +65,12 @@ Not sure a plugin fits? Open a [plugin proposal](https://github.com/MSApps-Mobil
 - Include rate limiting where appropriate
 - Never hardcode credentials — use environment variables or config files
 ### SOSA™ Compliance
-All plugins must adhere to the SOSA™ (Supervised, Orchestrated, Secured, Agents) framework:
+All plugins must adhere to the SOSA™ (Supervised, Orchestrated, Secured, Accountable) framework:
 
 - **Supervised**: Log all significant actions for auditability
 - **Orchestrated**: Follow defined workflow patterns
 - **Secured**: Isolate credentials, use granular permissions
-- **Agents**: Operate within clearly defined scope boundaries
+- **Accountable**: Operate within clearly defined scope boundaries
 
 ### Testing
 - Test your plugin with both Claude Code CLI and Cowork desktop app

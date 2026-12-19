@@ -1,6 +1,6 @@
 # SOSA Methodology Reference
 
-SOSA (Supervised, Orchestrated, Secured, Agents) is a four-pillar methodology
+SOSA (Supervised, Orchestrated, Secured, Accountable) is a four-pillar methodology
 for production-grade autonomous AI operations, developed by MSApps Research.
 
 ## The Four Pillars
@@ -22,7 +22,7 @@ Security is a property of every layer. Each agent runs with scoped credentials,
 zero-trust boundaries, and audit trails (target model; not verified by this repository). No hardcoded
 secrets. External data treated as untrusted. Pinned MCP versions recommended.
 
-### Agents
+### Accountable
 Each agent is formally defined as A = (Role, Tools, Memory, Planning):
 - Role: boundaries, success criteria, escalation triggers
 - Tools: declared MCP tool manifest

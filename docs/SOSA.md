@@ -1,4 +1,4 @@
-# SOSA™ — Supervised Orchestrated Secured Agents
+# SOSA™ — Supervised, Orchestrated, Secured, Accountable
 
 **A Methodology for Production-Grade Autonomous AI Operations**
 
@@ -8,7 +8,7 @@ By [Michal Shatz](mailto:michal@msapps.mobi), MSApps Research, March 2026
 
 ## Overview
 
-SOSA™ (Supervised Orchestrated Secured Agents) is a four-pillar methodology that reconciles agent autonomy with organizational accountability. It provides a formal structure for deploying multi-agent systems that operate continuously, adapt to heterogeneous toolchains, and maintain verifiable compliance with security and governance policies.
+SOSA™ (Supervised, Orchestrated, Secured, Accountable) is a four-pillar methodology that reconciles agent autonomy with organizational accountability. It provides a formal structure for deploying multi-agent systems that operate continuously, adapt to heterogeneous toolchains, and maintain verifiable compliance with security and governance policies.
 
 All MSApps plugins are built to be **SOSA-compliant**, meaning they implement the four pillars at the plugin level.
 
@@ -71,7 +71,7 @@ Security is not a perimeter — it is a property of every layer. The aim is that
 - Logging plugin actions is up to each plugin; there is no repository-wide action log
 - Plugins follow the **principle of least privilege** — they only access what they need
 
-### 4. Agents
+### 4. Accountable
 
 SOSA agents are goal-directed autonomous entities defined as a tuple **A = (R, T, M, P)**:
 - **R** — Role specification (domain boundaries, success criteria, escalation triggers)
