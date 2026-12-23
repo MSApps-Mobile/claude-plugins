@@ -1,7 +1,7 @@
 # Security FAQ
 
 **What access does AutoPilot get?**
-A Trello token scoped to the one board it works, and a GitHub App installed on the chosen repository only, with permission to write code on branches and open pull requests. It gets nothing wider.
+A Trello token scoped to the one board it works, and a GitHub App installed on the chosen repository only, with the permissions needed to push work branches and open pull requests. Branch protection on the default branch is recommended as well.
 
 **Where are credentials kept?**
 Never in configuration files, and never committed to the repository.
@@ -10,7 +10,7 @@ Never in configuration files, and never committed to the repository.
 Yes. Each client's runs are isolated from every other client's.
 
 **Can it merge or approve its own work?**
-No. AutoPilot never approves its own work, and it never pushes straight to the default branch. Every change arrives as a pull request.
+No. AutoPilot never approves its own work, and by design it never pushes straight to the default branch: every change arrives as a pull request. Branch protection makes that enforced by GitHub, not just by AutoPilot's behavior.
 
 **What stops a bad change?**
 A verification gate that fails closed: if a check cannot prove the work, it does not pass. Destructive operations are on a denylist. Each run has a file-change limit.

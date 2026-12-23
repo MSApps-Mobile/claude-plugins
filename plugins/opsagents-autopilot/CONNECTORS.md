@@ -4,7 +4,7 @@ The plugin bundles no MCP server and stores no credentials. It works through con
 
 | Connector | Required | Used by | Access needed |
 |---|---|---|---|
-| Trello | Yes | board-setup, ticket-writer, status, readiness agent | Read the AutoPilot board. Write only when a person approves it: creating a missing list in board-setup, or posting a drafted ticket in ticket-writer. |
+| Trello | Yes | board-setup, ticket-writer, status | Read the AutoPilot board. Write only when a person approves it: creating a missing list in board-setup, or posting a drafted ticket in ticket-writer. |
 | GitHub | No | status | Read pull request state for links found on cards. |
 
 ## Notes

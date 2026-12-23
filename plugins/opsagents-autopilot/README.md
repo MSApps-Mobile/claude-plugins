@@ -1,6 +1,6 @@
 # OpsAgents AutoPilot — Claude plugin
 
-AutoPilot is an AI developer that works a Trello board. It takes the top card in **To Do**, reads the repository, plans, builds on its own branch, opens **one pull request per ticket**, and moves the card to **Code Review** with a comment saying what it did. People review and merge.
+AutoPilot is an AI developer that works a Trello board. It takes the top card in **To Do**, reads the repository, plans, builds on its own branch, opens **one pull request per ticket**, and moves the card to **Code Review** with a comment saying what it did. Every change is reviewed before it merges.
 
 This plugin is the customer-side companion. It helps a team get a board ready for AutoPilot, write tickets it can pick up, see where work stands, and answer the onboarding and security questions a team asks before switching it on.
 

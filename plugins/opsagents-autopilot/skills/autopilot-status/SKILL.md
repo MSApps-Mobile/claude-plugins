@@ -25,7 +25,7 @@ A read-only snapshot of the board so the team knows what needs a human next: usu
 1. **Read** the board's lists and the open cards in each. Read the latest comments on cards in To Do and Code Review.
 2. **Classify** each card using [references/report-format.md](references/report-format.md).
 3. **Report** in that format. Put counts first, then the "needs a human" list.
-4. **Verify the numbers.** Each count must equal the cards listed under it. If a read failed, mark that section **UNMEASURED**. Never write 0 for a section that was not read.
+4. **Verify the numbers.** Each count must equal the number of cards read for that bucket, and any list shown must not exceed its count. If a read failed, mark that section **UNMEASURED**. Never write 0 for a section that was not read.
 
 ## Rules
 

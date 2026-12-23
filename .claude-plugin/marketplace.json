@@ -1354,7 +1354,7 @@
         "name": "OpsAgents AI",
         "email": "hello@opsagents.agency"
       },
-      "homepage": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/opsagents-autopilot",
+      "homepage": "https://opsagents.agency/products/autopilot",
       "repository": "https://github.com/MSApps-Mobile/claude-plugins",
       "license": "MIT",
       "keywords": [

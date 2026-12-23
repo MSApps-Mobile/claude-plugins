@@ -26,7 +26,7 @@ AutoPilot reads the top card in **To Do** and hands its work back in **Code Revi
    - Required: To Do, Code Review.
    - Recommended: Doing, QA, Done.
    - Optional, only when the team ships through AutoPilot: Deploy Staging, Deploy Prod.
-   Match names loosely ("Todo", "To-Do", "Backlog → To Do" all count). A rename is better than a duplicate.
+   Match names loosely ("Todo" and "To-Do" count as To Do). A backlog list is not intake; do not treat it as To Do. If a near-match exists, report it rather than creating a duplicate; renaming is left to the team.
 3. **Report** a table: column · status (present / missing / near-match) · proposed action.
 4. **Ask once** before any write. Name each list to create, and where it goes. Creating lists changes a shared board, which is why it waits for a yes.
 5. **Act** on the approved items only. Create the lists in workflow order.
