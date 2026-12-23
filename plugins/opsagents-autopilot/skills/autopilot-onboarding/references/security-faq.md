@@ -6,29 +6,29 @@ A Trello token scoped to the one board it works, and a GitHub App installed on t
 **Where are credentials kept?**
 Never in configuration files, and never committed to the repository.
 
-**Is each client isolated?**
-Yes. Each client's runs are isolated from every other client's.
+**Where does AutoPilot run, and how are clients kept apart?**
+Hosting and separation between clients are agreed on the walkthrough.
 
 **Can it merge or approve its own work?**
 No. AutoPilot never approves its own work, and by design it never pushes straight to the default branch: every change arrives as a pull request. Branch protection makes that enforced by GitHub, not just by AutoPilot's behavior.
 
 **What stops a bad change?**
-A verification gate that fails closed: if a check cannot prove the work, it does not pass. Destructive operations are on a denylist. Each run has a file-change limit.
+Every change is one small pull request per ticket, and it lands only after review. AutoPilot never touches CI configuration, environment files or secrets, never commits anything that looks like a credential, and never exceeds its per-run limit on files changed.
 
 **What stops runaway spend?**
 Every board has a hard daily spend cap set by the client. When the cap is reached, AutoPilot stops.
 
 **How is the work recorded?**
-Every run writes back to its card, and outcomes are kept in a ledger. A team can see what was done and why.
+Every run writes back to its card, so the board stays the record. A team can see what was done and why.
 
 **How does it start?**
-Onboarding is a gate, not a form. The first run is supervised by an OpsAgents AI operator.
+With a walkthrough. AutoPilot runs on a schedule the client sets, or not at all, and production releases either ship on their own or wait for an approver: the client chooses.
 
 **Can it run on our own infrastructure?**
-Cloud-hosted and on-prem options are both available. The exact shape is agreed on the walkthrough. A fully air-gapped setup is not offered.
+Deployment options are agreed on the walkthrough.
 
 **Which AI model does it use?**
-The cloud-hosted option works with any model. Model choices for on-prem are agreed on the walkthrough.
+Model choices are agreed on the walkthrough.
 
 **What does it cost?**
 Quote on request. Book the walkthrough.
