@@ -27,7 +27,7 @@ If the user gives only a YouTube URL, the skill asks for the transcript or capti
 
 ### Batch Processing
 - **Playlist Compilation**: Combine one supplied file per video into a single document
-- **Organized Output**: Each transcript stored separately with its title and source file
+- **Organized Output**: Each video's section carries its title and source file; one file per video too, when the user asks for them
 
 ### Content Repurposing
 - **Blog Posts**: Convert transcripts to written articles

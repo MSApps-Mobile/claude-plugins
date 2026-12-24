@@ -24,6 +24,9 @@ use a browser, does not open youtube.com, and does not call any YouTube endpoint
   transcript panel, `timedtext` or any other YouTube URL), with browser tools, web fetch,
   `curl` or any other tool. A YouTube URL is a label for the output, nothing more.
 - Never download captions or video. Never work around a missing transcript by reading the page.
+- Never take the transcript from anywhere else either: no third-party transcript site, mirror,
+  caption downloader, transcript API or web search. The only source is the file or text the
+  user supplies in this conversation.
 - If the user gives only a URL, or a playlist URL, ask for the transcript (see "Asking for the
   transcript" below) and stop until they supply it.
 

@@ -18,7 +18,7 @@
 
 **The largest open-source plugin marketplace for Claude.** 29 production-ready plugins for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (CLI) and [Cowork](https://claude.ai) (desktop app) — built on the SOSA™ security framework.
 
-> Upload to Google Drive. Track time in Toggl. Transcribe YouTube videos. Send WhatsApp messages. Manage WordPress. Prospect with Apollo. Clean your Mac. All from a single Claude conversation.
+> Upload to Google Drive. Track time in Toggl. Clean up YouTube transcripts you supply. Send WhatsApp messages. Manage WordPress. Prospect with Apollo. Clean your Mac. All from a single Claude conversation.
 
 ```bash
 # Add the marketplace (one-time)
@@ -116,7 +116,7 @@ We built **SOSA™ (Supervised Orchestrated Secured Agents)** to fix that — a 
 /plugin install youtube-transcriber@msapps-plugins
 
 # 3. Just talk to Claude
-# "Clean up my Mac" / "Transcribe this video: https://..."
+# "Clean up my Mac" / "Clean up this transcript" (with an .srt or .vtt attached)
 ```
 
 ### Cowork (Desktop App)
