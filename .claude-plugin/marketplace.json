@@ -497,7 +497,7 @@
       "name": "x-content-intelligence",
       "source": "./plugins/x-content-intelligence",
       "description": "Analyze X (Twitter) posts you paste or export for community trends and tone, and generate matching content — posts, replies, and content calendars.",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "platforms": [
         "claude-code",
         "cowork"
