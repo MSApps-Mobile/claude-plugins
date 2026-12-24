@@ -28,7 +28,7 @@ Determine what the user needs:
 
 Also determine:
 - **Target audience**: Who should this resonate with?
-- **Tone**: Should it match a specific community's voice? (If so, suggest running x-insights first)
+- **Tone**: Should it match a specific community's voice? (If so, suggest pasting example posts and running x-insights first)
 - **Goal**: Awareness, engagement, thought leadership, community building, information sharing?
 
 ### Step 2: Gather Context

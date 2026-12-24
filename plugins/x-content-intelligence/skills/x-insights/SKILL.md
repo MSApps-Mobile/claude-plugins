@@ -1,73 +1,43 @@
 ---
 name: x-insights
 description: >
-  Scrape and analyze X (Twitter) content for insights. Use this skill when the user asks to
-  "scrape X", "analyze tweets", "scan my X feed", "get X insights", "what's trending on X",
-  "analyze this X community", "research X topics", "find popular posts on X",
-  "scan X for trends", "what are people saying about X topic", "community analysis on X",
-  or any request to gather and analyze content from X/Twitter.
-  Also trigger when the user wants to understand engagement patterns, discover trending topics,
-  analyze a specific account's content, or scan X for information on any subject.
+  Analyze X (Twitter) posts that the user supplies, for insights. Use this skill when the user
+  pastes tweets or attaches an export and asks to "analyze these tweets", "get X insights from
+  these posts", "analyze this X community", "what themes are in these posts", "community
+  analysis on X", or wants to understand tone, engagement patterns, or topics in posts they
+  provide. Works only on text and files the user provides.
 ---
 
-# X Insights — Scrape & Analyze X (Twitter) Content
+# X Insights — Analyze X (Twitter) Posts You Provide
 
-Scrape X (Twitter) using Apify and analyze the results to extract actionable insights about communities, trends, engagement patterns, and content performance.
+Analyze posts the user pastes or exports to extract actionable insights about communities, trends, engagement patterns, and content performance.
 
-## Requirements
+## Input
 
-- **Apify MCP** must be connected (the `apify` MCP with `call-actor` and `get-actor-output` tools)
-- The recommended Apify Actor is `apidojo/tweet-scraper` (Tweet Scraper V2)
+This skill works only on material the user provides:
+
+- Posts pasted into the conversation
+- A file the user exported and attached (for example CSV, JSON, or text)
+
+It does not collect posts from X. Do not fetch them with any tool, connector, browser, or search. If the user has not provided any posts, ask them to paste or attach some.
 
 ## Workflow
 
-### Step 1: Clarify the Scraping Goal
+### Step 1: Clarify the Goal
 
-Before scraping, determine what the user wants to learn. Common use cases:
+Determine what the user wants to learn. Common use cases:
 
-- **Community analysis**: Understand what a specific X community talks about, their tone, popular topics
-- **Trend discovery**: Find what's trending around specific keywords, hashtags, or topics
-- **Account analysis**: Analyze a specific account's content, engagement, and posting patterns
-- **Topic research**: Gather posts about a specific subject to understand the conversation
-- **Feed scanning**: Broad scan of a topic area for general intelligence and interesting content
-- **Engagement analysis**: Understand what types of posts get the most engagement in a niche
+- **Community analysis**: What a community talks about, its tone, and popular topics
+- **Trend review**: Which themes stand out across the supplied posts
+- **Account analysis**: One account's content, engagement, and posting patterns
+- **Topic research**: How a specific subject is being discussed
+- **Engagement analysis**: Which types of posts get the most engagement
 
-Ask the user to specify: keywords/hashtags to search, specific accounts to analyze, time range, and how many posts to gather.
+Then ask for the posts if they are not already there. Engagement counts and dates make the analysis stronger, so ask the user to include them when they have them.
 
-### Step 2: Scrape X Using Apify
+### Step 2: Analyze the Posts
 
-Use the `apidojo/tweet-scraper` Actor with appropriate input configuration.
-
-**For keyword/hashtag search:**
-```json
-{
-  "searchTerms": ["keyword1", "#hashtag1"],
-  "maxItems": 100,
-  "sort": "Top"
-}
-```
-
-**For profile scraping:**
-```json
-{
-  "twitterHandles": ["handle1", "handle2"],
-  "maxItems": 50
-}
-```
-
-**For URL-based scraping:**
-```json
-{
-  "startUrls": ["https://x.com/..."],
-  "maxItems": 50
-}
-```
-
-Run the Actor using `call-actor` with Actor name `apidojo/tweet-scraper`, then retrieve results with `get-actor-output`.
-
-### Step 3: Analyze the Results
-
-Once data is retrieved, perform the analysis the user requested. Structure the analysis around these dimensions as relevant:
+Structure the analysis around these dimensions as relevant:
 
 **Content Analysis:**
 - What topics/themes appear most frequently?
@@ -81,49 +51,38 @@ Once data is retrieved, perform the analysis the user requested. Structure the a
 - What language patterns are common? (jargon, abbreviations, emojis)
 - What's the balance between sharing vs. asking vs. commenting?
 
-**Engagement Patterns:**
+**Engagement Patterns** (only where the supplied data includes the numbers):
 - Which posts get the most likes, retweets, and replies?
 - What post formats perform best? (text only, with images, threads, polls)
 - What times/days seem to have higher engagement?
 - What makes a post resonate in this community?
 
-**Trend Identification:**
-- What topics are gaining momentum?
+**Trend Identification** (within the supplied time range):
+- Which topics are gaining momentum?
 - Are there emerging conversations or debates?
 - What recent events or launches are driving discussion?
-- What topics are declining in interest?
+- Which topics appear to be declining?
 
 **Key Accounts & Voices:**
 - Who are the most active participants?
 - Who gets the most engagement?
 - Are there clear thought leaders or influencers?
-- What accounts does the community engage with most?
 
-### Step 4: Present Insights
+### Step 3: Present Insights
 
-Present findings in a clear, organized format. Tailor the depth to the user's request:
+Tailor the depth to the user's request:
 
 - **Quick scan**: 3-5 bullet point summary of key takeaways
 - **Standard analysis**: Structured report covering the most relevant dimensions above
 - **Deep dive**: Comprehensive analysis with specific examples, quotes (attributed), and data points
 
 Always include:
-1. A summary of what was scraped (search terms, accounts, number of posts, time range)
+1. A summary of what was analyzed (number of posts, accounts, time range) and its limits
 2. The key insights relevant to the user's goal
 3. Actionable recommendations based on the findings
 
-### Adjusting Scrape Parameters
-
-If the initial results are insufficient:
-- Increase `maxItems` for broader coverage
-- Change `sort` from "Top" to "Latest" for recency, or vice versa for quality
-- Adjust search terms to be more specific or broader
-- Add or remove accounts from the scrape list
-
 ## Tips for Better Results
 
-- Scraping 50-200 posts is usually sufficient for community analysis
-- Use "Top" sort for engagement analysis, "Latest" for trend discovery
-- Combine keyword searches with account-specific scraping for richer context
-- For niche communities, scraping key accounts is often more valuable than keyword search
-- When analyzing tone, look at replies and quote tweets, not just original posts
+- 50-200 posts is usually enough for community analysis
+- Replies and quote posts show tone better than original posts alone
+- Say when the sample is too small to support a conclusion

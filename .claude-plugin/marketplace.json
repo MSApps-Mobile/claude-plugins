@@ -496,8 +496,8 @@
     {
       "name": "x-content-intelligence",
       "source": "./plugins/x-content-intelligence",
-      "description": "Scrape X (Twitter) for community insights and generate matched content — analyze trends, engagement patterns, and create posts via Apify",
-      "version": "0.1.2",
+      "description": "Analyze X (Twitter) posts you paste or export for community trends and tone, and generate matching content — posts, replies, and content calendars.",
+      "version": "0.1.3",
       "platforms": [
         "claude-code",
         "cowork"
@@ -512,7 +512,6 @@
       "keywords": [
         "twitter",
         "x",
-        "scraping",
         "content",
         "social-media",
         "analytics"
@@ -1055,7 +1054,7 @@
       "name": "opsagent-shopify",
       "source": "./plugins/opsagent-shopify",
       "description": "MSApps OpsAgents Shopify plugin — full Admin API + Storefront MCP tools (products CRUD, files, orders, customers, themes, metafields), go-to-market guidance, and @opsagents/shopify-sdk typed contracts.",
-      "version": "0.3.18",
+      "version": "0.3.19",
       "platforms": [
         "claude-code",
         "cowork"
