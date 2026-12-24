@@ -496,7 +496,7 @@
     {
       "name": "x-content-intelligence",
       "source": "./plugins/x-content-intelligence",
-      "description": "Scrape X (Twitter) for community insights and generate matched content — analyze trends, engagement patterns, and create posts via Apify",
+      "description": "Analyze X (Twitter) posts you paste or export for community trends and tone, and generate matching content — posts, replies, and content calendars.",
       "version": "0.1.2",
       "platforms": [
         "claude-code",
@@ -512,7 +512,6 @@
       "keywords": [
         "twitter",
         "x",
-        "scraping",
         "content",
         "social-media",
         "analytics"
