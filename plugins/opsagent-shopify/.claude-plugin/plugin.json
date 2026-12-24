@@ -31,7 +31,7 @@
     "OpsAgent Shopify": {
       "command": "node",
       "args": [
-        "mcp-server/dist/server.js"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/dist/server.js"
       ],
       "env": {
         "SHOPIFY_DEFAULT_SHOP": "${user_config.shopify_default_shop}",
