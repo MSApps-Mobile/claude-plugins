@@ -4,12 +4,13 @@
       "command": "uv",
       "args": [
         "--directory",
-        "${WHATSAPP_MCP_PATH}/whatsapp-mcp-server",
+        "${user_config.whatsapp_mcp_path}/whatsapp-mcp-server",
         "run",
+        "--frozen",
         "main.py"
       ],
       "env": {
-        "WHATSAPP_MCP_PATH": "${WHATSAPP_MCP_PATH}"
+        "WHATSAPP_MCP_PATH": "${user_config.whatsapp_mcp_path}"
       }
     }
   }

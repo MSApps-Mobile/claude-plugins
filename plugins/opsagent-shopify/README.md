@@ -25,7 +25,7 @@ The companion `opsagent-shopify-mcp` desktop extension provides the Storefront M
 
 ## Setup
 
-When you enable the plugin, Claude Code asks for your shop domain (`your-store.myshopify.com`), an Admin API access token (`shpat_YOUR_TOKEN`) and, optionally, a Storefront API token. The tokens are masked and kept in your system's secure credential store. Nothing is read from your environment variables or files.
+When you enable the plugin, Claude Code asks for your shop domain (`<handle>.myshopify.com`), an Admin API access token (`shpat_YOUR_TOKEN`) and, optionally, a Storefront API token. The tokens are masked and kept in your system's secure credential store. Nothing is read from your environment variables or files.
 
 ## SOSA
 

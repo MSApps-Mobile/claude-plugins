@@ -1,7 +1,7 @@
 {
   "name": "opsagent-shopify",
   "displayName": "MSApps OpsAgent Shopify",
-  "version": "0.3.13",
+  "version": "0.3.19",
   "description": "MSApps OpsAgents Shopify plugin — full Admin API + Storefront MCP tools (products CRUD, files, orders, customers, themes, metafields), go-to-market guidance, and @opsagents/shopify-sdk typed contracts.",
   "author": {
     "name": "Michal Shatz / MSApps",
@@ -45,7 +45,7 @@
     "shopify_default_shop": {
       "type": "string",
       "title": "Shop domain",
-      "description": "Your store's myshopify.com domain, for example your-store.myshopify.com",
+      "description": "Your store's myshopify.com domain, for example <handle>.myshopify.com",
       "required": true
     },
     "shopify_admin_token": {
@@ -65,7 +65,7 @@
       "type": "string",
       "title": "API version",
       "description": "Shopify API version to call",
-      "default": "2025-04"
+      "default": "2026-10"
     }
   }
 }

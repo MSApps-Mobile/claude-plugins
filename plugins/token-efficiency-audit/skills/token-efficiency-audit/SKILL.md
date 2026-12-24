@@ -15,6 +15,15 @@ This skill performs a comprehensive token efficiency audit on Claude usage patte
 - **Audit Coverage**: Input tokens, output tokens, context window efficiency, cache hit rates
 - **Optimization Patterns**: 11 standard patterns (O6a-O6e categories, including O6c-4 Redundant Context Detection)
 
+## Boundaries
+
+- Do not run this audit unattended. If a required input is missing, ask.
+- Ask before changing a skill, a scheduled task, a plugin, or any file.
+- Ask before writing anything outside this conversation. That includes a report file in the workspace, a Notion page, and any other external service.
+- Do not read session transcripts unless the user asks you to review a specific transcript.
+- Do not commit, push, or open a pull request.
+- Do not assume a Notion page id, a local path, or an account name. Ask, or read a value the user already put in their own config.
+
 ## Execution Model: Plan → Act → Verify
 
 ### Phase 1: Plan
@@ -126,5 +135,9 @@ See `references/optimization-patterns.md` for detailed pattern descriptions, imp
 - Report includes both quick wins and strategic optimizations
 - Baseline metrics captured for post-implementation measurement
 
-## Archiving reports (optional)
-If the user wants each run archived to Notion, ask which parent page to create the report under, or read it from the plugin's user config. Never assume a page id. If no parent page is given, save the report to the workspace as `token-audit-YYYY-MM-DD.md` only.
+## Saving the report
+
+Keep the report in the conversation unless the user asks for a copy somewhere else.
+
+- Workspace file: ask first, then write `token-audit-YYYY-MM-DD.md` only after they agree.
+- Notion: ask first. Ask which parent page to create the report under, or read that page from the plugin's user config when they point you at it. Never assume a page id. If they do not name a parent, do not create a Notion page.
