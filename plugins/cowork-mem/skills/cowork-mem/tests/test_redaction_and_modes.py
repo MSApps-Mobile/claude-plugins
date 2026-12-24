@@ -14,6 +14,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_hook_plugin_root import broken_plugin_copy
+
 SKILL = Path(__file__).resolve().parent.parent
 PLUGIN = SKILL.parents[1]
 CAPTURE = SKILL / "scripts" / "post_tool_capture.py"
@@ -286,7 +288,7 @@ class PrivateModes(unittest.TestCase):
 
     def test_error_log_is_0600(self):
         with tempfile.TemporaryDirectory() as home:
-            r = run_hook(home, EDIT, plugin_root=Path(home) / "no-such-plugin")
+            r = run_hook(home, EDIT, plugin_root=broken_plugin_copy(home))
             self.assertEqual(r.returncode, 0)
             log = Path(home) / ".claude" / ".cowork-mem" / "capture-errors.log"
             self.assertTrue(log.exists())
@@ -312,7 +314,7 @@ class ErrorLogCap(unittest.TestCase):
             d = Path(home) / ".claude" / ".cowork-mem"
             d.mkdir(parents=True)
             (d / "capture-errors.log").write_text("x" * (300 * 1024))
-            r = run_hook(home, EDIT, plugin_root=Path(home) / "no-such-plugin")
+            r = run_hook(home, EDIT, plugin_root=broken_plugin_copy(home))
             self.assertEqual(r.returncode, 0)
             self.assertTrue((d / "capture-errors.log.1").exists(), "oversized log was not rotated")
             self.assertEqual(mode(d / "capture-errors.log.1"), 0o600)

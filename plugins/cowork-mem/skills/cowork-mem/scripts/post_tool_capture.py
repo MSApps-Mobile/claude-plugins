@@ -5,8 +5,14 @@ cowork-mem PostToolUse auto-capture hook.
 Reads tool context from stdin (JSON), decides whether the tool output
 is worth saving, and writes a compact observation to memory.
 
-Called by the PostToolUse hook in settings.json:
-  python3 {SKILL_DIR}/scripts/post_tool_capture.py
+Called by the PostToolUse hook in hooks/hooks.json as one direct command (card mX4eAcvp):
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/cowork-mem/scripts/post_tool_capture.py"
+
+Everything the hook used to do in an `sh -c` wrapper lives here instead: umask 077,
+creating and tightening the store folder, pointing COWORK_MEM_DB at
+~/.claude/.cowork-mem/memory.db, logging a failure to capture-errors.log (rotated past
+256 KB), printing nothing to stdout or stderr, and always exiting 0 so a failed capture
+never gets in the way of the tool call.
 
 Stdin format (Claude Code hook payload):
   {
@@ -164,12 +170,19 @@ def safe(value, keep: int) -> str:
     return _redact_window(str(value), keep + REDACT_MARGIN)[:keep]
 
 
+def store_db_path() -> str:
+    """The database the hook writes: ~/.claude/.cowork-mem/memory.db."""
+    return str(Path.home() / ".claude" / ".cowork-mem" / "memory.db")
+
+
 def make_private(db_path: str = ""):
-    """umask 077 for everything this process (and memory_store) creates, and tighten the
-    store a pre-umask install left world-readable (dir 0700, DB/log 0600). Best effort."""
+    """umask 077 for everything this process (and memory_store) creates, create the store
+    folder, and tighten a store a pre-umask install left world-readable (dir 0700, DB/log
+    0600). Best effort."""
     os.umask(0o077)
     d = Path(db_path).parent if db_path else Path.home() / ".claude" / ".cowork-mem"
     try:
+        d.mkdir(parents=True, exist_ok=True)
         if d.is_dir():
             os.chmod(d, 0o700)
             for f in d.iterdir():
@@ -271,6 +284,11 @@ def _report_failure(message: str, db_path: str = ""):
         print(line, file=sys.stderr)
     except Exception:
         pass
+    _append_error_log(line, db_path)
+
+
+def _append_error_log(line: str, db_path: str = ""):
+    """Append one line to capture-errors.log next to the DB, rotating it past the cap."""
     try:
         log_dir = Path(db_path).parent if db_path else Path.home() / ".claude" / ".cowork-mem"
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -349,8 +367,14 @@ HANDLERS = {
 # ---------------------------------------------------------------------------
 
 def main():
+    db_path = os.environ.get("COWORK_MEM_DB", "")
     try:
-        make_private(os.environ.get("COWORK_MEM_DB", ""))
+        # The hook always writes the store under ~/.claude, whatever COWORK_MEM_DB the
+        # session inherited (the old sh wrapper set it the same way). save_observation
+        # passes it on to memory_store.py.
+        db_path = store_db_path()
+        os.environ["COWORK_MEM_DB"] = db_path
+        make_private(db_path)
         raw = sys.stdin.read()
         if not raw.strip():
             return
@@ -369,9 +393,30 @@ def main():
         if handler:
             handler(tool_input, response_text)
 
+    except Exception as e:
+        # Never surface hook errors to Claude, but never lose one silently either. Only the
+        # exception type is logged: its message could quote the payload.
+        _append_error_log(f"[cowork-mem] HOOK FAILED: {type(e).__name__} in post_tool_capture.py", db_path)
+
+
+def run_hook():
+    """Hook entry point. Writes nothing to stderr (the old wrapper sent it to /dev/null;
+    failures go to capture-errors.log) and always exits 0."""
+    try:
+        sys.stderr = open(os.devnull, "w")
     except Exception:
-        pass  # Never surface hook errors to Claude
+        pass
+    try:
+        main()
+    except BaseException as e:  # SystemExit, KeyboardInterrupt: what main() does not catch
+        if not (isinstance(e, SystemExit) and e.code in (0, None)):
+            try:
+                _append_error_log(f"[cowork-mem] HOOK FAILED: {type(e).__name__} in post_tool_capture.py",
+                                  os.environ.get("COWORK_MEM_DB", ""))
+            except BaseException:
+                pass
+    sys.exit(0)
 
 
 if __name__ == "__main__":
-    main()
+    run_hook()
