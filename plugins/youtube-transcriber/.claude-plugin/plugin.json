@@ -2,7 +2,7 @@
   "name": "youtube-transcriber",
   "displayName": "YouTube Transcriber",
   "version": "1.1.2",
-  "description": "Transcribe YouTube videos and playlists using browser-based caption extraction — free, no API key needed",
+  "description": "Clean up and format YouTube transcripts and caption files you supply (SRT, VTT, SBV or pasted text) — never reads YouTube pages, no API key needed",
   "author": {
     "name": "MSApps",
     "url": "https://msapps.mobi",
