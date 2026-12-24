@@ -10,12 +10,13 @@ the bottom of this prompt — even if checks fail.
 ## Runtime context
 
 - Host: Claude Code cloud environment, default shell on Linux amd64.
-- `gh` is installed by this Routine's environment setup script
-  (`routines/setup.sh` in the `MSApps-Mobile/claude-plugins` repo — this repo
-  is cloned at the start of each run).
+- `gh` is a prerequisite the user installs in the environment themselves.
+  This Routine's environment setup script (`routines/setup.sh` in the
+  `MSApps-Mobile/claude-plugins` repo — this repo is cloned at the start of
+  each run) only checks that `gh` is on PATH; it installs nothing.
 - Authentication: the cloud runtime provides a GitHub token via the
-  `GITHUB_TOKEN` env var through the Claude GitHub App integration. The setup
-  script re-exports it as `GH_TOKEN` so plain `gh` just works.
+  `GITHUB_TOKEN` env var through the Claude GitHub App integration. `gh`
+  reads `GITHUB_TOKEN` by itself, so plain `gh` just works.
 - This Routine has a sister Cowork task that runs the same check on Michal's
   Mac via Desktop Commander. Both are manual-only — invoke whichever path is
   convenient. Running both for the same day is fine; the redundancy is
@@ -108,9 +109,9 @@ commentary before or after — the report IS the deliverable.
 
 ## Failure handling
 
-- If `gh` is not on PATH after setup.sh ran, record that as an env regression —
-  the setup script should have installed it. Include the setup script exit
-  trace if available.
+- If `gh` is not on PATH, record that as an environment gap: `gh` was not
+  installed in the environment, and setup.sh exits non-zero in that case.
+  Include the setup script output if available. Do not try to install `gh`.
 - If `gh auth status` fails, do not retry with `gh auth login` (that requires
   interaction). Just report the failure; the operator will rotate the token.
 - If `api.github.com` is unreachable from the cloud runtime, that's a real
@@ -121,7 +122,7 @@ commentary before or after — the report IS the deliverable.
 ## Autonomy rules (read-only only)
 
 - ✅ Run any read-only `gh` command (auth status, repo list, rate limit, etc.)
-- ✅ Install / upgrade `gh` via the setup script
+- ❌ Download, install or upgrade `gh` or any other software
 - ❌ Push commits, open PRs, or mutate any repo state
 - ❌ Rotate / revoke tokens or modify GitHub App installations
 - ❌ Echo the raw token value anywhere in the report

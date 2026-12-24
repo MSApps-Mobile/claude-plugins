@@ -22,7 +22,7 @@ While that upstream issue is open:
 | File        | Purpose                                                        |
 |-------------|----------------------------------------------------------------|
 | `prompt.md` | The prompt body you paste into the Routine creation form.      |
-| `setup.sh`  | Cloud environment setup script — installs `gh`, wires auth.    |
+| `setup.sh`  | Cloud environment setup script — checks `gh` and auth, read-only. |
 | `README.md` | This file — registration instructions.                         |
 
 ## One-time setup
@@ -30,6 +30,20 @@ While that upstream issue is open:
 Prerequisite: Claude Code v2.1.111 or newer on your Mac (routines shipped
 alongside this release). Run `claude --version` to check, or upgrade via
 `claude upgrade`.
+
+### Install gh in the environment (your step)
+
+The plugin does not install `gh` for you. `setup.sh` downloads nothing,
+installs nothing and edits no shell profile: it only checks that `gh` is on
+PATH and stops with a non-zero exit and the install link when it is not.
+
+Installing `gh` in the Routine's cloud environment is your own step. Use an
+environment image that already ships `gh`, or add the install command you
+choose to the environment's setup script, before the `setup.sh` line below,
+following GitHub's official instructions:
+
+- <https://github.com/cli/cli#installation>
+- Linux (the cloud runtime): <https://github.com/cli/cli/blob/trunk/docs/install_linux.md>
 
 ### Option A — Register from the web (recommended)
 
@@ -41,22 +55,21 @@ alongside this release). Run `claude --version` to check, or upgrade via
 5. **Environment**:
    - Create a custom environment named `github-cli-health-check` if you don't
      already have one. In the environment config:
-     - **Network access**: unrestricted (or at minimum allow `api.github.com`,
-       `github.com`, `raw.githubusercontent.com`, and the `gh` release host
-       `objects.githubusercontent.com`).
-     - **Setup script**: `bash ./plugins/github-cli-health-check/routines/setup.sh`
+     - **Network access**: unrestricted (or at minimum allow `api.github.com`
+       and `github.com`, plus whatever host your own `gh` install step uses).
+     - **Setup script**: your own `gh` install step (see above), then
+       `bash ./plugins/github-cli-health-check/routines/setup.sh`
      - **Environment variables**: none required — the Claude GitHub App
-       provides `GITHUB_TOKEN` at runtime, and `setup.sh` re-exports it as
-       `GH_TOKEN` for `gh`.
+       provides `GITHUB_TOKEN` at runtime, and `gh` reads `GITHUB_TOKEN`
+       by itself.
 6. **Connectors**: leave empty unless you want the report mirrored somewhere
    (e.g., Slack / Notion). The session transcript is the canonical report.
 7. **Trigger**: **API** — gives the Routine an on-demand `/fire` endpoint
    *and* the "Run now" button in the web UI. **Do not add a Schedule trigger**
    — you want manual-only.
    - After saving, click **Generate token** in the API trigger modal and
-     copy the token immediately (it's shown once). Store it somewhere safe —
-     a password manager, your shell's secret store, or a local env var like
-     `GITHUB_HEALTH_CHECK_TOKEN` in your `~/.zshrc`.
+     copy the token immediately (it's shown once). Store it somewhere safe,
+     such as a password manager or your operating system's secret store.
 8. Click **Create**, then **Run now** on the Routine's detail page to verify
    it works. The "Run now" button doesn't need the API token — only external
    callers do.
@@ -118,14 +131,15 @@ lowest-overhead path and doesn't depend on the Mac being awake.
 - **"Daily cap reached"**: Pro plan gives 5 runs/day, Max 15, Team/Enterprise
   up to 25. Manual-only usage is well inside all tiers — this only bites if
   you hammer the `/fire` endpoint.
-- **gh not on PATH after setup**: the setup script tries system-wide install
-  first (needs `sudo`), then user-local under `$HOME/.local/bin`. Check the
-  setup script's stdout in the session log. If both failed, grant sudo in the
-  environment config or switch to a Debian-based image with apt.
+- **`setup.sh` stops with "gh (GitHub CLI) is not on PATH"**: `gh` is not
+  installed in the environment. The script never installs it; add your own
+  install step (see "Install gh in the environment (your step)" above) and
+  rebuild the environment.
 - **`gh auth status` says "not logged in"** even though `GITHUB_TOKEN` is set:
   the token scopes may be too narrow. The Claude GitHub App token is
   repo-scoped by default — fine for `repo list` and `rate_limit`, but
   `gh auth status` will show the token source as `GH_TOKEN env var` rather
   than OAuth. That's normal; all checks still work.
 - **Rate limit shows 60/hr instead of 5000/hr**: the token wasn't picked up
-  and `gh` is making unauthenticated calls. Verify `GH_TOKEN` export worked.
+  and `gh` is making unauthenticated calls. Check that `GITHUB_TOKEN` (or
+  `GH_TOKEN`) is set in the session environment.
