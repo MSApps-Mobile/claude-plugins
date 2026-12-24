@@ -111,7 +111,7 @@
     {
       "name": "youtube-transcriber",
       "source": "./plugins/youtube-transcriber",
-      "description": "Transcribe any YouTube video or entire playlists — no API key required, supports any language",
+      "description": "Clean up and format YouTube transcripts and caption files you supply (SRT, VTT, SBV or pasted text), single videos or whole playlists — never reads YouTube pages, any language",
       "version": "1.1.2",
       "platforms": [
         "claude-code",
@@ -137,7 +137,7 @@
         "transcription",
         "captions",
         "video",
-        "browser-automation",
+        "subtitles",
         "free"
       ]
     },

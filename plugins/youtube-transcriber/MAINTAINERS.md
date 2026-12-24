@@ -1,56 +1,49 @@
 # YouTube Transcriber
 
-Transcribe YouTube videos and entire playlists using browser-based caption extraction. No APIs, no keys, no third-party services required.
+Format and work with YouTube transcripts and caption files that the user supplies (SRT, VTT, SBV or pasted text). The plugin does not open, fetch or read YouTube pages, does not use browser automation, and calls no API.
 
 ## Available Tools/Skills
 
-- **Single Video Transcription**: Extract timestamped captions from individual YouTube videos
-- **Playlist Transcription**: Batch transcribe entire playlists with organized output
-- **Multi-language Support**: Works with any language YouTube generates captions for
+- **Single transcript**: parse and clean one caption file or pasted transcript into timestamped text
+- **Playlist / course compilation**: combine several supplied caption files into one organised document
+- **Multi-language support**: parsing is language-agnostic, right-to-left text included
 
 ## How It Works
 
-1. Navigate to YouTube video or playlist
-2. Open the transcript panel (built into YouTube)
-3. Extract and clean caption text
-4. Format and save as structured document
+1. The user attaches a caption file (`.srt`, `.vtt`, `.sbv`) or pastes transcript text
+2. The skill parses the cues (start time + text)
+3. It cleans styling tags, rolling-caption repeats, duplicates and sound tags
+4. It formats and saves a structured document
+
+If the user gives only a YouTube URL, the skill asks for the transcript or caption file and does not open the URL.
 
 ## Supported Workflows
 
 ### Educational Tools
 - **Vocabulary Sheets**: Extract unique terms and definitions from lectures
-- **Study Guides**: Create comprehensive study materials from video content
+- **Study Guides**: Create study materials from the transcript
 - **Summaries**: Generate concise summaries from full transcripts
 - **Quiz Creation**: Develop practice questions from transcript content
 
 ### Batch Processing
-- **Full Playlist Transcription**: Transcribe all videos in a playlist at once
-- **Organized Output**: Each video transcript stored separately with metadata
-- **Searchable Archives**: Create searchable databases of video content
+- **Playlist Compilation**: Combine one supplied file per video into a single document
+- **Organized Output**: Each transcript stored separately with its title and source file
 
 ### Content Repurposing
-- **Blog Posts**: Convert video transcripts to written articles
+- **Blog Posts**: Convert transcripts to written articles
 - **Social Media**: Extract quotable snippets for social posts
-- **Documentation**: Use video transcripts as documentation source
+- **Documentation**: Use transcripts as a documentation source
 
 ## Configuration
 
 **Requirements**:
-- Claude in Chrome extension installed
-- Videos must have captions enabled (auto-generated or manual)
-- Browser access to YouTube
-
-**Setup**:
-- Install Claude in Chrome extension
-- Navigate to any YouTube video with captions
-- Use the transcript panel to extract text
+- A transcript or caption file the user has the right to use (for their own videos, YouTube Studio → Subtitles → download)
+- No browser extension, API key or account connection
 
 ## Best Practices
 
 - Always verify caption accuracy, especially for technical content
 - Use timestamps for reference when creating study materials
-- Batch process playlists during off-peak hours for best performance
-- Store transcripts with video title, channel, and date for organization
-- Cross-reference transcripts with video for visual context
-- Test with a few videos before processing large playlists
-- Leverage auto-captions for content without manual subtitles
+- Store transcripts with video title, source file and date for organization
+- Note in the header when captions are auto-generated
+- Never read YouTube pages to fill in a missing transcript: ask the user for the file
