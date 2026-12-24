@@ -25,6 +25,20 @@ The skill does not read credential files.
 
 ## Usage
 
+```
+/token-efficiency-audit:audit [scope: skill, task, plugin, project]
+
+# Examples:
+/token-efficiency-audit:audit
+/token-efficiency-audit:audit plugins/cowork-mem
+
+/token-efficiency-audit:expert-review <prompt, skill, or agent fleet to review>
+
+# Examples:
+/token-efficiency-audit:expert-review skills/my-skill/SKILL.md
+/token-efficiency-audit:expert-review model token-hour spend for 5 scheduled agents
+```
+
 Ask in natural language, for example "Run a token audit" or "Optimize my tokens." The skill does not run unattended. If a required input is missing, it asks.
 
 1. **Plan** — Analyzes the scope you name, calculates token costs, and identifies waste patterns

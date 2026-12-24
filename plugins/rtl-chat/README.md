@@ -15,6 +15,16 @@ The plugin only changes how Claude formats text. It makes no network calls, stor
 
 Add the MSApps marketplace (`MSApps-Mobile/claude-plugins`) in Claude, then install **MSApps RTL Chat**.
 
+## Usage
+
+```
+/rtl-chat:format-hebrew [text to format]
+
+# Examples:
+/rtl-chat:format-hebrew
+/rtl-chat:format-hebrew a short status update in Hebrew with English tool names
+```
+
 ## Support
 
 Open an issue at https://github.com/MSApps-Mobile/claude-plugins/issues.
