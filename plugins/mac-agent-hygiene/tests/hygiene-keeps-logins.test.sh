@@ -21,6 +21,7 @@ HYG="$HERE/../scripts/hygiene.sh"
 [ -f "$HYG" ] || { echo "FAIL: $HYG not found"; exit 1; }
 
 FX="$(mktemp -d "${TMPDIR:-/tmp}/hygiene-test.XXXXXX")" || exit 1
+FX="$(cd "$FX" && pwd -P)"   # canonical: hygiene.sh reports paths with repeated slashes squeezed (TMPDIR ends in /)
 trap 'rm -rf "$FX"' EXIT
 export HOME="$FX/home" XDG_CONFIG_HOME="$FX/home/.config"
 mkdir -p "$HOME"

@@ -48,7 +48,7 @@ can be the only copy of real work, and no board signal says which. Removal there
    missing or fails, the merged-PR file is empty and the worktree is KEPT.
 
 Scope: a direct child of `HYG_WT_ROOT` matching `HYG_WT_GLOB`, or a worktree at most `HYG_WT_DEPTH`
-levels deep under a top-level dir named in `HYG_WT_NESTED` (default `wt _worktrees`: phase sessions create
+levels deep under a top-level dir named in `HYG_WT_NESTED` (default `wt` and `_worktrees`, one per line: phase sessions create
 `wt/{sup,ref,pipe}-*/...`, 163 GB in 842 dirs the direct-child scan never saw; other agents create
 `_worktrees/<card>/`, 21 GB in 62 worktrees, card uO9PFYg8). A person's own
 `~/code/project/feature` worktree is out of scope. `tests/hygiene-worktrees.test.sh` covers these rules
@@ -67,6 +67,28 @@ made the expression invalid, grep exited 2, and the gate was silently skipped). 
 read once per run and compared with `=` / a quoted `case` prefix. The apply gate also refuses any
 path with a `.` or `..` component before any category check runs, and each category checks
 `dirname`/`basename` equality rather than a glob that `*` could stretch across `/`.
+
+## Config values are literal data, and a path is removed only where it really lives (0.1.12)
+
+A root or cache value decides what `rm -rf` may reach, so it is checked before anything is listed:
+
+- `HYG_DERIVED_DATA`, `HYG_PLUGIN_CACHE`, `HYG_WT_ROOT`, every `HYG_MODEL_CACHES` entry and the directory part
+  of `HYG_PW_GLOB` must be absolute, one line, free of `*` `?` `[` and of `.`/`..` components. After repeated
+  and trailing slashes are squeezed, a value that is `$HOME`, `/` or an ancestor of `$HOME`, as written or as
+  resolved on disk (`cd -P`), or that is not written strictly below `$HOME`, stops the run with exit 2.
+  Nothing is planned or removed on a bad config. A root below `$HOME` that resolves elsewhere through a
+  symlink is accepted, but every candidate under it is refused by the per-candidate check below.
+- Lists are one entry per line and are never word-split or globbed: a space is part of the path. A legacy
+  one-line, space-separated value is read as one path (it matches nothing) and a warning names it.
+- `HYG_PW_GLOB` is a literal directory plus one name pattern (`*` and `?` only); `find -type d -name` matches it,
+  so a symlinked profile is never listed.
+- Every candidate, in plan and again in apply right before the delete, must be canonical text strictly below
+  `$HOME`, have no symlink in any component below `$HOME` (`symlink-in-path`), and resolve to exactly the
+  physical home plus the same relative path. Only that resolved path is passed to `rm -rf --`. A path that is
+  missing, non-canonical (`//`, a trailing `/`) or resolves elsewhere is refused.
+
+`tests/hygiene-path-hardening.test.sh` covers each rule, with known-positive controls, under `/bin/bash` 3.2 with
+BSD tools on macOS and bash 5 with GNU tools on Linux.
 
 ## launchd does not give you a PATH
 
