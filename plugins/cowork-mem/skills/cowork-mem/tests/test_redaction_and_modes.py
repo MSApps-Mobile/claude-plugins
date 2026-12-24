@@ -9,17 +9,15 @@ import json
 import os
 import sqlite3
 import stat
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from test_hook_plugin_root import broken_plugin_copy
+from test_hook_plugin_root import broken_plugin_copy, run_hook as run_hook_as_harness
 
 SKILL = Path(__file__).resolve().parent.parent
 PLUGIN = SKILL.parents[1]
 CAPTURE = SKILL / "scripts" / "post_tool_capture.py"
-HOOKS = PLUGIN / "hooks" / "hooks.json"
 
 # Built at runtime so no secret-shaped literal sits in the repo for scanners to flag.
 GHP = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
@@ -67,11 +65,7 @@ def load_capture():
 
 
 def run_hook(home, payload, plugin_root=PLUGIN):
-    d = json.loads(HOOKS.read_text(encoding="utf-8"))
-    cmd = d["hooks"]["PostToolUse"][0]["hooks"][0]["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(plugin_root))
-    env = {"PATH": os.environ["PATH"], "HOME": str(home), "CLAUDE_PLUGIN_ROOT": str(plugin_root)}
-    return subprocess.run(["sh", "-c", cmd], input=json.dumps(payload), env=env,
-                          capture_output=True, text=True, timeout=60)
+    return run_hook_as_harness(home, plugin_root, payload)
 
 
 def db_dump(db):

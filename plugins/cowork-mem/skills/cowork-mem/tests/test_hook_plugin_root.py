@@ -39,15 +39,35 @@ def run_hook(home, plugin_root, payload, extra_env=None):
                           capture_output=True, text=True, timeout=60)
 
 
-def broken_plugin_copy(dest):
-    """A copy of the plugin whose memory_store.py exits 3, so every capture write fails.
-    (A plugin root that does not exist never reaches the script any more, so it cannot
-    log anything: python3 itself reports the missing file.)"""
+def broken_plugin_copy(dest, missing_store=False):
+    """A copy of the plugin whose memory_store.py exits 3 (or, with missing_store, is not
+    there at all), so every capture write fails. (A plugin root that does not exist never
+    reaches the script any more, so it cannot log anything: python3 itself reports the
+    missing file.)"""
     root = Path(dest) / "broken-plugin"
     shutil.copytree(PLUGIN, root, ignore=shutil.ignore_patterns("tests", "__pycache__", "*.pyc"))
-    (root / "skills" / "cowork-mem" / "scripts" / "memory_store.py").write_text(
-        "import sys\nsys.stderr.write('synthetic store failure')\nsys.exit(3)\n", encoding="utf-8")
+    store = root / "skills" / "cowork-mem" / "scripts" / "memory_store.py"
+    if missing_store:
+        store.unlink()
+    else:
+        store.write_text("import sys\nsys.stderr.write('synthetic store failure')\nsys.exit(3)\n",
+                         encoding="utf-8")
     return root
+
+
+def run_capture_with_main_raising(home, exc_expr):
+    """Run post_tool_capture.run_hook() in a child python whose main() raises exc_expr
+    (e.g. "KeyboardInterrupt()"), to reach the BaseException branch main() does not catch."""
+    script = PLUGIN / "skills" / "cowork-mem" / "scripts" / "post_tool_capture.py"
+    driver = ("import importlib.util, sys\n"
+              "spec = importlib.util.spec_from_file_location('ptc', sys.argv[1])\n"
+              "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
+              "def boom():\n    raise " + exc_expr + "\n"
+              "m.main = boom\n"
+              "m.run_hook()\n")
+    env = {"PATH": os.environ["PATH"], "HOME": str(home)}
+    return subprocess.run(["python3", "-c", driver, str(script)], input="", env=env,
+                          capture_output=True, text=True, timeout=60)
 
 
 OLD_SH_WRAPPER = ("sh -c 'umask 077; R=\"$1\"; D=\"$HOME/.claude/.cowork-mem\"; "
@@ -129,9 +149,39 @@ class HookPluginRoot(unittest.TestCase):
             log = Path(home) / ".claude" / ".cowork-mem" / "capture-errors.log"
             lines = [l for l in log.read_text().splitlines() if l.strip()]
             self.assertEqual(len(lines), 1, lines)
-            self.assertIn("HOOK FAILED: JSONDecodeError", lines[0])
-            self.assertIn("post_tool_capture.py", lines[0])
+            # the line is a timestamp and the fixed type-only text, nothing after it
+            self.assertRegex(lines[0], r"^\S+ \[cowork-mem\] HOOK FAILED: JSONDecodeError in post_tool_capture\.py$")
             self.assertNotIn("synthetic-payload-text", lines[0], "the payload must never reach the log")
+
+    def test_missing_memory_store_is_non_blocking_and_logged(self):
+        with tempfile.TemporaryDirectory() as home:
+            r = run_hook(home, broken_plugin_copy(home, missing_store=True), EDIT)
+            self.assertEqual(r.returncode, 0, "hook must stay non-blocking")
+            self.assertEqual((r.stdout, r.stderr), ("", ""))
+            log = Path(home) / ".claude" / ".cowork-mem" / "capture-errors.log"
+            self.assertTrue(log.exists(), "a missing memory_store.py must leave a log line")
+            lines = [l for l in log.read_text().splitlines() if l.strip()]
+            self.assertEqual(len(lines), 1, lines)
+            self.assertRegex(lines[0], r"^\S+ \[cowork-mem\] WRITE FAILED: memory_store\.py not found "
+                                       r"next to post_tool_capture\.py$")
+
+    def test_keyboard_interrupt_and_nonzero_exit_are_logged_and_exit_0(self):
+        for exc, name in (("KeyboardInterrupt()", "KeyboardInterrupt"), ("SystemExit(5)", "SystemExit")):
+            with self.subTest(exc=exc), tempfile.TemporaryDirectory() as home:
+                r = run_capture_with_main_raising(home, exc)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stdout, "")
+                log = Path(home) / ".claude" / ".cowork-mem" / "capture-errors.log"
+                lines = [l for l in log.read_text().splitlines() if l.strip()]
+                self.assertEqual(len(lines), 1, lines)
+                self.assertRegex(lines[0], r"^\S+ \[cowork-mem\] HOOK FAILED: " + name + r" in post_tool_capture\.py$")
+
+    def test_clean_system_exit_is_not_logged(self):
+        for exc in ("SystemExit(0)", "SystemExit(None)"):
+            with self.subTest(exc=exc), tempfile.TemporaryDirectory() as home:
+                r = run_capture_with_main_raising(home, exc)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertFalse((Path(home) / ".claude" / ".cowork-mem" / "capture-errors.log").exists())
 
     def test_inherited_cowork_mem_db_is_overridden(self):
         # the old wrapper always set COWORK_MEM_DB to the store under ~/.claude; so does the script

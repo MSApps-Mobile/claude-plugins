@@ -175,13 +175,19 @@ def store_db_path() -> str:
     return str(Path.home() / ".claude" / ".cowork-mem" / "memory.db")
 
 
+def store_dir(db_path: str = "") -> Path:
+    """The folder that holds the DB and capture-errors.log: next to db_path when one is
+    given (tests call save_observation with their own COWORK_MEM_DB), else the hook's store."""
+    return Path(db_path or store_db_path()).parent
+
+
 def make_private(db_path: str = ""):
     """umask 077 for everything this process (and memory_store) creates, create the store
     folder, and tighten a store a pre-umask install left world-readable (dir 0700, DB/log
     0600). Best effort."""
     os.umask(0o077)
-    d = Path(db_path).parent if db_path else Path.home() / ".claude" / ".cowork-mem"
     try:
+        d = store_dir(db_path)
         d.mkdir(parents=True, exist_ok=True)
         if d.is_dir():
             os.chmod(d, 0o700)
@@ -249,12 +255,14 @@ _CHILD_ENV_KEYS = ("PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "TEMP", "
 
 def save_observation(obs_type: str, content: str, tags: str = "auto-capture"):
     """Call memory_store.py to save an observation."""
+    db_path = os.environ.get("COWORK_MEM_DB", "")
     script = find_memory_script()
     if not script:
-        return  # Plugin not found — silent
+        # A plugin copy without its store: log it, never drop the capture silently.
+        _report_failure("memory_store.py not found next to post_tool_capture.py", db_path)
+        return
     content = redact(content)  # last line of defence; every field was redacted already
 
-    db_path = os.environ.get("COWORK_MEM_DB", "")
     # Pass only what memory_store.py needs, never the whole environment (it may hold
     # credentials that have no business reaching a child process).
     env = {k: v for k, v in os.environ.items()
@@ -290,7 +298,7 @@ def _report_failure(message: str, db_path: str = ""):
 def _append_error_log(line: str, db_path: str = ""):
     """Append one line to capture-errors.log next to the DB, rotating it past the cap."""
     try:
-        log_dir = Path(db_path).parent if db_path else Path.home() / ".claude" / ".cowork-mem"
+        log_dir = store_dir(db_path)
         log_dir.mkdir(parents=True, exist_ok=True)
         log = log_dir / "capture-errors.log"
         if log.exists() and log.stat().st_size > MAX_ERROR_LOG_BYTES:
@@ -299,6 +307,12 @@ def _append_error_log(line: str, db_path: str = ""):
             fh.write(f"{datetime.now(timezone.utc).isoformat()} {line}\n")
     except Exception:
         pass
+
+
+def _log_hook_failure(e: BaseException):
+    """One HOOK FAILED line in the hook's own store log. Only the exception type is logged,
+    never its message: a message could quote the payload."""
+    _append_error_log(f"[cowork-mem] HOOK FAILED: {type(e).__name__} in post_tool_capture.py")
 
 
 # ---------------------------------------------------------------------------
@@ -367,7 +381,6 @@ HANDLERS = {
 # ---------------------------------------------------------------------------
 
 def main():
-    db_path = os.environ.get("COWORK_MEM_DB", "")
     try:
         # The hook always writes the store under ~/.claude, whatever COWORK_MEM_DB the
         # session inherited (the old sh wrapper set it the same way). save_observation
@@ -394,9 +407,8 @@ def main():
             handler(tool_input, response_text)
 
     except Exception as e:
-        # Never surface hook errors to Claude, but never lose one silently either. Only the
-        # exception type is logged: its message could quote the payload.
-        _append_error_log(f"[cowork-mem] HOOK FAILED: {type(e).__name__} in post_tool_capture.py", db_path)
+        # Never surface hook errors to Claude, but never lose one silently either.
+        _log_hook_failure(e)
 
 
 def run_hook():
@@ -411,8 +423,7 @@ def run_hook():
     except BaseException as e:  # SystemExit, KeyboardInterrupt: what main() does not catch
         if not (isinstance(e, SystemExit) and e.code in (0, None)):
             try:
-                _append_error_log(f"[cowork-mem] HOOK FAILED: {type(e).__name__} in post_tool_capture.py",
-                                  os.environ.get("COWORK_MEM_DB", ""))
+                _log_hook_failure(e)
             except BaseException:
                 pass
     sys.exit(0)
