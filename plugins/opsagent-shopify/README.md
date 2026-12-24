@@ -15,7 +15,7 @@ Install this plugin if you are:
 - An agency or freelancer who is (or wants to be) a Shopify Partner and needs to **market their own services** — not their merchants'.
 - Operating one or more Shopify storefronts and need MCP tools to read/write catalog, cart, and theme data.
 - Helping a merchant install the Symmetry theme (or any Theme Store theme) without breaking their live storefront.
-- Preparing for or taking the Shopify Academy *Marketing Your Shopify Services as a Partner* assessment to earn a Verified Skill badge.
+- Studying for the Shopify Academy *Marketing Your Shopify Services as a Partner* assessment to earn a Verified Skill badge.
 
 ## Install
 
@@ -26,6 +26,10 @@ The companion `opsagent-shopify-mcp` desktop extension provides the Storefront M
 ## Setup
 
 When you enable the plugin, Claude Code asks for your shop domain (`<handle>.myshopify.com`), an Admin API access token (`shpat_YOUR_TOKEN`) and, optionally, a Storefront API token. The tokens are masked and kept in your system's secure credential store. Nothing is read from your environment variables or files.
+
+## Links
+
+[Documentation](https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/opsagent-shopify#readme) · [Support](https://github.com/MSApps-Mobile/claude-plugins/issues) · [Privacy policy](https://msapps.mobi/privacy) · [Terms of service](https://msapps.mobi/terms)
 
 ## SOSA
 

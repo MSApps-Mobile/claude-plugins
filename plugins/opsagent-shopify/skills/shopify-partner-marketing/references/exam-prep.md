@@ -1,10 +1,11 @@
-# Assessment prep + live exam runbook
+# Assessment study guide
 
-This reference is split into four sections:
+This reference is split into three sections:
 1. **Topic checklist** — every concept the assessment can test.
 2. **Question patterns** — the shapes of question Shopify Academy uses.
 3. **Sample questions** — practice with the answer key.
-4. **Live exam runbook** — what to do when actually taking the assessment in-browser.
+
+It is for studying. The user takes the assessment themselves.
 
 The assessment for the *"Marketing Your Shopify Services as a Partner"* course is **free, ~40 scored questions, ~40 minutes (no hard limit), 80% to pass**, multiple choice + scenario, awards a 2-year Verified Skill badge on Credly.
 
@@ -331,41 +332,6 @@ Approach: pain-first, specific number, time-bound, ends with a soft CTA.
 - d) Win rate by ICP
 
 (More follow this same shape — work through the topic checklist and you'll recognize them as variants.)
-
----
-
-## 4. Live exam runbook
-
-If you (Claude) are driving the assessment in Chrome:
-
-### Pre-flight
-1. Confirm Chrome MCP is connected. If not, run `chrome-health-check` skill first.
-2. Confirm logged-in session at shopifyacademy.com (the user must already be signed in, since this skill cannot create an account).
-3. Open the assessment URL — the course page has an "Assessment" entry near the bottom of the curriculum.
-4. Read the assessment intro page to confirm question count, time, and pass-rate.
-
-### Per-question protocol
-1. **Read the full question and ALL options before deciding.** The assessment uses distractors that are partially correct.
-2. **Match against the topic checklist (§1) and question patterns (§2).** Identify the pattern first, then the specific topic.
-3. **For scenario questions, identify resources × deal size × cycle length** — they almost always determine the right answer.
-4. **For ordering questions, recall the 9-module framework:** position → audience → campaign → ABM → digital → SEO → events → measurement → wrap-up.
-5. **For attribution questions, default to linear or U-shaped** unless the scenario calls for something specific.
-6. **For partner-program facts, reach for the memorized numbers** (20%, 1%/24mo/$50k, $500/10/$5k, 2-year badges).
-7. **Mark uncertain answers** if the platform allows review-before-submit; come back at the end.
-8. **Watch for "all of the above" / "none of the above"** — these are usually wrong unless the question is asking for completeness.
-
-### Skipping / flagging
-- If a question doesn't match any pattern in this skill: **flag it, answer the most-likely option, move on**. Don't burn time on a single question — the bar is 80%, you can miss ~8 of 40.
-
-### After submit
-- Capture the score screen and badge URL.
-- If passed (≥80%): grab the Credly link, screenshot the badge, log to Trello card.
-- If failed: review the missed-topic feedback, update this exam-prep file with new patterns, retry. Free assessment, retries allowed.
-
-### Logging the result
-- Comment the score + badge link to the Trello card.
-- Update the partner directory listing with the new badge.
-- Add the badge to email signatures and the OpsAgents site.
 
 ---
 
