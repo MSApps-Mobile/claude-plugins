@@ -37,7 +37,15 @@ Claude Code v2.1.111 or newer. Uses the beta header
 `experimental-cc-routine-2026-04-01` (handled by the product, not by you).
 
 The Routine's prompt body is [`routines/prompt.md`](routines/prompt.md); its
-cloud-environment bootstrap script is [`routines/setup.sh`](routines/setup.sh).
+cloud-environment check script is [`routines/setup.sh`](routines/setup.sh).
+
+**Prerequisite (your step): install `gh` yourself.** The plugin never
+downloads or installs `gh` and never edits a shell profile. `setup.sh` only
+checks that `gh` is on PATH and exits non-zero with the install link when it
+is not. Install it from GitHub's official instructions,
+<https://github.com/cli/cli#installation>, in the Routine's cloud environment
+(see [`routines/README.md`](routines/README.md)) and, for the Mac path, on
+your Mac.
 
 ### Cowork task (Mac path)
 
