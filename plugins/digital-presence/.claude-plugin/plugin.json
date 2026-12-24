@@ -1,24 +1,20 @@
 {
   "name": "digital-presence",
-  "version": "1.0.1",
+  "displayName": "digital-presence",
+  "version": "1.0.2",
   "description": "Manage and optimize online presence across all major social platforms",
   "author": {
     "name": "MSApps",
-    "url": "https://msapps.mobi"
+    "url": "https://msapps.mobi",
+    "email": "michal@msapps.mobi"
   },
-  "impact": "medium",
+  "homepage": "https://msapps.mobi/plugins",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/digital-presence#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "license": "MIT",
-  "topics": [
-    "sosa-agents"
-  ],
-  "sosa": {
-    "compliant": true,
-    "level": 2,
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md"
-  },
   "keywords": [
     "sosa-agents"
-  ],
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms"
+  ]
 }

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "toggl": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/index.js"],
+      "env": {
+        "TOGGL_API_TOKEN": "${user_config.toggl_api_token}"
+      }
+    }
+  }
+}

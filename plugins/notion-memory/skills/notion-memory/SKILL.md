@@ -1,6 +1,6 @@
 ---
 name: notion-memory
-description: Long-term memory for Claude Cowork and Claude Code stored in a Notion "Claude Memory" page. Use to remember or recall facts, decisions, preferences and project state across sessions. Requires a Notion MCP connection.
+description: Gives Claude persistent long-term memory in the user's Notion workspace: stores and retrieves facts, decisions, preferences and project state across sessions in Cowork and Claude Code. Use when the user asks Claude to remember something, recall earlier context, or keep memory across sessions.
 ---
 
 # Notion Memory — Long-Term Memory for Claude Cowork & Claude Code

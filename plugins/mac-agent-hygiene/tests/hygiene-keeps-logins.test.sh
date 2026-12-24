@@ -28,8 +28,8 @@ export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CAC
 export HYG_PW_GLOB="$HOME/.cache/playwright-*" HYG_MODEL_CACHES="$HOME/mc-none" HYG_WT_ROOT="$HOME/wt-none"
 export HYG_WT_MERGED_PR_CHECK=0 HYG_GH=/usr/bin/false
 
-PASS=0; FAILN=0
-ok(){ PASS=$((PASS+1)); echo "ok   - $1"; }
+NOK=0; FAILN=0
+ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
 bad(){ FAILN=$((FAILN+1)); echo "FAIL - $1"; }
 
 mkprofile(){  # $1 = profile dir
@@ -100,5 +100,5 @@ else bad "after apply a login file is missing"; fi
 if [ -f "$LOCKED/Default/Cache/data_0" ] && [ -f "$LOCKED/Default/Cookies" ]; then ok "locked profile untouched by apply"
 else bad "locked profile was modified"; fi
 
-echo "---"; echo "pass=$PASS fail=$FAILN"
+echo "---"; echo "pass=$NOK fail=$FAILN"
 [ "$FAILN" = 0 ]

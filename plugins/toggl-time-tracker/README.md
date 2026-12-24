@@ -14,18 +14,9 @@ Track time and pull reports from Toggl Track, right from Claude. Start timers, s
 ## Setup (one-time)
 
 1. Get your API token from https://track.toggl.com/profile (scroll to "API Token")
-2. Find your workspace ID in the Toggl URL: `https://track.toggl.com/{workspaceId}/timer`
-3. Save your config:
+2. Install and enable the plugin. Claude Code asks for your **Toggl API token** (a masked option, e.g. `YOUR_TOGGL_API_TOKEN`) and keeps it in your system's secure credential store. There is no config file to create.
 
-```json
-// ~/.toggl-config.json
-{
-  "apiToken": "your-toggl-api-token-here",
-  "workspaceId": 1234567
-}
-```
-
-That's it. Your API token stays on your machine and is never shared.
+The token is sent only to `api.track.toggl.com`, by the plugin's bundled MCP server. Claude never sees it. Your workspace is looked up automatically.
 
 ## Installation
 

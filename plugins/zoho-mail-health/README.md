@@ -22,14 +22,13 @@ Verifies that both Zoho Mail accounts (`michal@msapps.mobi` and `jobs@msapps.mob
 
 ## Setup
 
-The plugin reads everything from environment variables. Nothing is embedded in `.mcp.json`.
+> **Settings:** when you turn this plugin on, Claude asks for the **Zoho Mail MCP folder**, **Zoho client ID**, **Zoho client secret** and **Zoho accounts** (`userConfig` options). The client secret and accounts are masked and kept in your system's secure credential store, not in a settings file. You no longer need to export them as environment variables. Change them later from `/config` (Claude Code) or the plugin's settings.
 
-| Variable | What it is |
-|----------|------------|
-| `ZOHO_MAIL_MCP_PATH` | Folder of a built Zoho Mail MCP server (`npm install && npm run build`) |
-| `ZOHO_CLIENT_ID` | Zoho OAuth client ID |
-| `ZOHO_CLIENT_SECRET` | Zoho OAuth client secret |
-| `ZOHO_ACCOUNTS` | The Zoho Mail accounts to check |
+If the Zoho MCP server is not installed, build it first:
+```bash
+cd "/Users/michalshatz/Documents/Claude/mcps biz/zoho-mail-mcp-server"
+npm install && npm run build
+```
 
 ## Usage
 

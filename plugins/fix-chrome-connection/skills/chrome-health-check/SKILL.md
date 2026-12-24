@@ -53,22 +53,9 @@ The #1 root cause is an **account mismatch** between the Desktop App and the Chr
 
 ### Check Desktop App account
 
-```bash
-python3 -c "
-import glob, re
-pattern = '/Users/*/Library/Application Support/Claude/Local Storage/leveldb/*.ldb'
-for f in glob.glob(pattern):
-    try:
-        data = open(f,'rb').read().decode('utf-8','ignore')
-        email = re.search(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', data)
-        uid = re.search(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', data)
-        if email: print('Desktop email:', email.group())
-        if uid: print('Desktop UUID:', uid.group())
-    except: pass
-"
-```
+Open Claude Desktop -> Settings and note the account email shown there. (This skill does not read Claude Desktop's local storage files.)
 
-Also check the bridge URL in the log:
+You can also check the bridge URL in the Desktop log, which is a local read only:
 ```bash
 grep "Connecting to bridge" ~/Library/Logs/Claude/main.log | tail -3
 ```
@@ -89,18 +76,12 @@ The top-right shows the logged-in email. Compare it with the Desktop App account
 ### 3a-1: Log out the extension
 On the extension options page (`chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html`), click **"Log out"**.
 
-### 3a-2: Switch Claude.ai browser session to the correct account
+### 3a-2: Switch the Claude.ai browser session to the correct account
+
+Tell the user to do this themselves:
 
 1. Navigate to `https://claude.ai/logout`
-2. On the login page, click **"Continue with email"**
-3. Enter the correct email (same as Desktop App — e.g. `ms.apps@msapps.mobi`)
-4. Claude.ai sends a **magic link** to that email
-5. Open the email inbox for that address and click the magic link:
-   - For `ms.apps@msapps.mobi` (Zoho Workplace): `https://workplace.zoho.com/#mail_app/mail/folder/inbox`
-   - The magic link email arrives within ~1 minute from `noreply@...mail.anthropic.com`
-   - Subject: "Secure link to log in to Claude.ai | {timestamp}"
-   - **Note:** `ms.apps@msapps.mobi` magic link emails are delivered to the `michal@msapps.mobi` Zoho inbox (same org)
-6. Clicking the link logs Claude.ai into the correct account in this browser
+2. Sign back in to claude.ai with the **same account as Claude Desktop** (the user completes any email magic link or password step themselves; this skill never opens or reads the user's mailbox)
 
 ### 3a-3: Re-authenticate the extension
 After Claude.ai is signed in with the correct account:
@@ -109,6 +90,9 @@ After Claude.ai is signed in with the correct account:
 - Confirm the options page now shows the correct email in the top-right
 
 ### 3a-4: Restart the Claude Desktop App
+
+Ask the user first (quitting the app interrupts open sessions).
+
 `discoverAndSelectExtension()` runs once at startup and sets `discoveryComplete=true`. Every subsequent tool call throws the error permanently until the app restarts.
 
 ```bash
@@ -132,7 +116,7 @@ If accounts match but still broken:
 **Extension token expired:**
 - Log out and back in on the extension options page
 
-**Bridge WebSocket down or Chrome not focused:**
+**Bridge WebSocket down or Chrome not focused** (ask the user before quitting either app; unsaved work may be lost):
 ```bash
 osascript -e 'quit app "Google Chrome"'
 sleep 2
@@ -145,18 +129,6 @@ open -a Claude
 
 ---
 
-## Quick Reference: MSApps Account Mapping
+## Root Cause Summary
 
-| Side | Account | UUID |
-|------|---------|------|
-| Claude Desktop App (correct) | ms.apps@msapps.mobi | `da5d00b9-5ca9-40ea-a8b5-5052603ff35b` |
-| Chrome extension (correct) | ms.apps@msapps.mobi | `da5d00b9-5ca9-40ea-a8b5-5052603ff35b` |
-| Chrome extension (**wrong/old**) | msmobileapps@gmail.com | `22a74de5-a2af-47b2-b30e-eab1eb168f03` |
-
-Bridge URL: `wss://bridge.claudeusercontent.com/chrome/{UUID}` — both sides must share the same UUID.
-
----
-
-## Root Cause Summary (diagnosed April 2026)
-
-Desktop App switched accounts (Apr 2) to `ms.apps@msapps.mobi`. Chrome extension kept old credentials (`msmobileapps@gmail.com`). Bridge namespaces don't overlap → discovery found nothing → `discoveryComplete=true` got permanently stuck. Fix: log out extension → sign Claude.ai into correct account via magic link → extension re-authenticates via OAuth → restart Desktop App.
+The most common cause is an account switch: the Desktop App and the Chrome extension are signed in as different Claude accounts. The bridge WebSocket is namespaced per user, so the two sides never find each other and discovery stays permanently stuck. Fix: sign the extension out, sign claude.ai in with the Desktop account, sign the extension back in, then restart the Desktop App (with the user's OK).
