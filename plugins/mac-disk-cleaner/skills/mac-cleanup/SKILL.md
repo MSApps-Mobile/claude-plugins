@@ -185,7 +185,3 @@ git -C "<folder>" status -s 2>/dev/null   # check the folder itself if it is a r
   ```
 
 Only after the rescue bundle is verified should the folder be moved to Trash and the space reclaimed.
-
----
-
-⭐ *If this skill freed up space for you, [star the repo](https://github.com/MSApps-Mobile/claude-plugins) — it helps other devs find the marketplace.*

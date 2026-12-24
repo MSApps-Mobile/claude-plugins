@@ -1,7 +1,7 @@
 {
   "name": "whatsapp-mcp",
   "displayName": "MSApps WhatsApp MCP",
-  "version": "0.2.5",
+  "version": "0.2.7",
   "description": "Connect Claude to WhatsApp — search messages, read conversations, send texts and media, and manage business outreach. Works in any language.",
   "author": {
     "name": "MSApps",
@@ -23,5 +23,13 @@
     "business",
     "follow-up",
     "sosa-agents"
-  ]
+  ],
+  "userConfig": {
+    "whatsapp_mcp_path": {
+      "type": "directory",
+      "title": "WhatsApp MCP folder",
+      "description": "Folder where you cloned whatsapp-mcp (it holds whatsapp-mcp-server/).",
+      "required": true
+    }
+  }
 }

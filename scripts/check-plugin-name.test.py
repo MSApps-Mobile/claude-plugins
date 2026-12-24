@@ -2,7 +2,7 @@
 """
 Trello ZfYaOKs4 - the negative control for check-plugin-name.sh.
 
-The guard is the one shell copy of the plugin-name rule (^[a-z0-9-]+$) that the
+The guard is the one shell copy of the plugin-name rule (^[a-z0-9][a-z0-9-]*$) that the
 validate and tests jobs run first, on a name that comes from the PR's own file
 paths. A guard whose refuse branch has never been executed proves nothing, so
 this runs it on good names (must exit 0) and hostile names (must exit 1 and
@@ -30,6 +30,11 @@ GOOD = [
 
 HOSTILE = [
     ("empty", ""),
+    ("leading dash option-like", "-rf"),
+    ("leading double dash", "--help"),
+    ("dash alone", "-"),
+    ("double dash alone", "--"),
+    ("leading dash then name", "-a"),
     ("path traversal", "../x"),
     ("dotdot", ".."),
     ("dot", "."),
@@ -87,6 +92,10 @@ for name in GOOD:
 for label, name in HOSTILE:
     expect(f"hostile {label} {name!r}", [name], 1)
 
+# A leading-dash name reaches the guard as a plain argument (bash does not parse
+# arguments after the script path as its own options), so the guard must refuse it.
+expect("end-of-options marker then name", ["--", "--help"], 1)
+
 # The guard also refuses a wrong argument count.
 expect("no argument", [], 1)
 expect("two arguments", ["a", "b"], 1)
@@ -94,4 +103,4 @@ expect("two arguments", ["a", "b"], 1)
 if failures:
     print(f"\n{len(failures)} case(s) misbehaved: {', '.join(failures)}")
     sys.exit(1)
-print(f"\nall {len(GOOD) + len(HOSTILE) + 2} cases behaved as declared")
+print(f"\nall {len(GOOD) + len(HOSTILE) + 3} cases behaved as declared")

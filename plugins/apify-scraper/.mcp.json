@@ -3,7 +3,8 @@
     "apify": {
       "command": "npx",
       "args": [
-        "tsx",
+        "--yes",
+        "tsx@4.19.2",
         "${CLAUDE_PLUGIN_ROOT}/servers/apify/src/index.ts"
       ],
       "env": {

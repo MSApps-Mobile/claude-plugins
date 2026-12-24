@@ -16,7 +16,7 @@ npm install @opsagents/shopify-sdk
 import { createAdminClient } from "@opsagents/shopify-sdk";
 
 const admin = createAdminClient({
-  shopDomain: "your-store.myshopify.com",
+  shopDomain: "<handle>.myshopify.com",
   accessToken: "shpat_xxxxx",
 });
 
@@ -44,7 +44,7 @@ import { createStorefrontClient } from "@opsagents/shopify-sdk";
 const storefrontToken = await loadSecret("shopify-storefront-token");
 
 const storefront = createStorefrontClient({
-  shopDomain: "your-store.myshopify.com",
+  shopDomain: "<handle>.myshopify.com",
   storefrontToken,
 });
 

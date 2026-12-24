@@ -23,6 +23,10 @@ Not a violation:
     minor or major step (x.y'.0 with y' > y, or x'.0.0 with x' > x) to exactly that version. The
     trailer is in the git history, so every such release is reviewable. Note
     release.yml still patch-bumps on merge, so the release ships as x.(y+1).1.
+  - one directory-package pin: plugin.json `token-efficiency-audit` `1.0.6` →
+    `1.0.7` when a commit carries `Directory-Pin: token-efficiency-audit 1.0.7`.
+    A Release-Bump trailer still does not authorize a patch. release.yml still
+    patch-bumps on merge.
 
 Comparing against the merge base, not the tip of main, keeps the release bot's
 own `chore(release)` commits on main from reading as a change the PR made.
@@ -44,6 +48,14 @@ PLUGIN_JSON = re.compile(r"^plugins/([^/]+)/\.claude-plugin/plugin\.json$")
 MANIFEST = ".claude-plugin/marketplace.json"
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 TRAILER = re.compile(r"^Release-Bump:\s*(\S+)\s+(\S+)\s*$", re.M)
+# Directory submission pin. release.yml owns ordinary patch bumps, and a
+# Release-Bump trailer still does not authorize one (see is_minor_or_major_step).
+# This single transition is the exception: the Claude directory package for
+# token-efficiency-audit is version 1.0.7, so the PR must set that version
+# itself. It applies only when a commit in the PR carries
+# `Directory-Pin: token-efficiency-audit 1.0.7`. Merging still patch-bumps.
+DIRECTORY_PIN = ("token-efficiency-audit", "1.0.6", "1.0.7")
+DIRECTORY_PIN_TRAILER = re.compile(r"^Directory-Pin:\s*(\S+)\s+(\S+)\s*$", re.M)
 
 # One mapping from a manifest entry to its plugin directory: marketplace-versions.py.
 _spec = importlib.util.spec_from_file_location(
@@ -107,19 +119,28 @@ def is_minor_or_major_step(old, new):
     return np_ == 0 and ((nm == om and nn > on) or (nm > om and nn == 0))
 
 
-def overrides(root, merge_base, head_rev):
-    """{(plugin, version)} named by Release-Bump trailers in merge_base..head."""
-    msgs = git(root, "log", "--format=%B", f"{merge_base}..{head_rev}")
-    return set(TRAILER.findall(msgs))
+def commit_messages(root, merge_base, head_rev):
+    return git(root, "log", "--format=%B", f"{merge_base}..{head_rev}")
+
+
+def directory_pin_ok(name, old, new, messages):
+    """True only for the one directory-package pin named in a commit trailer."""
+    plugin, base_version, head_version = DIRECTORY_PIN
+    if (name, old, new) != (plugin, base_version, head_version):
+        return False
+    return (plugin, head_version) in set(DIRECTORY_PIN_TRAILER.findall(messages))
 
 
 def audit(root, base_rev, head_rev):
     merge_base = git(root, "merge-base", base_rev, head_rev).strip()
-    approved = overrides(root, merge_base, head_rev)
+    messages = commit_messages(root, merge_base, head_rev)
+    approved = set(TRAILER.findall(messages))
     hits = []
     head_plugins = plugin_versions(root, head_rev)
     for name, old, new in changed(plugin_versions(root, merge_base), head_plugins):
         if (name, new) in approved and is_minor_or_major_step(old, new):
+            continue
+        if directory_pin_ok(name, old, new, messages):
             continue
         hits.append(("plugin.json", name, old, new))
     for name, old, new in changed(manifest_versions(root, merge_base), manifest_versions(root, head_rev)):
