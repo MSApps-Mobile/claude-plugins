@@ -72,22 +72,36 @@ idle. An idle reading at coarse resolution is weak evidence.
 
 ## Step 2 — Read the verdict honestly
 
-Cross the GPU numbers against the memory numbers. This table is the whole
-intellectual content of the skill, because three of its four rows mean "the
-GPU is not your problem":
+Cross the GPU numbers against the memory numbers. Every value below is a
+line `gpu-sample.sh` prints; nothing here needs a free *percentage*, which the
+sampler deliberately does not print (see Traps).
 
-| GPU device util | Memory free / swap | What is actually happening |
+First name the memory state from the `UNIFIED MEMORY CONTEXT` block. Check
+the rows top to bottom and take the first that matches:
+
+| Memory state | Sampler lines that decide it |
+|---|---|
+| **Thrashing** | `swap change` says `swap growing` (more than +100 MB over the window), or `swap pressure` is 90% of ceiling or more |
+| **Tight** | `truly free RAM` + `reclaimable` together under 1 GB, and swap not growing |
+| **Healthy** | anything else. This includes `truly free RAM` near zero with gigabytes `reclaimable` and swap `none` or `not growing`: macOS keeps free RAM low on purpose, and reclaimable pages are cache it drops on demand. Example: 0.09 GB free, 4.90 GB reclaimable, no swap in use is **healthy**. |
+
+Then read the verdict. This table is the whole intellectual content of the
+skill, because most of its rows mean "the GPU is not your problem":
+
+| GPU `device util` mean | Memory state | What is actually happening |
 |---|---|---|
-| Sustained **>60%** | healthy (free >20%, swap stable) | **Genuine GPU congestion.** Go to Step 3. |
-| Sustained **>60%** | free <15%, swap growing | **Unified memory exhaustion.** The GPU is contending with swap thrash. Relieving memory usually fixes the GPU number for free. |
-| **<20%** | free <15%, swap growing | **Not a GPU problem at all.** This is memory pressure that *feels* like graphics lag because the compositor is waiting on swap. Say so plainly and treat the memory. |
-| **<20%** | healthy | **Not congestion.** Look at CPU contention, disk I/O, or thermals instead. Don't kill anything on GPU grounds. |
+| **60% or more** | healthy or tight | **Genuine GPU congestion.** Go to Step 3. |
+| **60% or more** | thrashing | **Unified memory exhaustion.** The GPU is contending with swap thrash. Relieving memory usually fixes the GPU number for free. |
+| **20% to 60%** | any | **Inconclusive.** Sample again during the symptom, at `0.5` s, before acting. If it stays in this band, report the numbers and treat whatever the memory state says. |
+| **Under 20%** | thrashing | **Not a GPU problem at all.** This is memory pressure that *feels* like graphics lag because the compositor is waiting on swap. Say so plainly and treat the memory. |
+| **Under 20%** | tight | **Not a GPU problem; memory is near the edge but not swapping yet.** Say so, and offer to close memory-heavy apps the user is not using. Don't kill anything on GPU grounds. |
+| **Under 20%** | healthy | **Not congestion.** Look at CPU contention, disk I/O, or thermals instead. Don't kill anything on GPU grounds. |
 
 Two numbers to weigh alongside the table:
 
-- **Swap used vs. total.** Swap near its ceiling with pageouts climbing is the
-  single strongest signal that memory, not the GPU, is the bottleneck.
-- **`Alloc system memory`** from the sampler is the GPU's slice of unified
+- **`swap pressure` near its ceiling.** At 90% or more, memory, not the GPU,
+  is the bottleneck, whatever the other lines say.
+- **`allocated`** in the `GPU MEMORY` block is the GPU's slice of unified
   memory. A large allocation with near-zero utilization is normal — allocation
   is not consumption, so never convict a process on allocation alone.
 
@@ -110,8 +124,8 @@ runtimes, media daemons. Its CPU column ranks candidates; it does not convict
 them.
 
 To actually convict a suspect, **bisect**: quiet the top candidate (close the
-window, pause the render, quit the app), re-run `gpu-sample.sh`, and see
-whether utilization drops. One confirmed culprit beats four plausible ones.
+window, pause the render, quit the app, after the user says yes; see Hard
+gates), re-run `gpu-sample.sh`, and see whether utilization drops. One confirmed culprit beats four plausible ones.
 
 Two attribution notes that save time:
 
@@ -128,13 +142,16 @@ Two attribution notes that save time:
 
 Work down this ladder and stop as soon as the numbers recover. Every rung
 costs the user more than the one above it, so earning the cheap win first is
-the whole point.
+the whole point. **Every rung is proposed first and done only after the user
+says yes** (see Hard gates): name what you will quit, kill or change and what
+it costs, then wait.
 
 1. **Quit idle GPU clients.** Extra browser windows, Preview, QuickLook,
-   idle video calls. Free, instant, reversible.
+   idle video calls. Cheap, instant, reversible, once the user confirms.
 2. **Kill a respawnable GPU helper.** Browser GPU processes
    (`Chrome Helper (GPU)`, `com.apple.WebKit.GPU`) respawn clean and cost the
-   user nothing but a repaint. Safe rung; often sufficient.
+   user nothing but a repaint. A low-cost rung, often sufficient; still
+   confirmed first, because a page mid-render or a video call can stall.
 3. **Reduce display load.** Drop to a native (unscaled) resolution, lower the
    refresh rate, or disconnect a secondary panel. Reversible and effective
    when the compositor is the load.
@@ -149,11 +166,17 @@ the whole point.
 
 ## Hard gates — confirm with a human first
 
+- **Measuring is the only thing you do without asking.** Every relief step
+  that quits an app, kills a process (respawnable helpers included), changes
+  a display or app setting, clears a cache, or restarts WindowServer is
+  proposed to the user and done only after they confirm. This is the same
+  promise the plugin README makes.
 - **Never restart WindowServer without explicit confirmation.** It force-logs
   the user out immediately and destroys unsaved work in every open app. It is
   a last resort, not a troubleshooting step. Ask, name the cost, wait.
 - **Never kill a process holding unsaved user work** — editors, design tools,
-  video projects — without asking, however good a suspect it looks.
+  video projects — however good a suspect it looks. When you ask, say plainly
+  that unsaved work in it will be lost.
 - **Never kill `kernel_task`.** It is the thermal governor. High
   `kernel_task` means the machine is protecting itself from heat; treat the
   heat.
@@ -167,8 +190,9 @@ These are verified on this hardware and each one has burned someone:
   around it — the bundled scripts already do.
 - **The Metal cache is not in `~/Library/Caches`.** `~/Library/Caches/com.apple.metal*`
   does not exist. The real path is `$(getconf DARWIN_USER_CACHE_DIR)com.apple.metal`.
-  Confirm it exists before clearing, and expect it to be small (single-digit
-  MB) — clearing it is a correctness fix, never a space win.
+  Confirm it exists before clearing, and expect it to be small (tens of MB;
+  92 MB was measured on one Mac) — clearing it is a correctness fix, never a
+  space win.
 - **`pmset -g therm` reports nothing on Apple Silicon.** It is largely an
   Intel-era interface. Its silence is not evidence of healthy thermals; use
   fan noise, sustained load, and `kernel_task` instead.
@@ -203,7 +227,9 @@ These are verified on this hardware and each one has burned someone:
   compressor and buys seconds. Don't reach for it.
 - **One sample window is not a measurement.** Utilization on the same idle
   machine has read 32% in one window and 4.9% in the next, minutes apart.
-  Sample twice before declaring a verdict either way.
+  Sample twice before declaring a verdict either way. (The sampler's
+  `swap change` line already compares swap at the start and end of one
+  window, so the swap trend needs no second run.)
 
 ## Report back
 
@@ -213,9 +239,10 @@ short — the user wants to know if their Mac is okay:
 ```
 Verdict:  <genuine GPU congestion | memory pressure, not GPU | not congestion>
 Evidence: GPU <mean>% mean / <max>% peak, GPU mem <N> GB allocated
-          system memory free <N>%, swap <used>/<total>
+Memory:   <healthy | tight | thrashing>: truly free <N> GB, reclaimable <N> GB,
+          swap <used>/<total> MB (<N>% of ceiling, or none), <+N> MB over the window
 Culprit:  <process/display, and how it was confirmed — or "none confirmed">
-Actions:  <what was quit/killed/changed, or "none needed">
+Actions:  <what was quit/killed/changed with the user's yes, or "none needed">
 After:    GPU <mean>% mean  (was <mean>%)
 Left for you: <anything gated or needing a human decision>
 ```

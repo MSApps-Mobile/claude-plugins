@@ -1,7 +1,12 @@
 # Relief Playbook
 
 Read this once the verdict from SKILL.md Step 2 is anything other than a
-clean quick win. Contents:
+clean quick win. The rule from SKILL.md's Hard gates holds on every page
+here: measuring is the only thing done without asking. Every step below that
+quits an app, kills a process (respawnable helpers included), changes a
+setting or clears a cache is proposed to the user and done only after they
+confirm. "Safe to kill" below means "cheap for the user once they say yes",
+never "kill without asking". Contents:
 
 1. [Memory pressure path](#1-memory-pressure-path) — when the GPU is innocent
 2. [Per-app relief](#2-per-app-relief) — browsers, Electron, calls, design, video, ML
@@ -19,14 +24,18 @@ rather than a dead end. On Apple Silicon there is no separate VRAM — every GB
 an app holds is a GB the GPU cannot use, and once swap starts thrashing the
 compositor waits on disk and the machine *feels* graphically broken.
 
-Confirm before treating:
+Confirm before treating. `gpu-sample.sh` already printed the numbers the
+verdict rests on: `truly free RAM` and `reclaimable` in GB, `swap pressure`
+against the ceiling, and `swap change` over the window. Add the biggest
+resident processes:
 
 ```bash
-memory_pressure | tail -6           # free percentage
-sysctl -n vm.swapusage              # used vs total — near-ceiling is the tell
-vm_stat | head -8                   # pageins/pageouts climbing?
 ps -Aceo pid,rss,comm -m | head -15 # biggest resident processes
+vm_stat | head -8                   # pageins/pageouts climbing?
 ```
+
+Do not lead with `memory_pressure`'s free percentage: it counts reclaimable
+pages as free and reads comfortable on a machine that is thrashing.
 
 Read swap as a *trend*, not a level. macOS uses swap freely and healthily;
 what matters is swap pinned near its ceiling with pageouts still climbing.
@@ -47,7 +56,7 @@ precisely *because* memory has been pushed into swap, so ranking by RSS
 under-reports the true cost. Count the *fleet* — total process count,
 duplicate helper processes per session — rather than hunting one fat process.
 
-Relief, cheapest first:
+Relief, cheapest first, each step proposed and confirmed with the user:
 
 1. Quit the largest resident processes the user is not actively using. Ranked
    by RSS, not by name — intuitions about which app is "heavy" are often wrong.
@@ -73,7 +82,8 @@ about a symptom; you owe them the cause.
 - Chrome's own Task Manager (Window → Task Manager) *does* show per-process
   GPU memory — one of the few places you can get real per-process attribution.
   Use it to identify the offending tab, then close that tab specifically.
-- Killing `Chrome Helper (GPU)` is safe; it respawns and the window repaints.
+- Killing `Chrome Helper (GPU)` is low cost once the user agrees; it respawns
+  and the window repaints.
 - Persistent fix if one profile reliably drives load: turn off "Use graphics
   acceleration when available" in Settings → System. Costs some scroll
   smoothness, buys back the GPU.
@@ -101,7 +111,8 @@ about a symptom; you owe them the cause.
 
 - Large boards with many components re-render continuously. Closing unused
   tabs and collapsing complex frames helps immediately.
-- `figma_agent` running with the app closed is safe to kill.
+- `figma_agent` running with the app closed is low cost to kill, once the
+  user agrees.
 
 ### Video and ML runtimes
 
@@ -151,7 +162,8 @@ du -sh "$MTL"
 
 Clear it only for suspected corruption — visual artifacts, or one app
 misbehaving right after an OS or GPU-driver update. It is not a general
-speedup, and it is not a disk-space win (expect single-digit MB).
+speedup, and it is not a disk-space win (expect tens of MB; 92 MB was
+measured on one Mac).
 
 ```bash
 rm -rf "$(getconf DARWIN_USER_CACHE_DIR)com.apple.metal"

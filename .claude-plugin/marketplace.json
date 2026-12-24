@@ -1349,8 +1349,7 @@
         "claude-code"
       ],
       "author": {
-        "name": "MSApps",
-        "email": "michal@msapps.mobi"
+        "name": "MSApps"
       },
       "homepage": "https://msapps.mobi/plugins",
       "repository": "https://github.com/MSApps-Mobile/claude-plugins",

@@ -14,9 +14,37 @@ set -uo pipefail
 DURATION=${1:-10}
 INTERVAL=${2:-1}
 
-# A zero or negative interval would spin the loop with no delay and divide by
-# zero below; fall back to 1s rather than failing in the user's face.
-awk -v i="$INTERVAL" 'BEGIN { exit (i+0 > 0) ? 0 : 1 }' || INTERVAL=1
+# Both arguments must be plain positive numbers (10, 0.5). Anything else, such
+# as "1x", would pass awk's numeric coercion and then make every `sleep` fail,
+# and a zero interval would spin the loop with no delay. Fall back to the
+# default rather than failing in the user's face, and say so.
+is_number() { [[ "$1" =~ ^([0-9]+\.?[0-9]*|\.[0-9]+)$ ]]; }
+if ! is_number "$DURATION" || ! awk -v d="$DURATION" 'BEGIN { exit (d+0 > 0) ? 0 : 1 }'; then
+  echo "WARN: duration '$DURATION' is not a positive number; using 10" >&2
+  DURATION=10
+fi
+if ! is_number "$INTERVAL" || ! awk -v i="$INTERVAL" 'BEGIN { exit (i+0 > 0) ? 0 : 1 }'; then
+  echo "WARN: interval '$INTERVAL' is not a positive number; using 1" >&2
+  INTERVAL=1
+fi
+
+# Swap figures in MB from `sysctl vm.swapusage`
+# ("total = 2048.00M  used = 1024.50M  free = 1023.50M  (encrypted)").
+# Prints "<total> <used>", or nothing when sysctl cannot be read.
+read_swap() {
+  sysctl -n vm.swapusage 2>/dev/null | awk '{
+    for (i = 1; i < NF; i++) {
+      if ($i == "total" || $i == "used") {
+        v = $(i+2); mult = 1
+        if (v ~ /G$/) mult = 1024
+        sub(/[MG]$/, "", v)
+        if ($i == "total") tot = v * mult; else used = v * mult
+        seen++
+      }
+    }
+    if (seen) printf "%.2f %.2f\n", tot + 0, used + 0
+  }'
+}
 
 read_stats() {
   ioreg -r -d 1 -w 0 -c IOAccelerator 2>/dev/null \
@@ -51,6 +79,10 @@ COUNT=$(awk -v d="$DURATION" -v i="$INTERVAL" 'BEGIN {
   if (n < 1) n = 1
   print n
 }')
+
+# Swap at the start of the window, so the report can say whether swap grew
+# while we watched. One swap reading is a level; two make a trend.
+swap_start=$(read_swap)
 
 for _ in $(seq 1 "$COUNT"); do
   s=$(read_stats)
@@ -118,17 +150,27 @@ END {
 }'
 
 swapusage=$(sysctl -n vm.swapusage 2>/dev/null)
+swap_end=$(read_swap)
 echo "swap               : ${swapusage:-unknown}"
-echo "$swapusage" | awk '{
-  for (i=1;i<=NF;i++) {
-    if ($i=="total")  { gsub(/M/,"",$(i+2)); tot=$(i+2) }
-    if ($i=="used")   { gsub(/M/,"",$(i+2)); used=$(i+2) }
-  }
-  if (tot>0) {
-    pct = used*100.0/tot
+# `tot + 0` forces a numeric comparison. Without it awk compares the field as
+# text, "0.00" > "0" is true, and a Mac with no swap in use died here with
+# "division by zero" (card FyPMGAGZ).
+awk -v s="$swap_start" -v e="$swap_end" 'BEGIN {
+  if (e == "") { print "swap pressure      : unknown (vm.swapusage unreadable)"; exit }
+  split(e, ea, " "); tot = ea[1] + 0; used = ea[2] + 0
+  if (tot > 0) {
+    pct = used * 100.0 / tot
     printf "swap pressure      : %.0f%% of ceiling", pct
-    if (pct>=90) print "   <-- CRITICAL: memory is the bottleneck, not the GPU"
-    else if (pct>=70) print "   <-- elevated"
+    if (pct >= 90) print "   <-- CRITICAL: memory is the bottleneck, not the GPU"
+    else if (pct >= 70) print "   <-- elevated"
     else print ""
+  } else {
+    print "swap pressure      : none (no swap in use)"
+  }
+  if (s != "") {
+    split(s, sa, " ")
+    printf "swap change        : %+.0f MB over the window", used - (sa[2] + 0)
+    if (used - (sa[2] + 0) > 100) print "   <-- swap growing"
+    else print "   (not growing)"
   }
 }'

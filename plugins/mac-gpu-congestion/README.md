@@ -7,7 +7,7 @@ Diagnose and relieve GPU congestion on Apple Silicon Macs (M1 and later): stutte
 - **Measures before it touches anything.** Two bundled scripts read GPU utilization and GPU memory from `ioreg`, with no `sudo`.
 - **Attributes the load.** Lists the GPU client processes, the connected displays and the Metal shader cache size.
 - **Tells you when it is not the GPU.** On Apple Silicon the GPU shares one memory pool with everything else, and the most common finding is memory pressure, not the GPU.
-- **Relieves least-destructive-first**, then re-measures. It asks before quitting any app that may hold unsaved work.
+- **Relieves least-destructive-first**, then re-measures. Every relief step is proposed and confirmed with you first.
 
 ## Installation
 
@@ -38,7 +38,7 @@ You can also just say "my Mac is laggy" or "the GPU is maxed"; the skill trigger
 
 ## Safety
 
-Read-only measurement by default. Any relief step that quits an app, or restarts WindowServer, is proposed and confirmed with you first. Nothing leaves your machine.
+Read-only measurement by default: measuring is the only thing it does without asking. Every relief step that quits an app, kills a process (respawnable helpers included), changes a display or app setting, clears a cache, or restarts WindowServer is proposed and confirmed with you first. Nothing leaves your machine.
 
 ## License
 
