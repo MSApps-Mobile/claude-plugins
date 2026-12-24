@@ -121,18 +121,21 @@ c.commit()
 PYEOF
 
 # UV_NO_CONFIG: a user-level uv.toml on this host must not shape the run.
-UV_NO_CONFIG=1 python3 - "$UV" "$WORK/plugin" "$WORK/bridge" <<'PYEOF'
-import json, os, select, subprocess, sys, time
+UV_NO_CONFIG=1 python3 - "$UV" "$WORK/plugin" "$WORK/bridge" "$WORK/server.stderr" <<'PYEOF'
+import json, os, select, signal, subprocess, sys, time
 
-uv, root, bridge = sys.argv[1:4]
+uv, root, bridge, errpath = sys.argv[1:5]
 srv = json.load(open(os.path.join(root, ".mcp.json")))["mcpServers"]["whatsapp"]
 sub = lambda s: s.replace("${CLAUDE_PLUGIN_ROOT}", root).replace("${user_config.whatsapp_mcp_path}", bridge)
 args = [sub(a) for a in srv["args"]]
 env = dict(os.environ)
 env.update({k: sub(v) for k, v in srv.get("env", {}).items()})
 print("launch:", "uv", " ".join(srv["args"]))
-p = subprocess.Popen([uv] + args, cwd=os.path.expanduser("~"), env=env,
-                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+# uv runs the server as a child and does not pass SIGKILL on, and the server does not
+# exit when stdin closes: start it in its own process group and kill the whole group.
+errf = open(errpath, "wb")
+p = subprocess.Popen([uv] + args, cwd=os.path.expanduser("~"), env=env, start_new_session=True,
+                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errf)
 
 def send(m):
     p.stdin.write((json.dumps(m) + "\n").encode()); p.stdin.flush()
@@ -191,11 +194,16 @@ try:
 except SystemExit as e:
     print(e)
 finally:
-    p.kill()
     try:
-        err = p.communicate(timeout=10)[1].decode(errors="replace")
-    except Exception:
-        err = ""
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        p.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+    errf.close()
+    err = open(errpath, "rb").read().decode(errors="replace")
     if rc:
         print("server stderr (tail):\n" + "\n".join(err.splitlines()[-25:]))
 sys.exit(rc)
