@@ -32,10 +32,10 @@ afterEach(() => {
 describe("storefrontGraphQL shop-domain validation", () => {
   const hostile = [
     "evil.example.com",
-    "attacker.com/x.myshopify.com",
-    "shop.myshopify.com.evil.com",
-    "a b.myshopify.com",
-    "http://shop.myshopify.com",
+    "attacker.com/example-placeholder-000.myshopify.com",
+    "example-placeholder-000.myshopify.com.evil.com",
+    "a example-placeholder-000.myshopify.com",
+    "http://example-placeholder-000.myshopify.com",
   ];
 
   it.each(hostile)("rejects %s without any network call", async (shop) => {
@@ -57,18 +57,18 @@ describe("storefrontGraphQL shop-domain validation", () => {
     const data = await storefrontGraphQL(
       "{ shop { name } }",
       { a: 1 },
-      { shop: "demo-shop.myshopify.com", storefrontToken: "sf-token" }
+      { shop: "example-placeholder-000.myshopify.com", storefrontToken: "sf-token" }
     );
     expect(data).toEqual({ shop: { name: "Demo" } });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://demo-shop.myshopify.com/api/2026-10/graphql.json");
+    expect(url).toBe("https://example-placeholder-000.myshopify.com/api/2026-10/graphql.json");
     expect(init.headers["X-Shopify-Storefront-Access-Token"]).toBe("sf-token");
     expect(JSON.parse(init.body)).toEqual({ query: "{ shop { name } }", variables: { a: 1 } });
   });
 
   it("requires a storefront token", async () => {
     await expect(
-      storefrontGraphQL("{ x }", {}, { shop: "demo-shop.myshopify.com" })
+      storefrontGraphQL("{ x }", {}, { shop: "example-placeholder-000.myshopify.com" })
     ).rejects.toThrow(/requires a token/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe("storefrontGraphQL shop-domain validation", () => {
 describe("adminGraphQL", () => {
   it("fails fast when the admin token is missing", async () => {
     await expect(
-      adminGraphQL("{ shop { name } }", {}, { shop: "demo-shop.myshopify.com" })
+      adminGraphQL("{ shop { name } }", {}, { shop: "example-placeholder-000.myshopify.com" })
     ).rejects.toThrow(AdminError);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -87,11 +87,11 @@ describe("adminGraphQL", () => {
     const data = await adminGraphQL(
       "{ shop { name } }",
       { v: true },
-      { shop: "demo-shop.myshopify.com", adminToken: "adm", apiVersion: "2026-10" }
+      { shop: "example-placeholder-000.myshopify.com", adminToken: "adm", apiVersion: "2026-10" }
     );
     expect(data).toEqual({ shop: { name: "Demo" } });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://demo-shop.myshopify.com/admin/api/2026-10/graphql.json");
+    expect(url).toBe("https://example-placeholder-000.myshopify.com/admin/api/2026-10/graphql.json");
     expect(init.method).toBe("POST");
     expect(init.headers["X-Shopify-Access-Token"]).toBe("adm");
   });
@@ -99,14 +99,14 @@ describe("adminGraphQL", () => {
   it("surfaces GraphQL errors as AdminError", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ errors: [{ message: "Field boom" }] }));
     await expect(
-      adminGraphQL("{ x }", {}, { shop: "demo-shop.myshopify.com", adminToken: "adm" })
+      adminGraphQL("{ x }", {}, { shop: "example-placeholder-000.myshopify.com", adminToken: "adm" })
     ).rejects.toThrow(/Field boom/);
   });
 
   it("does not retry a 4xx response", async () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 401 }));
     await expect(
-      adminGraphQL("{ x }", {}, { shop: "demo-shop.myshopify.com", adminToken: "adm" })
+      adminGraphQL("{ x }", {}, { shop: "example-placeholder-000.myshopify.com", adminToken: "adm" })
     ).rejects.toMatchObject({ statusCode: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
