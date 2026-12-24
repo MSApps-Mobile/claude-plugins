@@ -1,0 +1,31 @@
+{
+  "name": "health-vietnam",
+  "displayName": "Health Vietnam Clinical Reference",
+  "version": "1.2.0",
+  "description": "Zero-auth, Zero-PHI evidence-based clinical reference plugin powered by Health Vietnam's Remote MCP server: 60 browser-private clinical calculators, 52 health quizzes across 28 specialties, 134,700+ Vietnam medical & BHYT facilities, and multilingual medical Q&A workflows.",
+  "author": {
+    "name": "Health Vietnam",
+    "url": "https://healthvietnam.com"
+  },
+  "homepage": "https://healthvietnam.com",
+  "documentationUrl": "https://github.com/healthvietnam/healthvietnam.com#readme",
+  "supportUrl": "https://github.com/healthvietnam/healthvietnam.com/issues",
+  "repository": "https://github.com/healthvietnam/healthvietnam.com",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "health",
+    "clinical-calculators",
+    "medical-reference",
+    "vietnam-healthcare",
+    "zero-phi",
+    "multilingual",
+    "mcp",
+    "sosa-agents"
+  ],
+  "mcpServers": {
+    "health-vietnam": {
+      "type": "http",
+      "url": "https://healthvietnam.com/mcp"
+    }
+  }
+}
