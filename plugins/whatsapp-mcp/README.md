@@ -87,13 +87,13 @@ All memory data is stored in your private Notion workspace. Nothing is shared ex
 Before installing this plugin, you need to set up the WhatsApp MCP bridge on your machine:
 
 1. **Go** (1.21+) — `brew install go`
-2. **Python + UV** — `brew install uv`. The plugin starts the server with `uv run --frozen`, so it installs exactly what the bridge's `uv.lock` pins and never re-resolves versions. Clone the bridge (Setup below) and keep its `whatsapp-mcp-server/uv.lock` in place; if that file is missing, run `git restore uv.lock` inside `whatsapp-mcp-server/`, or re-clone the bridge. Do not run `uv lock`: it re-resolves to a newer `mcp`, and the server then exits with `ModuleNotFoundError: No module named 'mcp.server.fastmcp'`.
+2. **UV** — `brew install uv`. The Python MCP server ships **inside this plugin** (`server/`, from upstream `lharries/whatsapp-mcp`, MIT; see [`server/UPSTREAM.md`](server/UPSTREAM.md)). The plugin starts it with `uv run --directory ${CLAUDE_PLUGIN_ROOT}/server --python 3.11 --frozen main.py`, so it installs exactly what the bundled `uv.lock` pins and never re-resolves versions; uv fetches Python 3.11 itself if you do not have it. The plugin never runs the `whatsapp-mcp-server/` folder of your clone.
 3. **FFmpeg** (optional, for voice messages) — `brew install ffmpeg`
 ## Setup
 
 ### 1. Clone the WhatsApp MCP bridge (upstream dependency)
 
-Credit: [`lharries/whatsapp-mcp`](https://github.com/lharries/whatsapp-mcp) — the bridge this plugin talks to. Do this **after** the marketplace install above.
+Credit: [`lharries/whatsapp-mcp`](https://github.com/lharries/whatsapp-mcp) — the bridge this plugin talks to, and the source of the bundled MCP server. Do this **after** the marketplace install above. You only build and run the Go bridge from this clone; the plugin reads its message store at `whatsapp-bridge/store/messages.db`.
 
 ```bash
 git clone https://github.com/lharries/whatsapp-mcp.git ~/whatsapp-mcp
@@ -111,7 +111,7 @@ On first run, scan the QR code with WhatsApp (Settings → Linked Devices → Li
 
 ### 3. Point the plugin at your clone
 
-When you enable the plugin, Claude asks for the **WhatsApp MCP folder**. Enter the folder you cloned in step 1 (for example `~/whatsapp-mcp`). No environment variable or shell profile edit is needed.
+When you enable the plugin, Claude asks for the **WhatsApp MCP folder**. Enter the folder you cloned in step 1 (for example `~/whatsapp-mcp`), the one that holds `whatsapp-bridge/`. No environment variable or shell profile edit is needed.
 
 ### 4. Confirm the marketplace plugin is installed
 
@@ -139,7 +139,7 @@ Works in any language. Includes Hebrew and English templates for business outrea
 The plugin connects to WhatsApp through a two-component bridge:
 
 - **Go Bridge** (`whatsapp-bridge`) — Connects to WhatsApp Web via the whatsmeow library, stores messages in SQLite, exposes a REST API on port 8080.
-- **Python MCP Server** (`whatsapp-mcp-server`) — FastMCP server that wraps the bridge API and provides tools to Claude via stdio transport.
+- **Python MCP Server** (bundled in this plugin at `server/`, from upstream `whatsapp-mcp-server`) — FastMCP server that wraps the bridge API and provides tools to Claude via stdio transport.
 - **Conversation Memory** — Private Notion database that stores contact profiles and learnings, queried before each conversation and updated after.
 
 ## Credits
