@@ -14,9 +14,8 @@ description: >
 
 This plugin's role is to provide real-time code intelligence boundaries
 for Kotlin projects. It is responsible for connecting Claude to the
-kotlin-language-server — a read-only code analysis tool with no side
-effects. Its objective is to surface diagnostics, navigation, and type
-information automatically.
+kotlin-language-server, a code analysis server. Its objective is to surface
+diagnostics, navigation, and type information automatically.
 
 ## Workflow
 
@@ -41,10 +40,18 @@ handling procedure.
 
 ## Confirmation Policy
 
-This plugin requires no human confirmation or approval gates because
-it is a purely read-only analysis tool — it cannot modify files, make
-network calls, or produce any side effects. All actions are autonomous
-and safe by design.
+This plugin adds no confirmation gate of its own: it is configuration that
+starts kotlin-language-server, and the server reports diagnostics,
+navigation and type information to Claude. It is not free of side effects:
+
+- It writes its index under `${CLAUDE_PLUGIN_DATA}/kotlin-lsp` (`.lsp.json`).
+- To resolve the classpath it runs the project's Gradle wrapper (or Maven
+  for a `pom.xml`), which runs the project's build scripts.
+- On first launch Gradle or Maven may download dependencies over the
+  network, using any repository credentials already configured.
+
+Use it on projects you trust. If the user opens a repo they did not write
+or review, say so before relying on the plugin.
 
 ## Prerequisites
 
