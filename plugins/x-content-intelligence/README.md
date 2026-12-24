@@ -54,11 +54,11 @@ None. No connector, account, or API key is needed.
 ## Usage
 
 ```
-/x-content-intelligence:insights <topic, account or community>
+/x-content-intelligence:insights <pasted posts or exported file>
 
 # Examples:
-/x-content-intelligence:insights what is trending in AI agents
-/x-content-intelligence:insights analyze this X community
+/x-content-intelligence:insights what themes are in these posts: <paste posts>
+/x-content-intelligence:insights analyze the export I attached
 
 /x-content-intelligence:write <topic> [format]
 

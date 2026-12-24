@@ -78,11 +78,11 @@ that apply removes exactly those five, and that every protected and ineligible p
 ## Usage
 
 ```
-/claude-folder-janitor:janitor [apply]
+/msapps-folder-janitor:janitor [apply]
 
 # Examples:
-/claude-folder-janitor:janitor
-/claude-folder-janitor:janitor apply
+/msapps-folder-janitor:janitor
+/msapps-folder-janitor:janitor apply
 ```
 
 With no argument it is a dry run that lists candidates and deletes nothing. Only the exact word `apply` deletes.
