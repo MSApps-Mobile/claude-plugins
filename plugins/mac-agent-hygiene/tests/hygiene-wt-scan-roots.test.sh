@@ -17,6 +17,7 @@
 #   status          worktrees_total equals the in-scope linked worktrees `git worktree list` reports (AC-4)
 #   plan            is read-only: every dir and every `git worktree list` entry survives it
 #   apply           removes exactly the planned ones; branch refs survive
+#   apply           re-validates a hand-written line for the busy worktree: refused a-process-is-inside
 #
 # Nothing here touches the real HOME: HOME is a fixture dir. lsof is optional (a /proc stub stands in on Linux; the cwd case SKIPs only with neither).
 # shellcheck disable=SC2015  # ok()/bad() always return 0, so A && ok || bad is safe here
@@ -93,8 +94,12 @@ find "$CODE" -exec touch -t 202001010000 {} + 2>/dev/null
 touch "$K_RECENT/wt-recent_work"
 
 # A process whose cwd is inside K_CWD. It runs on every OS: HYG_LSOF above lists it on macOS and Linux alike.
-(cd "$K_CWD" && exec sleep 300) & SLEEPER=$!; sleep 1
+(cd "$K_CWD" && exec sleep 300) & SLEEPER=$!
 LISTER_EMPTY=""; case "$HYG_LSOF" in "$FX/lsof-stub/lsof") [ -d /proc/self ] || LISTER_EMPTY=1;; esac
+# Wait for the lister to SEE the holder instead of a fixed `sleep 1` (card ba4yv8if AC-1): on a loaded
+# runner a fixed sleep can lose the race and false-fail; here a miss is a FAIL only after ~10 s of polling.
+holder_listed(){ "$HYG_LSOF" -n -P -d cwd -Fn 2>/dev/null | grep -qxF "n$K_CWD"; }
+if [ -z "$LISTER_EMPTY" ]; then i=0; until holder_listed || [ "$i" -ge 40 ]; do sleep 0.25; i=$((i+1)); done; else sleep 1; fi
 
 PLAN="$FX/plan.tsv"
 WT_BEFORE="$("$GITBIN" -C "$MAIN" worktree list --porcelain | grep -c '^worktree ')"
@@ -112,7 +117,7 @@ expect "$K_UNPUSHED"  "keep unpushed-commits"       "_worktrees unpushed"
 expect "$K_RECENT"    "keep touched-recently"       "_worktrees touched recently"
 expect "$K_SESSDIRTY" "keep dirty-uncommitted-work" "AC-2 wt/<session>/<wt> dirty"
 HOLDER_SEEN=""   # the apply-side keep below rests on this same fact: no visible holder, nothing keeps K_CWD
-if "$HYG_LSOF" -n -P -d cwd -Fn 2>/dev/null | grep -qxF "n$K_CWD"; then
+if holder_listed; then
   HOLDER_SEEN=1
   expect "$K_CWD" "keep a-process-is-inside" "_worktrees with a process cwd inside"
 elif [ -n "$LISTER_EMPTY" ]; then echo "SKIP - cwd-inside case (no lsof and no /proc on this host)"
@@ -144,6 +149,17 @@ ST_N="$(bash "$HYG" status 2>/dev/null | awk -F'\t' '$1=="worktrees_total"{print
 printf 'worktrees\t%s\nworktrees\t%s\n' "$CLONE" "$K_DIRTY" > "$FX/evil.tsv"
 OUT="$(bash "$HYG" apply "$FX/evil.tsv" 2>&1)"
 [ "$(printf '%s\n' "$OUT" | awk -F'\t' '$2=="refused"' | wc -l | tr -d ' ')" = 2 ] && ok "apply refuses clone and dirty" || bad "apply did not refuse both: $OUT"
+# The busy worktree goes through apply ITSELF (card ba4yv8if AC-2): plan keeps it, so it never reaches
+# real.tsv, and without this line apply's own cwd re-read was untested — disabling cwd_inside under apply
+# alone left the suite green. A hand-written line for it must come back refused a-process-is-inside.
+if [ -n "$HOLDER_SEEN" ]; then
+  printf 'worktrees\t%s\n' "$K_CWD" > "$FX/busy.tsv"
+  OUT="$(bash "$HYG" apply "$FX/busy.tsv" 2>&1)"
+  GOT="$(printf '%s\n' "$OUT" | awk -F'\t' -v p="$K_CWD" '$5==p {print $2" "$4}')"
+  [ "$GOT" = "refused a-process-is-inside" ] && ok "apply re-validates the busy worktree: $GOT" \
+    || bad "apply on a hand-written busy line: expected 'refused a-process-is-inside', got '${GOT:-<no row>}'"
+elif [ -n "$LISTER_EMPTY" ]; then echo "SKIP - apply-side busy refusal (no lsof and no /proc on this host)"
+else bad "apply-side busy refusal not measured: $HYG_LSOF does not list the fixture process"; fi
 awk -F'\t' '$2=="remove"{print $1"\t"$5}' "$PLAN" > "$FX/real.tsv"
 bash "$HYG" apply "$FX/real.tsv" > "$FX/apply.out" 2>&1
 for d in "$P_FLAT" "$P_NEST" "$P_SESS"; do [ ! -e "$d" ] && ok "removed $d" || bad "still present: $d"; done
