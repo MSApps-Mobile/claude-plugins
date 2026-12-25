@@ -16,6 +16,9 @@ on:
       # Card TNCrQi31: a PR that edits only this workflow ran none of its
       # jobs, so a change to the gate itself was never exercised before merge.
       - '.github/workflows/validate-pr.yml'
+      # Card 7uYEVnlQ: plugin-name-as-data.test.py runs release.yml's own
+      # release-notes step, so an edit to release.yml alone must run it too.
+      - '.github/workflows/release.yml'
       # Card rkdB5zOu: the hero plugin count lives in the docs page.
       - 'docs/index.html'
 
@@ -35,7 +38,7 @@ jobs:
       tested_plugins: ${{ steps.detect.outputs.tested_plugins }}
       has_tests: ${{ steps.detect.outputs.has_tests }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -44,7 +47,7 @@ jobs:
         # Card IcsmluvI: the names found here become the validate job's matrix
         # entries. They come from the PR's own file paths, so they are
         # attacker-controlled. Every name that is still a directory must match
-        # ^[a-z0-9-]+$ or this step FAILS the run (it does not skip the entry:
+        # ^[a-z0-9][a-z0-9-]*$ or this step FAILS the run (it does not skip the entry:
         # a skipped directory would merge without ever being validated).
         # Paths are read NUL-separated (-z), so a name with a quote, newline
         # or "$(...)" reaches the check as written and is rejected there.
@@ -53,7 +56,7 @@ jobs:
           python3 - "$RUNNER_TEMP/changed-files.z" <<'PYEOF'
           import json, os, re, sys
 
-          SAFE = re.compile(r"^[a-z0-9-]+$")
+          SAFE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
           with open(sys.argv[1], "rb") as f:
               paths = [p for p in f.read().decode("utf-8", "surrogateescape").split("\0") if p]
@@ -73,7 +76,7 @@ jobs:
                   # ascii() escapes quotes, control characters and newlines, so
                   # the name cannot break out of this annotation line.
                   print(f"::error::Plugin directory name {ascii(n)} is not allowed: "
-                        "plugin directory names must match ^[a-z0-9-]+$ (lowercase letters, digits, hyphens).")
+                        "plugin directory names must match ^[a-z0-9][a-z0-9-]*$ (lowercase letters, digits, hyphens).")
               sys.exit(1)
 
           # Card TNCrQi31: the plugins that carry their own test suites
@@ -115,7 +118,7 @@ jobs:
       PLUGIN: ${{ matrix.plugin }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # ── 1. Structure check ─────────────────────────────────────
       - name: Check plugin structure
@@ -285,6 +288,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     needs: detect
     if: needs.detect.outputs.has_tests == 'true'
+    # Card Wy6nkkSR: the longest leg measured over 25 runs (2026-10-21..11-27)
+    # took 171 s, so 15 min is ~5x headroom; a hung suite no longer holds a
+    # runner for the 360-min default.
+    timeout-minutes: 15
     strategy:
       matrix:
         plugin: ${{ fromJson(needs.detect.outputs.tested_plugins) }}
@@ -297,7 +304,11 @@ jobs:
       PLUGIN: ${{ matrix.plugin }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Card Wy6nkkSR: nothing after checkout needs the git credential, so
+          # it is not left in .git/config where the test scripts could read it.
+          persist-credentials: false
 
       - name: Run plugins/<plugin>/tests/*.test.sh
         run: |
@@ -331,7 +342,7 @@ jobs:
     name: SOSA Compliance
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: SOSA lint
         run: |
@@ -368,6 +379,16 @@ jobs:
       - name: Docs hero plugin count — prove the guard can FAIL
         run: python3 scripts/check-hero-plugin-count.test.py
 
+      # ── Card I6sF6fRf ──────────────────────────────────────────
+      # The SOSA subtitle link had text-decoration:none and a colour 1.01:1
+      # from its sentence (WCAG 1.4.1). Fail a PR that leaves a link inside
+      # running text without an underline.
+      - name: Docs inline links — underlined in running text
+        run: python3 scripts/check-inline-links-underlined.py --page docs/index.html
+
+      - name: Docs inline links — prove the guard can FAIL
+        run: python3 scripts/check-inline-links-underlined.test.py
+
       # ── Card IMjjDwAS ──────────────────────────────────────────
       # The marketplace published 38 plugins while the page listed 30 cards.
       # Fail a PR where a plugin that should be shown has no card, a card names
@@ -391,6 +412,15 @@ jobs:
       - name: Marketplace versions — prove the guard can FAIL
         run: python3 scripts/marketplace-versions.test.py
 
+      # ── Card 7uYEVnlQ ──────────────────────────────────────────
+      # release.yml runs under contents: write. package-plugin.sh and the
+      # release-notes step pasted the plugin folder name (and the checkout
+      # path) into python3 -c source, so a crafted folder name ran as code.
+      # Crafted names and checkout paths must execute nothing; a plain name
+      # must still package and get its description into the notes.
+      - name: Plugin name reaches Python as data, never as source
+        run: python3 scripts/plugin-name-as-data.test.py
+
       # ── Card czICbElh ──────────────────────────────────────────
       # Nothing here ever read .lsp.json or an inline lspServers block, so an
       # LSP plugin with a key Claude Code rejects (startupTimeoutMs for
@@ -403,6 +433,16 @@ jobs:
       # command, unknown inline key, ...) must red on every run.
       - name: LSP server configs — prove the guard can FAIL
         run: python3 scripts/check-lsp-config.test.py
+
+      # ── Card qn7w3OsR ──────────────────────────────────────────
+      # bump-version.sh and package-plugin.sh run in release.yml steps that
+      # hold a write token, and printed the checkout path, the plugin.json
+      # version and other values raw in ::error:: and status lines. A newline
+      # in one of them started a workflow-command line of its own. Each value
+      # now goes through scripts/gha-escape.sh; this runs both scripts with a
+      # newline + ::set-output / ::error:: payload and fails on any injected line.
+      - name: Release scripts — no workflow-command injection
+        run: python3 scripts/gha-escape.test.py
 
       # ── Card IcsmluvI ──────────────────────────────────────────
       # The matrix entry (a directory name from the PR's own files) was pasted
@@ -436,6 +476,42 @@ jobs:
       - name: Shipped plugins — prove the guard can FAIL
         run: python3 scripts/check-no-default-push.test.py
 
+      # ── Directory package allow-list ───────────────────────────
+      # The Claude directory accepts a short file list from an unverified org
+      # and refuses shebangs, package-manager files, and extra manifests.
+      # Enforced for token-efficiency-audit. Every other plugin is report-only
+      # in this job, so a pre-existing extra file elsewhere cannot fail CI.
+      # --enforce-all is the opt-in that fails the whole catalogue.
+      - name: Directory package — allow-list (token-efficiency-audit enforced)
+        run: python3 scripts/check-directory-package.py --root .
+
+      - name: Directory package — prove the guard can FAIL
+        run: python3 scripts/check-directory-package.test.py
+
+      # ── Card ZfYaOKs4 ──────────────────────────────────────────
+      # scripts/check-plugin-name.sh is the one shell copy of the plugin-name
+      # guard that the validate and tests jobs run first, but its refuse
+      # branch had no committed test, so a broken guard stayed green. Run it
+      # on good and hostile names (path traversal, shell metacharacters,
+      # whitespace, newlines, ...); the hostile ones must exit 1.
+      - name: Plugin-name guard — prove the guard can FAIL
+        run: python3 scripts/check-plugin-name.test.py
+
+      # ── Card lONGiMw1 ──────────────────────────────────────────
+      # opsagent-shopify pinned its Shopify API version in seven carriers that
+      # did not agree, all past Shopify's 12-month support window, and nothing
+      # here read any of them. Fail a PR unless every carrier declares the one
+      # pin (DEFAULT_SHOPIFY_API_VERSION) and that pin is supported today. This
+      # step also goes red with no code change once the pin ages out.
+      # Node built-ins only (preinstalled on ubuntu-latest): no new action.
+      - name: Shopify API version — one pin, inside the support window
+        run: node scripts/shopify-api-version.mjs --root .
+
+      # Negative control: planted out-of-window versions (a source literal, an
+      # install carrier, a README line, an aged-out pin) must red on every run.
+      - name: Shopify API version — prove the guard can FAIL
+        run: node --test --test-concurrency=3 scripts/shopify-api-version.test.mjs
+
   # ── Job 4: PRs never change a plugin version ────────────────────
   # Card Jmv8kJnp: release.yml patch-bumps on every merge to main, so a PR that
   # also bumped by hand stacked a second bump (#76 advertised 1.0.4 and would
@@ -445,7 +521,7 @@ jobs:
     name: No manual version bump
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 

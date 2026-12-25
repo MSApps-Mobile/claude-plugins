@@ -119,6 +119,14 @@ exact, auditable procedure:
 4. On merge the release workflow patch-bumps, so the plugin ships as x.(y+1).1 (or
    (x+1).0.1).
 
+### Directory package pin
+
+`token-efficiency-audit` `1.0.6` → `1.0.7` is the one patch a PR may set. The
+Claude directory submission names that version, so the manifest has to carry it
+before merge. CI accepts it only when a commit message contains
+`Directory-Pin: token-efficiency-audit 1.0.7`. Any other patch still fails.
+Merging still patch-bumps, so hold the release if `1.0.7` must be the tag.
+
 Reverting a release or any other version change still goes through a maintainer.
 
 ## Good First Issues

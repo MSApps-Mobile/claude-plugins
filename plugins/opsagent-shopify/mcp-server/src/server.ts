@@ -61,6 +61,20 @@ const MAX_PRODUCT_IMAGES = 250;
 const MAX_THEME_FILENAMES = 50;
 const MAX_CART_LINES = 250;
 
+/**
+ * True only for a well-formed http(s) URL with a non-empty host. The `://` check
+ * matters: WHATWG `new URL("http:/x")` silently repairs it to `http://x/`.
+ */
+function isHttpUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    const u = new URL(value);
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname !== "";
+  } catch {
+    return false;
+  }
+}
+
 /** Every tool accepts this shop context. */
 const shopArg = {
   shop: z
@@ -68,7 +82,7 @@ const shopArg = {
     .regex(/^[a-z0-9-]+\.myshopify\.com$/i)
     .optional()
     .describe(
-      "Shop domain, e.g. mama-sally.myshopify.com. Falls back to SHOPIFY_DEFAULT_SHOP env var."
+      "Shop domain, e.g. <handle>.myshopify.com. Falls back to SHOPIFY_DEFAULT_SHOP env var."
     ),
 };
 
@@ -111,7 +125,7 @@ server.tool(
     try {
       const result = await callStorefrontMcp(
         // Shopify renamed the tool and nested the args (card N1UJorTX,
-        // probed live 2026-08-26 on u5rtvy-0a: the old name answers
+        // probed live 2026-08-26 on a live store: the old name answers
         // JSON-RPC -32602 "Tool not found: search_shop_catalog").
         "search_catalog",
         { catalog: { query, pagination: { limit: limit ?? 10 } } },
@@ -133,10 +147,13 @@ server.tool(
   },
   async ({ shop, handle }) => {
     try {
-      const data = await storefrontGraphQL<{ productByHandle: unknown }>(
+      // Card Q0W9KeDW: `productByHandle` is DEPRECATED; the supported spelling is the
+      // top-level `product(handle:)`. Leaving the old spelling behind a version bump is
+      // exactly what produced this card, so the guard test pins it.
+      const data = await storefrontGraphQL<{ product: unknown }>(
         /* GraphQL */ `
           query ProductByHandle($handle: String!) {
-            productByHandle(handle: $handle) {
+            product(handle: $handle) {
               id
               title
               handle
@@ -166,10 +183,10 @@ server.tool(
         { handle },
         { shop }
       );
-      if (!data.productByHandle) {
+      if (!data.product) {
         return asError(`No product found with handle "${handle}".`);
       }
-      return asText(data.productByHandle);
+      return asText(data.product);
     } catch (e) {
       return asError(e);
     }
@@ -471,7 +488,10 @@ server.tool(
   {
     ...shopArg,
     files: z.array(z.object({
-      originalSource: z.string().url().describe("Public URL of the file to import (Shopify fetches it)."),
+      originalSource: z
+        .string()
+        .refine(isHttpUrl, { message: "Must be a well-formed http(s) URL with a host." })
+        .describe("Public http(s) URL of the file to import (Shopify fetches it)."),
       alt: z.string().optional().describe("Alt text for images."),
       contentType: z.enum(["IMAGE", "FILE"]).optional().describe("Content type hint (default IMAGE)."),
     })).min(1).max(MAX_FILES_PER_CALL).describe("Files to upload. Each needs a publicly accessible URL."),

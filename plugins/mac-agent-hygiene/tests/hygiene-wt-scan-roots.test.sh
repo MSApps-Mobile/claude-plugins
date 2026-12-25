@@ -18,7 +18,7 @@
 #   plan            is read-only: every dir and every `git worktree list` entry survives it
 #   apply           removes exactly the planned ones; branch refs survive
 #
-# Nothing here touches the real HOME: HOME is a fixture dir. lsof is optional (the cwd case SKIPs).
+# Nothing here touches the real HOME: HOME is a fixture dir. lsof is optional (a /proc stub stands in on Linux; the cwd case SKIPs only with neither).
 # shellcheck disable=SC2015  # ok()/bad() always return 0, so A && ok || bad is safe here
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -45,6 +45,21 @@ unset HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH
 export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CACHE="$HOME/pc-none"
 export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=0 HYG_GIT="$GITBIN" HYG_GH=""
+
+# Process-cwd lister for hygiene.sh (HYG_LSOF, card wURBXBTk). hygiene.sh fails CLOSED on a missing or
+# failing lister (cwd-unmeasured keeps everything under HYG_WT_ROOT), so the fixture names a working one:
+# the real lsof (macOS /usr/sbin, Linux /usr/bin), else on Linux a stub that reads /proc/<pid>/cwd and prints
+# lsof's -F form, else a stub listing no cwd (the only case where the cwd-inside checks below SKIP).
+if [ -z "${HYG_LSOF:-}" ]; then
+  if [ -x /usr/sbin/lsof ]; then HYG_LSOF=/usr/sbin/lsof
+  elif [ -x /usr/bin/lsof ]; then HYG_LSOF=/usr/bin/lsof
+  else mkdir -p "$FX/lsof-stub"; HYG_LSOF="$FX/lsof-stub/lsof"
+    if [ -d /proc/self ]; then
+      printf '%s\n' '#!/bin/bash' 'for p in /proc/[0-9]*; do c=$(readlink "$p/cwd" 2>/dev/null) || continue; printf "p%s\nn%s\n" "${p#/proc/}" "$c"; done' > "$HYG_LSOF"
+    else printf '#!/bin/bash\nexit 0\n' > "$HYG_LSOF"; fi
+    chmod +x "$HYG_LSOF"; fi
+  export HYG_LSOF
+fi
 
 NOK=0; FAILN=0
 ok(){ NOK=$((NOK+1)); echo "ok   - $1"; }
@@ -77,8 +92,9 @@ q -C "$MAIN" fetch -q origin
 find "$CODE" -exec touch -t 202001010000 {} + 2>/dev/null
 touch "$K_RECENT/wt-recent_work"
 
-# A process whose cwd is inside K_CWD (only meaningful when lsof exists).
-if [ -x /usr/sbin/lsof ]; then (cd "$K_CWD" && exec sleep 300) & SLEEPER=$!; sleep 1; fi
+# A process whose cwd is inside K_CWD. It runs on every OS: HYG_LSOF above lists it on macOS and Linux alike.
+(cd "$K_CWD" && exec sleep 300) & SLEEPER=$!; sleep 1
+LISTER_EMPTY=""; case "$HYG_LSOF" in "$FX/lsof-stub/lsof") [ -d /proc/self ] || LISTER_EMPTY=1;; esac
 
 PLAN="$FX/plan.tsv"
 WT_BEFORE="$("$GITBIN" -C "$MAIN" worktree list --porcelain | grep -c '^worktree ')"
@@ -96,10 +112,11 @@ expect "$K_UNPUSHED"  "keep unpushed-commits"       "_worktrees unpushed"
 expect "$K_RECENT"    "keep touched-recently"       "_worktrees touched recently"
 expect "$K_SESSDIRTY" "keep dirty-uncommitted-work" "AC-2 wt/<session>/<wt> dirty"
 HOLDER_SEEN=""   # the apply-side keep below rests on this same fact: no visible holder, nothing keeps K_CWD
-if [ -n "$SLEEPER" ] && /usr/sbin/lsof -d cwd -Fn 2>/dev/null | grep -qxF "n$K_CWD"; then
+if "$HYG_LSOF" -n -P -d cwd -Fn 2>/dev/null | grep -qxF "n$K_CWD"; then
   HOLDER_SEEN=1
   expect "$K_CWD" "keep a-process-is-inside" "_worktrees with a process cwd inside"
-else echo "SKIP - cwd-inside case (lsof cannot see the fixture process)"; fi
+elif [ -n "$LISTER_EMPTY" ]; then echo "SKIP - cwd-inside case (no lsof and no /proc on this host)"
+else bad "cwd lister $HYG_LSOF does not list the fixture process in $K_CWD"; fi
 [ -z "$(row "$CLONE" "$PLAN")" ] && ok "full clone under _worktrees is not listed" || bad "clone listed: $(row "$CLONE" "$PLAN")"
 [ -z "$(row "$DEEP" "$PLAN")" ] && ok "worktree deeper than HYG_WT_DEPTH is not listed" || bad "deep listed: $(row "$DEEP" "$PLAN")"
 [ -z "$(row "$MAIN" "$PLAN")" ] && ok "parent clone is not listed" || bad "parent clone listed"
@@ -132,7 +149,8 @@ bash "$HYG" apply "$FX/real.tsv" > "$FX/apply.out" 2>&1
 for d in "$P_FLAT" "$P_NEST" "$P_SESS"; do [ ! -e "$d" ] && ok "removed $d" || bad "still present: $d"; done
 for d in "$K_DIRTY" "$K_UNPUSHED" "$K_RECENT" "$K_SESSDIRTY" "$DEEP" "$CLONE" "$MAIN"; do [ -d "$d" ] && ok "kept $d" || bad "removed $d"; done
 if [ -n "$HOLDER_SEEN" ]; then [ -d "$K_CWD" ] && ok "kept $K_CWD" || bad "removed $K_CWD"
-else echo "SKIP - cwd-inside keep on apply (lsof cannot see the fixture process)"; fi
+elif [ -n "$LISTER_EMPTY" ]; then echo "SKIP - cwd-inside keep on apply (no lsof and no /proc on this host)"
+else bad "cwd-inside keep on apply not measured: $HYG_LSOF does not list the fixture process"; fi
 [ -f "$K_DIRTY/wt-dirty_work" ] && grep -q edit "$K_DIRTY/wt-dirty_work" && ok "dirty edit survives" || bad "dirty edit lost"
 "$GITBIN" -C "$MAIN" rev-parse -q --verify refs/heads/wt-flat >/dev/null && ok "branch wt-flat survives removal" || bad "branch ref wt-flat is gone"
 

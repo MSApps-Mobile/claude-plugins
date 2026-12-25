@@ -54,7 +54,7 @@ Installing the plugin enables **all 5 skills** at once.
 plugins/notion-memory/
 ├── .claude-plugin/plugin.json
 ├── README.md
-├── CLAUDE.md
+├── MAINTAINERS.md
 ├── skills/
 │   ├── notion-memory/SKILL.md
 │   ├── notion-knowledge-capture/       (Anthropic — SKILL.md + reference/ + examples/)
