@@ -38,6 +38,7 @@ import {
   setMetafields,
   getShopInfo,
 } from "./admin.js";
+import { SHOP_DOMAIN_PATTERN } from "./shop-domain.js";
 
 const server = new McpServer({
   name: "opsagent-shopify-mcp",
@@ -62,7 +63,7 @@ function isHttpUrl(value: string): boolean {
 const shopArg = {
   shop: z
     .string()
-    .regex(/^[a-z0-9-]+\.myshopify\.com$/i)
+    .regex(SHOP_DOMAIN_PATTERN)
     .optional()
     .describe(
       "Shop domain, e.g. <handle>.myshopify.com. Falls back to SHOPIFY_DEFAULT_SHOP env var."

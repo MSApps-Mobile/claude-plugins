@@ -13,6 +13,7 @@
 import { z } from "zod";
 
 import { DEFAULT_SHOPIFY_API_VERSION } from "./api-version.js";
+import { assertShopDomain } from "./shop-domain.js";
 
 // Card Q0W9KeDW: one constant for the whole SDK — see api-version.js.
 const DEFAULT_API_VERSION = DEFAULT_SHOPIFY_API_VERSION;
@@ -37,6 +38,8 @@ const RETRYABLE_HTTP = new Set([408, 429, 500, 502, 503, 504]);
 export function createAdminClient(config) {
   if (!config?.shopDomain) throw new Error("shopify-sdk: shopDomain required");
   if (!config?.accessToken) throw new Error("shopify-sdk: accessToken required");
+  // The access token is sent to `https://${shopDomain}/...`: pin the host first.
+  assertShopDomain(config.shopDomain);
 
   const apiVersion = config.apiVersion || DEFAULT_API_VERSION;
   const fetchImpl = config.fetchImpl || globalThis.fetch;
