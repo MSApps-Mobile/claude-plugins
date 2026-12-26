@@ -349,6 +349,9 @@ jobs:
           chmod +x scripts/sosa-lint.sh
           bash scripts/sosa-lint.sh .
 
+      - name: Test sosa-eval secrets scan (tracked files, fail closed)
+        run: python3 scripts/sosa-eval-secrets-scan.test.py
+
       - name: SOSA eval (CI gate)
         run: |
           chmod +x scripts/sosa-eval.sh
