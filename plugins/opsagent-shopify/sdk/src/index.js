@@ -8,7 +8,7 @@
  * - MCP tool contracts for discovery and validation
  */
 
-// The shipped Shopify API version (card Q0W9KeDW) — one constant, guarded by
+// The shipped Shopify API version — one constant, guarded by
 // scripts/shopify-api-version.test.mjs.
 export { DEFAULT_SHOPIFY_API_VERSION } from "./api-version.js";
 

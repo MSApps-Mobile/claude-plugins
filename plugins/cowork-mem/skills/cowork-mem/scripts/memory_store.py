@@ -36,7 +36,7 @@ from pathlib import Path
 
 
 def _utc_now() -> datetime:
-    """Current UTC time as a naive datetime (card YAp0c1za).
+    """Current UTC time as a naive datetime.
 
     Replaces the naive-UTC datetime call deprecated in Python 3.12. Naive on
     purpose: stored timestamps keep their existing shape, isoformat() + "Z"
