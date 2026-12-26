@@ -31,6 +31,34 @@ declare -a RESULTS_LEVEL=()
 declare -a RESULTS_ISSUES=()
 BELOW_LEVEL1=0
 
+# The files under directory $1 that are part of the repo, written to file $2 as
+# NUL-separated paths relative to $1. In a git work tree that is what git tracks
+# there: a dependency someone committed (node_modules included) is listed and
+# scored like any other file, while a local, untracked `npm install` is not part
+# of the repo and cannot change a score. Outside a work tree every file under $1
+# is listed. Returns 0 only when the listing is complete, so callers fail closed.
+tracked_files() {
+  local d="${1%/}" out="$2" raw f
+  if [ "$(git -C "$d" rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+    raw="$(mktemp)" || return 1
+    if ! git -C "$d" ls-files -z -- . > "$raw"; then
+      rm -f "$raw"
+      return 1
+    fi
+    if ! : > "$out"; then
+      rm -f "$raw"
+      return 1
+    fi
+    while IFS= read -r -d '' f; do
+      if [ -e "$d/$f" ]; then printf '%s\0' "$f" >> "$out"; fi
+    done < "$raw"
+    rm -f "$raw"
+  else
+    ( cd "$d" && find . -type f -print0 ) > "$out" || return 1
+  fi
+  return 0
+}
+
 eval_item() {
   local dir="$1" name="$2" type="$3"
   local s_score=0 s_max=0
@@ -38,6 +66,12 @@ eval_item() {
   local sec_score=0 sec_max=0
   local a_score=0 a_max=0
   local issues=""
+
+  # The item's files, listed once (see tracked_files). A check that reads the
+  # listing awards nothing when it did not complete.
+  local listing listed=true
+  listing="$(mktemp)"
+  tracked_files "$dir" "$listing" || listed=false
 
   # ════════════════════════════════════
   # PILLAR 1: SUPERVISED (max 5 points)
@@ -55,7 +89,7 @@ eval_item() {
       issues="$issues|S: SKILL.md missing trigger/role spec"
     fi
     break  # score first SKILL.md only
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  done < <(find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "SKILL.md" -print 2>/dev/null)
   if [ "$skill_found" = false ]; then
     issues="$issues|S: No SKILL.md found"
   fi
@@ -85,21 +119,33 @@ eval_item() {
   o_max=5
 
   # O1: Dependency manifest (1 pt)
-  if [ -f "$dir/.mcp.json" ] || [ -f "$dir/.claude-plugin/plugin.json" ] || find "$dir" -name "plugin.json" -path "*/.claude-plugin/*" 2>/dev/null | grep -q .; then
+  if [ -f "$dir/.mcp.json" ] || [ -f "$dir/.claude-plugin/plugin.json" ] || find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "plugin.json" -path "*/.claude-plugin/*" -print 2>/dev/null | grep -q .; then
     ((o_score+=1))
   else
     issues="$issues|O: No dependency manifest (.mcp.json or plugin.json)"
   fi
 
-  # O2: Token efficiency — SKILL.md under 2000 words (1 pt)
-  local lean=true
-  while IFS= read -r sf; do
-    local wc=$(wc -w < "$sf" | tr -d ' ')
-    if [ "$wc" -gt 2000 ]; then
-      lean=false
-      issues="$issues|O: SKILL.md is $wc words (target <2000)"
-    fi
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  # O2: Token efficiency — every SKILL.md in the repo under 2000 words (1 pt).
+  # Fail closed: a listing or a word count that did not complete is not lean.
+  local lean=true sf wc
+  if ! $listed; then
+    lean=false
+    issues="$issues|O: could not list files to measure SKILL.md size"
+  else
+    while IFS= read -r -d '' sf; do
+      sf="${sf#./}"
+      [ "${sf##*/}" = "SKILL.md" ] || continue
+      if ! wc=$(wc -w < "${dir%/}/$sf" | tr -d ' ') || [ -z "$wc" ]; then
+        lean=false
+        issues="$issues|O: could not measure $sf"
+        continue
+      fi
+      if [ "$wc" -gt 2000 ]; then
+        lean=false
+        issues="$issues|O: SKILL.md is $wc words (target <2000)"
+      fi
+    done < "$listing"
+  fi
   if $lean; then ((o_score+=1)); fi
 
   # O3: Plan-Act-Verify loop (1 pt)
@@ -129,8 +175,20 @@ eval_item() {
     ((sec_score+=2))
   fi
 
-  # SEC2: No .env files (1 pt)
-  if find "$dir" -name ".env" -o -name ".env.*" 2>/dev/null | grep -q .; then
+  # SEC2: No .env files (1 pt). Every file in the repo counts, a committed
+  # node_modules/**/.env included (see tracked_files). Fail closed: the point is
+  # awarded only when the listing completed and holds no .env file.
+  local env_found=false env_f
+  if $listed; then
+    while IFS= read -r -d '' env_f; do
+      case "${env_f##*/}" in
+        .env|.env.*) env_found=true; break ;;
+      esac
+    done < "$listing"
+  fi
+  if ! $listed; then
+    issues="$issues|SEC: could not list files for the .env check"
+  elif $env_found; then
     issues="$issues|SEC: .env files committed"
   else
     ((sec_score+=1))
@@ -179,6 +237,8 @@ eval_item() {
   else
     issues="$issues|A: No CLAUDE.md or README.md"
   fi
+
+  rm -f "$listing"
 
   # ── Calculate total ──
   local total_score=$((s_score + o_score + sec_score + a_score))
