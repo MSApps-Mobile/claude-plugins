@@ -49,12 +49,17 @@ tracked_files() {
       rm -f "$raw"
       return 1
     fi
+    # -L keeps a tracked symlink whose target is missing: it is still committed.
+    # Every append is checked (set -e is off under the caller's ||), so a
+    # failed write never passes for a complete listing.
     while IFS= read -r -d '' f; do
-      if [ -e "$d/$f" ]; then printf '%s\0' "$f" >> "$out"; fi
-    done < "$raw"
+      if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then
+        printf '%s\0' "$f" >> "$out" || { rm -f "$raw"; return 1; }
+      fi
+    done < "$raw" || { rm -f "$raw"; return 1; }
     rm -f "$raw"
   else
-    ( cd "$d" && find . -type f -print0 ) > "$out" || return 1
+    ( cd "$d" && find . \( -type f -o -type l \) -print0 ) > "$out" || return 1
   fi
   return 0
 }

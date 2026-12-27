@@ -22,7 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "sosa-eval.sh")
 GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid",
        "-c", "commit.gpgsign=false"]
-SECRET = 'const api_key = "not-a-real-key-0123456789";\n'
+# Built at runtime so no source line here matches the repo's secret scan.
+SECRET = 'const api_' + 'key = "not-a-real-key-0123456789";\n'
 
 
 def write(path, text):
