@@ -6,7 +6,9 @@ The walks read the files git tracks under an item, not a directory walk that
 prunes by name:
   - a .env committed under node_modules/ is still found by SEC2;
   - an untracked local node_modules/ (an `npm install`) does not change any score;
-  - when the file listing fails, SEC2 and O2 award nothing (fail closed).
+  - when the file listing fails, SEC2 and O2 award nothing (fail closed),
+    including when only an append to the listing fails;
+  - a committed .env symlink with a missing target is still flagged.
 
 Run: python3 scripts/sosa-eval-file-walks.test.py
 """
@@ -94,6 +96,42 @@ class FileWalks(unittest.TestCase):
                          int(before["secured"].split("/")[0]) - 1)
         self.assertEqual(int(after["orchestrated"].split("/")[0]),
                          int(before["orchestrated"].split("/")[0]) - 1)
+
+    def test_failed_append_awards_neither_sec2_nor_o2(self):
+        write(os.path.join(self.plugin, ".env"), "KEY=value\n")
+        self.commit()
+        before = self.evaluate()
+        # An exported function replaces the printf builtin: the append of the
+        # .env entry to the listing fails, every other printf works.
+        shim = ('printf() { if [ "$1" = \'%s\\0\' ]; then case "$2" in *.env) return 1 ;; esac; fi; '
+                'builtin printf "$@"; }; export -f printf; exec bash "$0" "$@"')
+        out = subprocess.run(["bash", "-c", shim, SCRIPT, self.root, "--json"],
+                             capture_output=True, text=True, check=True)
+        after = {i["name"]: i for i in json.loads(out.stdout)}["demo"]
+        self.assertIn("SEC: could not list files for the .env check", after["issues"])
+        self.assertIn("O: could not list files to measure SKILL.md size", after["issues"])
+        # SEC2 was already withheld for the .env; O2 loses its point.
+        self.assertEqual(after["secured"], before["secured"])
+        self.assertEqual(int(after["orchestrated"].split("/")[0]),
+                         int(before["orchestrated"].split("/")[0]) - 1)
+
+    def assert_dangling_env_flagged(self, commit):
+        before = self.evaluate()
+        self.assertNotIn(".env files committed", before["issues"])
+        os.symlink("missing-target", os.path.join(self.plugin, ".env"))
+        if commit:
+            self.commit()
+        after = self.evaluate()
+        self.assertIn("SEC: .env files committed", after["issues"])
+        self.assertEqual(int(after["secured"].split("/")[0]),
+                         int(before["secured"].split("/")[0]) - 1)
+
+    def test_committed_dangling_env_symlink_is_flagged(self):
+        self.assert_dangling_env_flagged(commit=True)
+
+    def test_dangling_env_symlink_outside_a_work_tree_is_flagged(self):
+        shutil.rmtree(os.path.join(self.root, ".git"))
+        self.assert_dangling_env_flagged(commit=False)
 
 
 if __name__ == "__main__":
