@@ -9,6 +9,9 @@
 #   --json   Output machine-readable JSON report
 #   --ci     Exit 1 if any item is below Level 1 (70%)
 #
+# SEC1 scores a pattern search for hardcoded secrets. It is not a pre-commit
+# secret scanner and does not replace one.
+#
 set -euo pipefail
 
 REPO_ROOT="${1:-.}"
@@ -193,7 +196,9 @@ eval_item() {
     done < "$sec1_hits"
   fi
   rm -f "$sec1_hits"
-  if [ "$sec1_rc" -gt 1 ] || ! $listed; then
+  if ! $listed; then
+    issues="$issues|SEC: secrets scan did not complete (file listing failed)"
+  elif [ "$sec1_rc" -gt 1 ]; then
     issues="$issues|SEC: secrets scan did not complete (grep status $sec1_rc)"
   elif $sec1_found; then
     issues="$issues|SEC: HARDCODED SECRETS DETECTED"

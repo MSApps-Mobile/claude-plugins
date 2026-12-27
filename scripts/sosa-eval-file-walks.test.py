@@ -6,8 +6,8 @@ The walks read the files git tracks under an item, not a directory walk that
 prunes by name:
   - a .env committed under node_modules/ is still found by SEC2;
   - an untracked local node_modules/ (an `npm install`) does not change any score;
-  - when the file listing fails, SEC2 and O2 award nothing (fail closed),
-    including when only an append to the listing fails;
+  - when the file listing fails, SEC1, SEC2 and O2 award nothing (fail
+    closed), including when only an append to the listing fails;
   - a committed .env symlink with a missing target is still flagged.
 
 Run: python3 scripts/sosa-eval-file-walks.test.py
@@ -92,8 +92,10 @@ class FileWalks(unittest.TestCase):
         after = self.evaluate(env=env)
         self.assertIn("SEC: could not list files for the .env check", after["issues"])
         self.assertIn("O: could not list files to measure SKILL.md size", after["issues"])
+        self.assertIn("SEC: secrets scan did not complete (file listing failed)", after["issues"])
+        # SEC1 (2) and SEC2 (1) both fail closed.
         self.assertEqual(int(after["secured"].split("/")[0]),
-                         int(before["secured"].split("/")[0]) - 1)
+                         int(before["secured"].split("/")[0]) - 3)
         self.assertEqual(int(after["orchestrated"].split("/")[0]),
                          int(before["orchestrated"].split("/")[0]) - 1)
 
@@ -110,8 +112,11 @@ class FileWalks(unittest.TestCase):
         after = {i["name"]: i for i in json.loads(out.stdout)}["demo"]
         self.assertIn("SEC: could not list files for the .env check", after["issues"])
         self.assertIn("O: could not list files to measure SKILL.md size", after["issues"])
-        # SEC2 was already withheld for the .env; O2 loses its point.
-        self.assertEqual(after["secured"], before["secured"])
+        self.assertIn("SEC: secrets scan did not complete (file listing failed)", after["issues"])
+        # SEC2 was already withheld for the .env; SEC1 fails closed (2) and O2
+        # loses its point.
+        self.assertEqual(int(after["secured"].split("/")[0]),
+                         int(before["secured"].split("/")[0]) - 2)
         self.assertEqual(int(after["orchestrated"].split("/")[0]),
                          int(before["orchestrated"].split("/")[0]) - 1)
 
