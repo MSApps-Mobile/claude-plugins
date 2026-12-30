@@ -1,0 +1,17 @@
+{
+  "name": "opsagents-autopilot",
+  "displayName": "OpsAgents AutoPilot",
+  "version": "0.1.0",
+  "description": "Customer companion for OpsAgents AutoPilot, the agent that turns Trello tickets into reviewed pull requests. Shapes a board, writes tickets AutoPilot can pick up, reports board status read-only, and answers onboarding and security questions. Logic-free: the AutoPilot runner itself is operated by OpsAgents AI.",
+  "author": {
+    "name": "OpsAgents AI",
+    "url": "https://opsagents.agency",
+    "email": "hello@opsagents.agency"
+  },
+  "homepage": "https://opsagents.agency/products/autopilot",
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/opsagents-autopilot#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "repository": "https://github.com/MSApps-Mobile/claude-plugins",
+  "license": "MIT",
+  "keywords": ["autopilot", "trello", "pull-requests", "ai-developer", "sosa", "opsagents"]
+}
