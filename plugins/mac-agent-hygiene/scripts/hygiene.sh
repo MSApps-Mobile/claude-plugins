@@ -74,8 +74,9 @@ load_conf(){ local line k v tail chk bad=0
     case "$line" in 'export'[[:space:]]*) line="${line#export}"; line="${line#"${line%%[![:space:]]*}"}";; esac
     k="${line%%=*}"; v="${line#*=}"
     if [ "$k" = "$line" ]; then echo "hygiene: config line ignored (not KEY=VALUE): ${line:0:60}" >&2; bad=1; continue; fi
-    case " $VARS " in *" $k "*) ;; *) echo "hygiene: config key ignored (not one of the HYG_ settings): ${k:0:60}" >&2; bad=1; continue;; esac
-    case "$k" in HYG_GIT|HYG_GH|HYG_LSOF) echo "hygiene: config key refused for $k (it names a program the cleaner runs: environment only; the file is data, never run)" >&2; bad=1; continue;; esac
+    # HYG_JQ arrives with PR 66: listed now, so that merge cannot make it settable from the file.
+    case " $VARS HYG_JQ " in *" $k "*) ;; *) echo "hygiene: config key ignored (not one of the HYG_ settings): ${k:0:60}" >&2; bad=1; continue;; esac
+    case "$k" in HYG_GIT|HYG_GH|HYG_LSOF|HYG_JQ) echo "hygiene: config key refused for $k (it names a program the cleaner runs: environment only; the file is data, never run)" >&2; bad=1; continue;; esac
     case "$v" in
       \"*) v="${v#\"}"; case "$v" in *\"*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; bad=1; continue;; esac
            tail="${v#*\"}"; v="${v%%\"*}";;

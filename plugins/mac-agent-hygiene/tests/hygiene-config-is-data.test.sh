@@ -78,6 +78,9 @@ rc=$(run -u HYG_GH -u HYG_GIT)
 [ "$(line git)" != "$FX/evil" ] && ok "HYG_GIT from the file is not used (git=$(line git))" || bad "HYG_GIT taken from the config file"
 grep -q "config key refused for HYG_GH" "$FX/err" && grep -q "config key refused for HYG_GIT" "$FX/err" \
   && ok "HYG_GH and HYG_GIT refused and named" || bad "HYG_GH/HYG_GIT not named on stderr"
+printf 'HYG_JQ=%s\n' "$FX/evil" > "$CONF"; rc=$(run); mv "$FX/err" "$FX/err-jq"
+grep -q "config key refused for HYG_JQ" "$FX/err-jq" && ok "HYG_JQ refused and named" || bad "HYG_JQ not named on stderr"
+printf 'HYG_LSOF=%s\n' "$FX/evil" > "$CONF"; rc=$(run)
 grep -q "config key refused for HYG_LSOF" "$FX/err" && ok "HYG_LSOF refused and named" || bad "HYG_LSOF not named on stderr"
 [ -e "$FX/pwned-prog" ] && bad "config-named program ran" || ok "config-named program did not run"
 rc=$(run HYG_GH="$FX/evil-env")
