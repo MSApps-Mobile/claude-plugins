@@ -35,7 +35,10 @@
 - Paths compared as fixed strings (never a grep pattern); `.`/`..` components refused at the apply gate; every
   category checks `dirname`/`basename`, not a glob across `/`. Environment > config file > defaults.
 - `config.env` is DATA (card 4FEvw4Ov): `load_conf` parses it; never `.`/`source`/`eval` it. Keys outside
-  `$VARS` are ignored, and `HYG_GIT`/`HYG_GH` (programs the cleaner runs) are environment-only. Pinned by
+  `$VARS` are refused, and `HYG_GIT`/`HYG_GH`/`HYG_LSOF` (programs the cleaner runs) are environment-only: add
+  any new program setting to that list. A refused line makes `plan`/`apply`/`run` exit 2, never fall back to a
+  default; an unreadable file stops every command. The file can still choose WHERE the cleaner looks
+  (`HYG_WT_ROOT`, cache paths); the apply checks are what bound that. Pinned by
   `tests/hygiene-config-is-data.test.sh`.
 
 ## Testing

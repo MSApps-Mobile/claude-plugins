@@ -55,44 +55,55 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
 # could write ~/.config/mac-agent-hygiene/config.env (any agent session as this user) got hourly code
 # execution inside the cleaner. Now the file is DATA, read by load_conf and never sourced or eval'd:
 #   - `KEY=VALUE` lines (an `export ` prefix, blank lines and `# comments` are allowed);
-#   - KEY must be one of $VARS, and HYG_GIT / HYG_GH are refused: they name a program the cleaner runs,
-#     so they are environment-only (a config line pointing them at a script would be code execution again);
+#   - KEY must be one of $VARS, and HYG_GIT / HYG_GH / HYG_LSOF are refused: they name a program the
+#     cleaner runs, so they are environment-only (a config line pointing them at a script would be code execution again);
 #   - VALUE is one word, or one "double-" or 'single-'quoted string; after it only `# comment` may follow;
 #   - the only expansion is $HOME: `~/` at the start, `${HOME}` anywhere, `$HOME` before `/`, a space or
 #     the end. Any other `$`, a backtick, `;`, `|`, `&`, `<` or `>` refuses the line, named on stderr.
+# Any refused or ignored line stops plan, apply and run (exit 2) before anything is listed or removed.
 # Environment still wins over the file.
 conf_sub(){ local s="$1" t="$2" r="$3" out=""   # every literal $2 in $1 replaced by $3 (no patsub: bash 3.2/5.2 differ)
   while :; do case "$s" in *"$t"*) out="$out${s%%"$t"*}$r"; s="${s#*"$t"}";; *) break;; esac; done
   printf '%s' "$out$s"; }
 conf_home(){ local v; v=$(conf_sub "$1" '${HOME}' "$2"); v=$(conf_sub "$v" '$HOME/' "$2/"); v=$(conf_sub "$v" '$HOME ' "$2 ")
   case "$v" in *'$HOME') v="${v%\$HOME}$2";; esac; printf '%s' "$v"; }
-load_conf(){ local line k v tail chk
+load_conf(){ local line k v tail chk bad=0
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line%$'\r'}"; line="${line#"${line%%[![:space:]]*}"}"
     case "$line" in ''|'#'*) continue;; esac
     case "$line" in 'export'[[:space:]]*) line="${line#export}"; line="${line#"${line%%[![:space:]]*}"}";; esac
     k="${line%%=*}"; v="${line#*=}"
-    if [ "$k" = "$line" ]; then echo "hygiene: config line ignored (not KEY=VALUE): ${line:0:60}" >&2; continue; fi
-    case " $VARS " in *" $k "*) ;; *) echo "hygiene: config key ignored (not one of the HYG_ settings): ${k:0:60}" >&2; continue;; esac
-    case "$k" in HYG_GIT|HYG_GH) echo "hygiene: config key refused for $k (it names a program the cleaner runs: environment only; the file is data, never run)" >&2; continue;; esac
+    if [ "$k" = "$line" ]; then echo "hygiene: config line ignored (not KEY=VALUE): ${line:0:60}" >&2; bad=1; continue; fi
+    case " $VARS " in *" $k "*) ;; *) echo "hygiene: config key ignored (not one of the HYG_ settings): ${k:0:60}" >&2; bad=1; continue;; esac
+    case "$k" in HYG_GIT|HYG_GH|HYG_LSOF) echo "hygiene: config key refused for $k (it names a program the cleaner runs: environment only; the file is data, never run)" >&2; bad=1; continue;; esac
     case "$v" in
-      \"*) v="${v#\"}"; case "$v" in *\"*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; continue;; esac
+      \"*) v="${v#\"}"; case "$v" in *\"*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; bad=1; continue;; esac
            tail="${v#*\"}"; v="${v%%\"*}";;
-      \'*) v="${v#\'}"; case "$v" in *\'*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; continue;; esac
+      \'*) v="${v#\'}"; case "$v" in *\'*) ;; *) echo "hygiene: config value refused for $k (unterminated quote)" >&2; bad=1; continue;; esac
            tail="${v#*\'}"; v="${v%%\'*}";;
       *) tail="${v#"${v%%[[:space:]]*}"}"; v="${v%%[[:space:]]*}";;
     esac
     case "$tail" in ''|[[:space:]]*) tail="${tail#"${tail%%[![:space:]]*}"}";; *) tail="x";; esac
-    case "$tail" in ''|'#'*) ;; *) echo "hygiene: config value refused for $k (text after the value; the file is data, never run)" >&2; continue;; esac
+    case "$tail" in ''|'#'*) ;; *) echo "hygiene: config value refused for $k (text after the value; the file is data, never run)" >&2; bad=1; continue;; esac
     chk=$(conf_home "$v" "")
     case "$chk" in *'$'*|*'`'*|*';'*|*'|'*|*'&'*|*'<'*|*'>'*)
-      echo "hygiene: config value refused for $k (expansion or shell metacharacter; the file is data, never run)" >&2; continue;; esac
+      echo "hygiene: config value refused for $k (expansion or shell metacharacter; the file is data, never run)" >&2; bad=1; continue;; esac
     # shellcheck disable=SC2088  # a literal ~ from the file, expanded here by hand
     case "$v" in '~') v="$HOME";; '~/'*) v="$HOME/${v#\~/}";; esac
     v=$(conf_home "$v" "$HOME")
     printf -v "$k" '%s' "$v"
-  done < "$1"; }
-[ -f "$CONF" ] && load_conf "$CONF"
+  done < "$1" || bad=1
+  return "$bad"; }
+# A setting we could not read must never fall back to its default: every default is as broad as or broader than
+# what the user wrote (age 30 -> 7, one user's glob -> every worktree), so `run` would delete what they kept.
+#   none        no config file                          -> defaults
+#   refused     a line was refused or ignored           -> plan / apply / run exit 2; status still reports it
+#   unreadable  there, but not a readable regular file  -> every command exits 2
+CONF_STATE=none; conf_up="${CONF%/*}"
+while [ -n "$conf_up" ] && [ ! -e "$conf_up" ]; do conf_up="${conf_up%/*}"; done   # nearest folder we can see
+if [ -e "$CONF" ] || [ -L "$CONF" ]; then
+  if [ -f "$CONF" ] && [ -r "$CONF" ]; then CONF_STATE=ok; load_conf "$CONF" || CONF_STATE=refused; else CONF_STATE=unreadable; fi
+elif [ -n "$conf_up" ] && [ ! -x "$conf_up" ]; then CONF_STATE=unreadable; fi   # cannot look inside: not "no config"
 for v in $VARS; do eval "e=\"\${ENV_$v}\""; [ -n "$e" ] && eval "$v=\"\$e\""; done
 
 HYG_LOG="${HYG_LOG:-$HOME/Library/Logs/mac-agent-hygiene.log}"
@@ -139,6 +150,10 @@ dfree(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $4}'; 
 dpct(){ /bin/df -h "$DATA_VOL" | /usr/bin/tail -1 | /usr/bin/awk '{print $5}'; }
 log(){ echo "$(/bin/date '+%F %T') $*" >> "$HYG_LOG"; }
 kb(){ /usr/bin/du -sk "$1" 2>/dev/null | /usr/bin/cut -f1; }
+case "$CONF_STATE:${1:-}" in
+  unreadable:*) echo "hygiene: config exists but cannot be read, nothing done: $CONF" >&2; log "config unreadable, nothing done: $CONF"; exit 2;;
+  refused:plan|refused:apply|refused:run) echo "hygiene: config has refused lines, nothing done; fix them in $CONF" >&2; log "config has refused lines, nothing done (${1:-}): $CONF"; exit 2;;
+esac
 emit(){ printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5"; }   # category action kb reason path
 inuse(){ /usr/sbin/lsof +D "$1" >/dev/null 2>&1; }
 xcode_building(){ /usr/bin/pgrep -qx xcodebuild || /usr/bin/pgrep -qx Xcode || /usr/bin/pgrep -qx XCBBuildService; }
@@ -466,6 +481,7 @@ status(){ local prof lock=0 inu=0 nprof=0 d stale=0 total=0
   printf 'gh\t%s\ngit\t%s\n' "${GH:-not-found}" "$GIT"
   printf 'cleanup_period_days\t%s\n' "$(/usr/bin/grep -o '"cleanupPeriodDays": *[0-9]*' "$HOME/.claude/settings.json" 2>/dev/null | /usr/bin/grep -o '[0-9]*$' || echo default-30)"
   printf 'launchagent\t%s\n' "$(/bin/launchctl print "gui/$(id -u)/com.msapps.mac-agent-hygiene" >/dev/null 2>&1 && echo loaded || echo not-loaded)"
+  printf 'config\t%s\n' "$CONF_STATE"
   printf 'log\t%s\n' "$HYG_LOG"
   [ -f "$HYG_LOG" ] && /usr/bin/tail -5 "$HYG_LOG" | while IFS= read -r l; do printf 'log_tail\t%s\n' "$l"; done
 }
