@@ -140,8 +140,9 @@ old "$W/l2-link" "$W/l2-hop" "$W/l2-sess"
 
 # B16: a fresh file in dist/ only; everything else old
 mkclone b16; mkdir -p "$W/b16/dist" "$W/b16/node_modules/p"; echo x > "$W/b16/node_modules/p/i.js"; echo x > "$W/b16/dist/new.js"; old "$W/b16"; touch "$W/b16/dist/new.js"
-# B16/fail-closed: a subfolder find cannot read ⇒ idleness is unmeasured ⇒ keep the folder
-mkclone b16-eacces; mkdir -p "$W/b16-eacces/locked"; echo x > "$W/b16-eacces/locked/f"; old "$W/b16-eacces"; chmod 000 "$W/b16-eacces/locked"
+# B16/fail-closed: a subfolder find cannot read ⇒ idleness is unmeasured ⇒ keep the folder. Locked only for its own
+# plan (B16 below): one unreadable folder also fails the borrower scan, which keeps EVERY session folder (JQ96IKNK).
+mkclone b16-eacces; mkdir -p "$W/b16-eacces/locked"; echo x > "$W/b16-eacces/locked/f"; old "$W/b16-eacces"
 # a stale clean clone and a process sitting in a folder (lsof visibility)
 mkclone l0-clean; old "$W/l0-clean"
 mkdir -p "$W/l0-cwd"; echo x > "$W/l0-cwd/f"; old "$W/l0-cwd"
@@ -217,7 +218,11 @@ c=$(/usr/bin/grep -c -- '-prune -o -type f -mmin' "$HYG")
 expect session-dirs "$W/b16" "keep/touched-recently" "B16 session-dirs counts a fresh file in dist/ (the folder is deleted whole)"
 case "$(row "$FX/plan-b16.tsv" build-artifacts "$W/b16/node_modules")" in remove/*) ok "B16 build-artifacts ignores artifact dirs' own files when judging idleness";; *) bad "B16 artifacts idle: $(row "$FX/plan-b16.tsv" build-artifacts "$W/b16/node_modules")";; esac
 
-expect session-dirs "$W/b16-eacces" "keep/touched-recently" "B16 a subfolder find cannot read → idleness unmeasured → keep (fail closed)"
+chmod 000 "$W/b16-eacces/locked"; plan "$FX/plan-eacces.tsv"; chmod 755 "$W/b16-eacces/locked"
+got="$(row "$FX/plan-eacces.tsv" session-dirs "$W/b16-eacces")"
+[ "$got" = keep/touched-recently ] && ok "B16 a subfolder find cannot read → idleness unmeasured → keep (fail closed)" || bad "B16 eacces: [$got]"
+got="$(row "$FX/plan-eacces.tsv" session-dirs "$W/l0-clean")"
+[ "$got" = keep/borrow-scan-failed ] && ok "the same unreadable subfolder fails the borrower scan → a clean clone elsewhere is kept too" || bad "borrow scan with an unreadable folder: [$got]"
 
 # =============== L1: plan runs no repo-config command ===============
 rm -f "$CANARY_A" "$CANARY_B"
