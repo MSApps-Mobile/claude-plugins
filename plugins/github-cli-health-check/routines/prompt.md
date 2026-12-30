@@ -13,7 +13,8 @@ the bottom of this prompt — even if checks fail.
 - `gh` is a prerequisite the user installs in the environment themselves.
   This Routine's environment setup script (`routines/setup.sh` in the
   `MSApps-Mobile/claude-plugins` repo — this repo is cloned at the start of
-  each run) only checks that `gh` is on PATH; it installs nothing.
+  each run) only checks that `gh` is on PATH and runs; it installs nothing
+  and does not check the token.
 - Authentication: the cloud runtime provides a GitHub token via the
   `GITHUB_TOKEN` env var through the Claude GitHub App integration. `gh`
   reads `GITHUB_TOKEN` by itself, so plain `gh` just works.
@@ -86,7 +87,7 @@ commentary before or after — the report IS the deliverable.
 - Account: <username>
 - Host: github.com
 - Scopes: <scopes>
-- Token source: GH_TOKEN (Claude GitHub App)
+- Token source: <the source `gh auth status` names, e.g. GITHUB_TOKEN>
 
 ## Recent Repos (last 5)
 | Repo | Visibility | Language | Updated |

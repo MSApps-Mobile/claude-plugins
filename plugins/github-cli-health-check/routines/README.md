@@ -22,7 +22,7 @@ While that upstream issue is open:
 | File        | Purpose                                                        |
 |-------------|----------------------------------------------------------------|
 | `prompt.md` | The prompt body you paste into the Routine creation form.      |
-| `setup.sh`  | Cloud environment setup script — checks `gh` and auth, read-only. |
+| `setup.sh`  | Cloud environment setup script — checks that `gh` runs, read-only. |
 | `README.md` | This file — registration instructions.                         |
 
 ## One-time setup
@@ -35,7 +35,8 @@ alongside this release). Run `claude --version` to check, or upgrade via
 
 The plugin does not install `gh` for you. `setup.sh` downloads nothing,
 installs nothing and edits no shell profile: it only checks that `gh` is on
-PATH and stops with a non-zero exit and the install link when it is not.
+PATH and runs, and stops with a non-zero exit when it does not. It does not
+check the token, which arrives only when the Routine runs; the prompt checks it.
 
 Installing `gh` in the Routine's cloud environment is your own step. Use an
 environment image that already ships `gh`, or add the install command you
@@ -138,8 +139,9 @@ lowest-overhead path and doesn't depend on the Mac being awake.
 - **`gh auth status` says "not logged in"** even though `GITHUB_TOKEN` is set:
   the token scopes may be too narrow. The Claude GitHub App token is
   repo-scoped by default — fine for `repo list` and `rate_limit`, but
-  `gh auth status` will show the token source as `GH_TOKEN env var` rather
-  than OAuth. That's normal; all checks still work.
+  `gh auth status` names an environment variable as the token source
+  (`GITHUB_TOKEN`, or `GH_TOKEN` if you set that) rather than OAuth. That's
+  normal; all checks still work.
 - **Rate limit shows 60/hr instead of 5000/hr**: the token wasn't picked up
   and `gh` is making unauthenticated calls. Check that `GITHUB_TOKEN` (or
   `GH_TOKEN`) is set in the session environment.
