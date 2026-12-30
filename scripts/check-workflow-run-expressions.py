@@ -33,6 +33,9 @@ DEFAULT_WORKFLOWS = [
     # Card twEGX0uv: the OpenSSF Scorecard workflow holds security-events and
     # id-token write, so the default run guards it too.
     ".github/workflows/scorecard.yml",
+    # The weekly Shopify API-version schedule is a workflow on disk; the default
+    # run must scan it or the guard silently skips it.
+    ".github/workflows/shopify-api-version-schedule.yml",
 ]
 
 RUN_KEY = re.compile(r"^(?P<indent>\s*)(?P<dash>-\s+)?run:\s*(?P<rest>.*)$")
