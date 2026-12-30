@@ -198,7 +198,8 @@ cmp -s "$SAVE/locked.md" "$LOCKED/PROMPT.md" && ok "B2 locked worktree keeps PRO
 
 # ---- B2: `git worktree remove` fails AFTER the scaffold was archived and deleted → restored ----
 GITFAIL="$FX/git-refuses-remove"
-printf '#!/bin/bash\n[ "${1:-}" = -C ] && [ "${3:-}" = worktree ] && [ "${4:-}" = remove ] && { echo "test: remove refused" >&2; exit 1; }\nexec "%s" "$@"\n' "$GITBIN" > "$GITFAIL"
+# Match `worktree remove` wherever it sits: hygiene.sh's GITS wrapper puts its -c options before -C.
+printf '#!/bin/bash\nprev=""; for a in "$@"; do [ "$prev" = worktree ] && [ "$a" = remove ] && { echo "test: remove refused" >&2; exit 1; }; prev="$a"; done\nexec "%s" "$@"\n' "$GITBIN" > "$GITFAIL"
 chmod 755 "$GITFAIL"
 printf 'worktrees\t%s\n' "$RMFAIL" > "$FX/rmfail.tsv"
 HYG_GIT="$GITFAIL" HYG_SCAFFOLD_ARCHIVE="$ARCH2" bash "$HYG" apply "$FX/rmfail.tsv" > "$FX/rmfail.out" 2>&1

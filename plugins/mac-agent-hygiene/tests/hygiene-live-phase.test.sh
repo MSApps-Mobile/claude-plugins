@@ -11,7 +11,9 @@
 #   KNOWN-NEGATIVE         an `.in-use-by-*` marker in the phase folder, or an intermediate folder → keep
 #   KNOWN-NEGATIVE         lsof failing → keep cwd-unmeasured, also for a legacy direct child (~/code/agent-wt-1)
 #   KNOWN-NEGATIVE         a process in an UNRELATED folder releases nothing it should not hold
-#   CONTROL                a full clone under the live phase is never listed (hygiene removes linked worktrees only)
+#   CONTROL                a full clone under the live phase is never a `worktrees` row, and removing worktrees
+#                          leaves it alone. `session-dirs` may take a DEAD phase folder with its clones (all clean
+#                          and pushed: hygiene-session-safety.test.sh), so here the live phase must hold that too
 #
 # Nothing here touches the real HOME.
 # shellcheck disable=SC2015  # ok()/bad() always return 0, so A && ok || bad is safe here
@@ -80,6 +82,8 @@ echo "slot event" > "$PHASE/launch.log"                       # fresh: written j
 
 row(){ awk -F'\t' -v p="$1" '$1=="worktrees" && $5==p {print $2"\t"$4}' "$2"; }
 plan(){ bash "$HYG" plan > "$1" 2>"$FX/plan.err" || bad "plan exited non-zero: $(cat "$FX/plan.err")"; }
+sess_keep(){ awk -F'\t' -v p="$PHASE" '$1=="session-dirs" && $5==p {print $2}' "$1" | grep -qx keep \
+  && ok "session-dirs keeps the live phase folder and its clone: $2" || bad "session-dirs does not keep the live phase folder: $2"; }
 expect(){ # path action reason-prefix plan label
   local got act why; got="$(row "$1" "$4")"; act="${got%%	*}"; why="${got#*	}"
   if [ "$act" = "$2" ] && case "$why" in "$3"*) true;; *) false;; esac; then ok "$5: $act $why"
@@ -89,6 +93,7 @@ expect(){ # path action reason-prefix plan label
 plan "$FX/p1.tsv"
 expect "$WT" keep "live-phase-folder: launch.log in $PHASE written < 180 min ago" "$FX/p1.tsv" "fresh launch.log"
 expect "$OTHER" remove "pushed" "$FX/p1.tsv" "control: a pushed worktree under a dead phase"
+sess_keep "$FX/p1.tsv" "fresh launch.log"
 [ -z "$(row "$CLONE" "$FX/p1.tsv")" ] && ok "full reference clone under the live phase is not listed" || bad "clone listed"
 printf 'worktrees\t%s\n' "$WT" > "$FX/hand.tsv"
 OUT="$(bash "$HYG" apply "$FX/hand.tsv" 2>&1)"
@@ -110,6 +115,7 @@ rm -f "$PHASE/launch.log"
 lsof_mode "cwd $PHASE"
 plan "$FX/p3.tsv"
 expect "$WT" keep "live-phase-folder: pid 999999 has its cwd in $PHASE" "$FX/p3.tsv" "no launch.log, a process in the phase folder"
+sess_keep "$FX/p3.tsv" "a process in the phase folder"
 expect "$OTHER" remove "pushed" "$FX/p3.tsv" "a process in another phase does not hold this one"
 lsof_mode "cwd $PHASE/w/card2"
 plan "$FX/p3b.tsv"
@@ -123,6 +129,7 @@ lsof_mode none
 : > "$PHASE/.in-use-by-pipe-x"
 plan "$FX/p4.tsv"
 expect "$WT" keep "live-phase-folder: .in-use-by-pipe-x marker in $PHASE" "$FX/p4.tsv" "marker in the phase folder"
+sess_keep "$FX/p4.tsv" "marker in the phase folder"
 rm -f "$PHASE/.in-use-by-pipe-x"; : > "$PHASE/w/.in-use-by-pipe-y"
 plan "$FX/p4b.tsv"
 expect "$WT" keep "live-phase-folder: .in-use-by-pipe-y marker in $PHASE/w" "$FX/p4b.tsv" "marker in an intermediate folder"
@@ -140,10 +147,15 @@ expect "$WT" keep "cwd-unmeasured" "$FX/p5b.tsv" "lsof missing keeps it"
 # ---- apply re-reads cwds: a phase that starts after plan still holds ---------------------------------------
 plan "$FX/p6.tsv"
 expect "$WT" remove "pushed" "$FX/p6.tsv" "dead phase planned for removal"
-awk -F'\t' '$2=="remove"{print $1"\t"$5}' "$FX/p6.tsv" > "$FX/real.tsv"
+awk -F'\t' '$1=="worktrees" && $2=="remove"{print $1"\t"$5}' "$FX/p6.tsv" > "$FX/real.tsv"   # this file is about the worktrees path
+printf 'session-dirs\t%s\n' "$PHASE" > "$FX/sess.tsv"
 lsof_mode "cwd $PHASE"
 bash "$HYG" apply "$FX/real.tsv" > "$FX/apply1.out" 2>&1
 [ -d "$WT" ] && ok "a process entering the phase after plan blocks the removal at apply" || bad "removed although a process entered the phase"
+
+bash "$HYG" apply "$FX/sess.tsv" > "$FX/apply1s.out" 2>&1
+awk -F'\t' -v p="$PHASE" '$1=="session-dirs" && $2=="refused" && $5==p{f=1} END{exit !f}' "$FX/apply1s.out" && [ -d "$CLONE/.git" ] \
+  && ok "session-dirs apply refuses the live phase folder; its clone survives" || bad "session-dirs apply did not refuse: $(cat "$FX/apply1s.out")"
 
 # ---- AC-3: the removal is logged with path and reason ----------------------------------------------------
 lsof_mode none
