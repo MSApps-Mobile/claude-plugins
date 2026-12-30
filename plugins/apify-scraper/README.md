@@ -64,7 +64,7 @@ apify-scraper/
 
 ## Tech Stack
 
-- **Runtime**: Node.js with `npx tsx` (no build step)
+- **Runtime**: Node.js with `npx --yes tsx@4.19.2` (pinned launcher, no build step)
 - **MCP SDK**: `@modelcontextprotocol/sdk` (stdio transport)
 - **HTTP**: Axios with Bearer token auth
 - **Validation**: Zod schemas
