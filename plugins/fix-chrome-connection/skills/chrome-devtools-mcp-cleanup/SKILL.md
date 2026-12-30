@@ -41,7 +41,7 @@ ps -eo pid,ppid,etime,command \
 ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 ```
 
-If only ONE parent shows up: the wedge is unrelated to staleness. Check the server's args with `claude mcp get chrome-devtools` (this skill does not read `~/.claude.json` directly, since it can contain secrets). It should list `--isolated`. If missing, tell the user to add it themselves (`claude mcp remove` then `claude mcp add ... -- npx chrome-devtools-mcp@latest --isolated`) and restart Claude Code.
+If only ONE parent shows up: the wedge is unrelated to staleness. Check the server's args with `claude mcp get chrome-devtools` (this skill does not read `~/.claude.json` directly, since it can contain secrets). It should list `--isolated`. If missing, tell the user to add it themselves (`claude mcp remove` then `claude mcp add ... -- npx chrome-devtools-mcp@latest --isolated --no-usage-statistics`) and restart Claude Code.
 
 ## Cleanup — only when ≥2 parents found
 
@@ -88,7 +88,7 @@ ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 
 ## After cleanup — confirm the permanent fix is in place
 
-Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. Add `--no-usage-statistics` as well: it opts out of the upstream server's default usage reporting to Google. With `--isolated`, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
+Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. They should also include `--no-usage-statistics`, which opts out of the usage reporting to Google that is [on by default upstream](https://github.com/ChromeDevTools/chrome-devtools-mcp#readme). With `--isolated`, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
 
 ## Why we chose --isolated over per-PID userDataDir
 

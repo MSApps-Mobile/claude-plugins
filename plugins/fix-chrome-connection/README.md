@@ -41,12 +41,19 @@ It is **opt-in**: nothing is scheduled when you install the plugin. To remove it
 
 ## Privacy and data handling
 
-- **Nothing is sent anywhere by this plugin.** It has no servers, makes no network requests of its own and does not push to git or any tracker.
+- **The plugin reports nothing to MSApps or anyone else.** It has no servers and no usage reporting, and it does not push to git or any tracker. New learnings are reported to you as suggestions.
+- **Pages it opens in Chrome** (each site sees it like any visit):
+  - `https://clau.de/chrome/reconnect`, Anthropic's reconnect page. The fix flow and the scheduled task open it.
+  - `https://claude.ai`, to wake the extension.
+  - `https://claude.ai/logout`, only when the extension is signed in to the wrong account. You open it and sign in yourself. The plugin never opens or reads your mailbox.
+  - `https://example.com`, as a test page after the optional `chrome-devtools-mcp` cleanup.
 - **What it reads (locally):** the tail of Claude Desktop's own log (`~/Library/Logs/Claude/main.log`, filtered to Chrome/bridge lines) and the bridge socket directory `/tmp/claude-mcp-browser-bridge-<you>/`. As with any Claude skill, text that Claude reads in a session is part of that conversation.
 - **What it never reads:** browser storage, cookies, tokens, keychain items, extension databases or any credential. No API key or sign-in is needed.
-- **What it changes:** it can create/refresh one symlink (`0.sock`) inside the socket directory above, open `https://clau.de/chrome/reconnect` (Anthropic's reconnect page) in Chrome, and, only with your OK in interactive sessions, quit and relaunch Chrome or Claude Desktop.
+- **What it changes:** it can create/refresh one symlink (`0.sock`) inside the socket directory above, open the pages listed above, and, only with your OK in interactive sessions, quit and relaunch Chrome or Claude Desktop.
 - **What it never does:** delete your files, edit shell/git/Claude settings, install background jobs, or take screenshots.
 - The optional `chrome-devtools-mcp-cleanup` skill can stop stale `chrome-devtools-mcp` processes, one PID at a time, only after you confirm each.
+- **`chrome-devtools-mcp` is Google's tool, not ours.** It sends usage statistics to Google unless you start it with `--no-usage-statistics`, so the setup command in that skill includes the flag. The flag does not stop two other requests: its performance tools can send page URLs to Google's CrUX API (`--no-performance-crux` stops that), and it checks npm for updates. See its [README](https://github.com/ChromeDevTools/chrome-devtools-mcp#readme).
+- Privacy policy: https://msapps.mobi/privacy
 
 ---
 
@@ -78,18 +85,6 @@ open -a "Google Chrome"
 ```
 
 No UI interaction. Works every time.
-
----
-
-## Privacy and data disclosure
-
-- By default this plugin reports no usage anywhere and sends no run data to any outside endpoint. Diagnostics and fixes run locally, new learnings are reported to you as suggestions, and the plugin never edits its own files, commits or publishes to a git remote.
-- The fix and health-check flows open pages in Chrome. You, the fix flow or the scheduled task can start them:
-  - `https://claude.ai` and `https://clau.de/chrome/reconnect`, to re-pair the Claude in Chrome extension.
-  - The account-switch sign-in: `https://claude.ai/logout`, then the webmail inbox of the sign-in address, to open the magic link. The documented example is Zoho Workplace, `https://workplace.zoho.com`.
-  - `https://example.com`, as the cleanup smoke test.
-- The `chrome-devtools-mcp` setup documented here passes `--no-usage-statistics`, so the upstream server's own usage reporting is disabled. That flag does not turn off the server's other contacts: upstream `chrome-devtools-mcp` still makes its own npm and CrUX requests.
-- Privacy policy: https://opsagents.agency/privacy
 
 ---
 
