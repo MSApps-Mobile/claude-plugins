@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Negative controls for check-mcp-args-plugin-root.py (card jVl66yzN)."""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import sys
+import tempfile
+
+here = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("chk", os.path.join(here, "check-mcp-args-plugin-root.py"))
+chk = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(chk)
+
+ROOT = "${CLAUDE_PLUGIN_ROOT}"
+
+
+@contextlib.contextmanager
+def tree(manifest=None, mcp=None, extra=None):
+    with tempfile.TemporaryDirectory() as root:
+        pd = os.path.join(root, "plugins", "p")
+        os.makedirs(os.path.join(pd, ".claude-plugin"))
+        files = {".claude-plugin/plugin.json": manifest, ".mcp.json": mcp, **(extra or {})}
+        for rel, data in files.items():
+            if data is not None:
+                with open(os.path.join(pd, rel), "w", encoding="utf-8") as fh:
+                    fh.write(data if isinstance(data, str) else json.dumps(data))
+        yield root
+
+
+def check(known=None, **files):
+    with tree(**files) as root:
+        return chk.check(root, known or {})
+
+
+def node(*args):
+    return {"s": {"command": "node", "args": list(args)}}
+
+
+def red(servers):
+    return bool(check(manifest={"name": "p", "mcpServers": servers})[0])
+
+
+NPX = {"s": {"command": "npx", "args": ["--yes", "tsx@4.19.2", ROOT + "/index.ts"]}}
+KNOWN = {("p", "s"): "abc"}
+
+cases = [
+    # paths
+    ("relative arg", red(node("mcp-server/dist/server.js")), True),
+    ("anchored arg", red(node(ROOT + "/mcp-server/dist/server.js")), False),
+    ("plugin data arg", red(node("${CLAUDE_PLUGIN_DATA}/x/server.js")), False),
+    ("absolute arg", red(node("/opt/x/server.js")), False),
+    ("home arg", red(node("~/x/server.js")), False),
+    ("user variable arg", red(node("${MY_SERVER_DIR}/x/server.js")), False),
+    ("root not leading", red(node("x/" + ROOT + "/server.js")), True),
+    ("misspelled variable", red(node("${CLAUDE_PLUGN_ROOT}/server.js")), True),
+    ("project dir variable", red(node("${CLAUDE_PROJECT_DIR}/server.js")), True),
+    ("no slash after the variable", red(node(ROOT + "server.js")), True),
+    (".. after the variable", red(node(ROOT + "/../server.js")), True),
+    (".mts script", red(node("x/server.mts")), True),
+    ("flag and value", red(node("--port", "3000")), False),
+    ("relative command", red({"s": {"command": "./bin/server"}}), True),
+    ("anchored command", red({"s": {"command": ROOT + "/bin/server"}}), False),
+    ("remote server", red({"s": {"type": "http", "url": "https://x.example/mcp"}}), False),
+    # launchers
+    ("npx", red(NPX), True),
+    ("npx by absolute path", red({"s": {"command": "/usr/local/bin/npx", "args": ["-y", "@scope/pkg"]}}), True),
+    ("npm exec", red({"s": {"command": "npm", "args": ["exec", "--yes", "pkg"]}}), True),
+    ("pnpm dlx", red({"s": {"command": "pnpm", "args": ["dlx", "pkg"]}}), True),
+    ("env npx", red({"s": {"command": "env", "args": ["A=1", "npx", "pkg"]}}), True),
+    ("sh -c npx", red({"s": {"command": "sh", "args": ["-c", "npx -y pkg"]}}), True),
+    ("npm start is not a launcher", red({"s": {"command": "npm", "args": ["start"]}}), False),
+    ("known launcher warns", check(known=KNOWN, mcp={"mcpServers": NPX})[0], []),
+    ("known launcher is named", len(check(known=KNOWN, mcp={"mcpServers": NPX})[1]), 1),
+    ("known launcher still needs anchored paths", bool(check(known=KNOWN, mcp={"mcpServers": {
+        "s": {"command": "npx", "args": ["tsx", "src/index.ts"]}}})[0]), True),
+    ("stale known entry", bool(check(known=KNOWN, mcp={"mcpServers": node(ROOT + "/s.js")})[0]), True),
+    # where the servers are declared
+    (".mcp.json", bool(check(mcp={"mcpServers": node("server/index.js")})[0]), True),
+    (".mcp.json without the wrapper", bool(check(mcp=node("server/index.js"))[0]), True),
+    ("path to a file", bool(check(manifest={"mcpServers": "./m.json"}, extra={"m.json": node("a/b.js")})[0]), True),
+    ("path to an anchored file", check(manifest={"mcpServers": "./m.json"}, extra={"m.json": node(ROOT + "/b.js")})[0], []),
+    ("path to a missing file", bool(check(manifest={"mcpServers": "./none.json"})[0]), True),
+    ("list of maps", red([node(ROOT + "/a.js"), node("a/b.js")]), True),
+    ("invalid JSON", bool(check(mcp="{")[0]), True),
+    ("no servers", check(manifest={"name": "p"}), ([], [])),
+]
+
+# A newline in a server name must not start a second workflow command.
+with tree(manifest={"mcpServers": {"s\n::notice::forged": {"command": "node", "args": ["a/b.js"]}}}) as root:
+    out = io.StringIO()
+    argv, sys.argv = sys.argv, ["x", "--root", root]
+    with contextlib.redirect_stdout(out):
+        rc = chk.main()
+    sys.argv = argv
+cases += [("forged command exits 1", rc, 1), ("forged command stays on one line", len(out.getvalue().splitlines()), 1)]
+
+fails = [f"{label}: got {got!r}, want {want!r}" for label, got, want in cases if got != want]
+if fails:
+    print("FAIL: " + "; ".join(fails))
+    sys.exit(1)
+print(f"OK: {len(cases)} cases")
