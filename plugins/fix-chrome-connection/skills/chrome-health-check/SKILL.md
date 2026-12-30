@@ -41,6 +41,8 @@ Call `mcp__Control_Chrome__list_tabs` (no args needed).
 > ⚠️ **Important (observed 2026-05-03):** `Control_Chrome.list_tabs` and `open_url` succeed even with no Claude-in-Chrome connection. However, `get_page_content` and `execute_javascript` will still fail with "Google Chrome is not running." This is a known limitation of Control_Chrome's DOM layer — it does NOT mean Chrome is closed. Trust `list_tabs` for the liveness check.
 
 ### Check B: Computer-use screenshot (visual backup)
+Interactive sessions only, and only if the user grants access. Never in a scheduled task.
+
 If computer-use is available, call `mcp__computer-use__request_access` for Google Chrome, then take a screenshot. Chrome will be granted as **read-tier** (visible but not clickable). A screenshot showing the Chrome window with tabs confirms Chrome is running regardless of tool errors.
 
 > Chrome is always read-only via computer-use (tier "read") — you can see the screen but cannot click or type. For actual browser interaction, the Claude-in-Chrome extension must be connected.
@@ -74,7 +76,9 @@ The top-right shows the logged-in email. Compare it with the Desktop App account
 ## Step 3a: Fix Account Mismatch
 
 ### 3a-1: Log out the extension
-On the extension options page (`chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html`), click **"Log out"**.
+**Ask the user first and wait for their OK.** Logging out disconnects the extension until it is logged in again. If they say no, stop here and report the account mismatch.
+
+Then, on the extension options page (`chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html`), click **"Log out"**.
 
 ### 3a-2: Switch the Claude.ai browser session to the correct account
 
@@ -114,7 +118,7 @@ If accounts match but still broken:
 - Go to `chrome://extensions/` → confirm `fcoeoabgfenejglbffodgkkbkcdhcgfn` is enabled
 
 **Extension token expired:**
-- Log out and back in on the extension options page
+- Ask the user first and wait for their OK (logging out disconnects the extension until it is logged in again). Then log out and back in on the extension options page.
 
 **Bridge WebSocket down or Chrome not focused** (ask the user before quitting either app; unsaved work may be lost):
 ```bash
@@ -131,4 +135,4 @@ open -a Claude
 
 ## Root Cause Summary
 
-The most common cause is an account switch: the Desktop App and the Chrome extension are signed in as different Claude accounts. The bridge WebSocket is namespaced per user, so the two sides never find each other and discovery stays permanently stuck. Fix: sign the extension out, sign claude.ai in with the Desktop account, sign the extension back in, then restart the Desktop App (with the user's OK).
+The most common cause is an account switch: the Desktop App and the Chrome extension are signed in as different Claude accounts. The bridge WebSocket is namespaced per user, so the two sides never find each other and discovery stays permanently stuck. Fix: sign the extension out (with the user's OK), have the user sign claude.ai in with the Desktop account, sign the extension back in, then restart the Desktop App (with the user's OK).
