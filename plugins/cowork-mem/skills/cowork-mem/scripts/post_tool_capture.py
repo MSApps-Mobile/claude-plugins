@@ -25,7 +25,7 @@ Deliberately NOT captured:
   Read, Glob, Grep, WebFetch, WebSearch — passive lookups, not state changes
   screenshot, mouse, keyboard — transient UI actions
 
-Secrets (card gFeFnGRA, CTO review 5554454332): every field that is stored is
+Secrets (CTO review 5554454332): every field that is stored is
 passed through redact() over a bounded window BEFORE it is sliced or stored, so a bearer token, a
 token=/key=/password= value, a user:pass@ URL or a known key shape (ghp_,
 github_pat_, sk-, AIza, xox*) never reaches memory.db. Files are private: the

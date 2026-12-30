@@ -31,7 +31,7 @@ export class AdminError extends Error {
   }
 }
 
-// Card Q0W9KeDW: the Admin client used to carry its own literal, one quarter apart from
+// The Admin client used to carry its own literal, one quarter apart from
 // the Storefront one — and both were past end-of-support. `SHOPIFY_API_VERSION` is a
 // SINGLE env var for both APIs, so two defaults could never both be honoured anyway.
 // One constant, in storefront.ts, guarded by scripts/shopify-api-version.test.mjs.

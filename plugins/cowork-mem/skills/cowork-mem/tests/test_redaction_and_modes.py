@@ -1,4 +1,4 @@
-"""Secrets never reach memory.db, and the store is private (card gFeFnGRA, CTO review 5554454332).
+"""Secrets never reach memory.db, and the store is private (CTO review 5554454332).
 
 Synthetic secrets only: every value below is made up for the test and grants nothing.
 

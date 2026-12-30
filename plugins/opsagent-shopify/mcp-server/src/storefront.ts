@@ -10,7 +10,7 @@
 /**
  * The ONE Shopify API version this package ships.
  *
- * Cards Q0W9KeDW and lONGiMw1: this plugin carried the version as a string literal
+ * This plugin carried the version as a string literal
  * repeated across SEVEN carriers — `storefront.ts` (the 2025 Q1 release), `admin.ts`,
  * `sdk/src/storefront-client.js`, `sdk/src/admin-client.js` (the 2025 Q2 release each),
  * `manifest.json`, `.env.example` and `.claude-plugin/plugin.json` — and they did not

@@ -1,4 +1,4 @@
-"""Tests for the UTC timestamp helper (card YAp0c1za). Synthetic rows only.
+"""Tests for the UTC timestamp helper. Synthetic rows only.
 
 Run: python3 -m unittest discover -s plugins/cowork-mem/skills/cowork-mem/tests
 Strict: python3.13 -W error::DeprecationWarning -m unittest discover -s ...
@@ -69,7 +69,7 @@ class CommandPathsUnderWerror(unittest.TestCase):
             db = Path(tmp) / "memory.db"
             for argv in (
                 ("session-start",),
-                ("add", "note", "synthetic observation for YAp0c1za"),
+                ("add", "note", "synthetic observation for utc_now"),
                 ("timeline",),
                 ("compact",),
                 ("session-end",),

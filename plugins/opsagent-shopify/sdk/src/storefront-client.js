@@ -14,7 +14,7 @@
 
 import { DEFAULT_SHOPIFY_API_VERSION } from "./api-version.js";
 
-// Card Q0W9KeDW: one constant for the whole SDK — see api-version.js.
+// One constant for the whole SDK — see api-version.js.
 const DEFAULT_API_VERSION = DEFAULT_SHOPIFY_API_VERSION;
 
 /**
@@ -99,14 +99,14 @@ export function createStorefrontClient(config) {
 
     async searchProducts(query, { limit = 10 } = {}) {
       // Shopify renamed `search_shop_catalog` -> `search_catalog` and nested
-      // the args (card N1UJorTX, probed live 2026-08-26 on a live store; the old
+      // the args (probed live 2026-08-26 on a live store; the old
       // name answers JSON-RPC -32602 "Tool not found"). Results are UCP-shaped;
       // money amounts are MINOR units (29900 = 299.00 USD).
       return callMcp("search_catalog", { catalog: { query, pagination: { limit } } });
     },
 
     async getProduct(handle) {
-      // Card Q0W9KeDW: `productByHandle` is DEPRECATED — the supported spelling is
+      // `productByHandle` is DEPRECATED — the supported spelling is
       // the top-level `product(handle:)`.
       const data = await graphql(`
         query($handle: String!) {
@@ -148,7 +148,7 @@ export function createStorefrontClient(config) {
       try {
         // Live probe with the CURRENT tool name — this is the self-test that
         // must go loud (healthy:false) the next time Shopify renames a tool,
-        // instead of silently probing a name that no longer exists (N1UJorTX).
+        // instead of silently probing a name that no longer exists.
         await callMcp("search_catalog", { catalog: { query: "test", pagination: { limit: 1 } } });
         return { healthy: true, transport: "mcp" };
       } catch (e) {
