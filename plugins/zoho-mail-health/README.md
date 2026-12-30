@@ -13,6 +13,13 @@ Verifies that both Zoho Mail accounts (`michal@msapps.mobi` and `jobs@msapps.mob
 | Skill | `zoho-mail-health-check` | Runs the full health check and saves a report |
 | MCP | `zoho-mail` | Connects to Zoho Mail API for both accounts |
 
+## Installation
+
+```bash
+/plugin marketplace add MSApps-Mobile/claude-plugins
+/plugin install zoho-mail-health@msapps-plugins
+```
+
 ## Setup
 
 > **Settings:** when you turn this plugin on, Claude asks for the **Zoho Mail MCP folder**, **Zoho client ID**, **Zoho client secret** and **Zoho accounts** (`userConfig` options). The client secret and accounts are masked and kept in your system's secure credential store, not in a settings file. You no longer need to export them as environment variables. Change them later from `/config` (Claude Code) or the plugin's settings.
@@ -24,6 +31,14 @@ npm install && npm run build
 ```
 
 ## Usage
+
+```
+/zoho-mail-health:check [no arguments]
+
+# Examples:
+/zoho-mail-health:check
+```
+
 
 Trigger the skill by saying any of:
 - "Run the Zoho Mail health check"

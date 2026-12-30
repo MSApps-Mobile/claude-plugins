@@ -1,6 +1,7 @@
 ---
 name: backup-now
 description: Run an immediate backup of Cowork skills, plugins and docs to your own Google Drive
+argument-hint: "[no arguments]"
 ---
 
 Run the `session-backup` skill now:

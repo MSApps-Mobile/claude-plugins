@@ -51,6 +51,22 @@ None. No connector, account, or API key is needed.
 **Export review:**
 > "I attached an export of my posts. Which ones got the most replies, and why?"
 
+## Usage
+
+```
+/x-content-intelligence:insights <pasted posts or exported file>
+
+# Examples:
+/x-content-intelligence:insights what themes are in these posts: <paste posts>
+/x-content-intelligence:insights analyze the export I attached
+
+/x-content-intelligence:write <topic> [format]
+
+# Examples:
+/x-content-intelligence:write a thread about plugin security
+/x-content-intelligence:write three posts about our launch
+```
+
 ## License
 
 MIT

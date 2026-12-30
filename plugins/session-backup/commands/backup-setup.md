@@ -1,6 +1,7 @@
 ---
 name: backup-setup
 description: Configure the Google Drive backup connection (plugin options) and, only if you ask, a daily schedule
+argument-hint: "[no arguments]"
 ---
 
 Guide the user through setup. Do not read or write any config file on disk.

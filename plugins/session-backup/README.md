@@ -50,6 +50,25 @@ Zips are kept small (usually under 10 MB base64) by the exclusions; a large docs
 - Python 3 (for `scripts/upload.py`)
 - Claude Code (runs commands on your machine) or Claude Cowork (run the upload step on the Mac side, because the Cowork VM proxy blocks `script.google.com`)
 
+## Usage
+
+```
+/session-backup:backup-now [no arguments]
+
+# Examples:
+/session-backup:backup-now
+
+/session-backup:backup-setup [no arguments]
+
+# Examples:
+/session-backup:backup-setup
+
+/session-backup:backup-status [no arguments]
+
+# Examples:
+/session-backup:backup-status
+```
+
 ## License
 
 MIT — Free and open source.
