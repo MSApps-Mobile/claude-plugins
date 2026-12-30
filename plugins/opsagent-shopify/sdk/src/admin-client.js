@@ -143,11 +143,18 @@ export function createAdminClient(config) {
           seo { title description }
           featuredImage { url altText width height }
           images(first: 20) { edges { node { id url altText width height } } }
-          variants(first: 50) { edges { node { id title price compareAtPrice sku barcode inventoryQuantity weight weightUnit selectedOptions { name value } } } }
+          variants(first: 50) { edges { node { id title price compareAtPrice sku barcodes(first: 20) { edges { node { value } } } inventoryQuantity weight weightUnit selectedOptions { name value } } } }
           metafields(first: 20) { edges { node { id namespace key value type } } }
         }
       }
     `, { id });
+    // ProductVariant.barcode is deprecated in favour of `barcodes` (the old field returned
+    // the first entry): keep `barcode` mapped from the first one, expose the list as `barcodes`.
+    for (const e of data.product?.variants?.edges ?? []) {
+      const values = (e.node.barcodes?.edges ?? []).map((b) => b.node.value);
+      e.node.barcodes = values;
+      e.node.barcode = values[0] ?? null;
+    }
     return data.product;
   }
 

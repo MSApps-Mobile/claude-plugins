@@ -217,7 +217,7 @@ export const ADMIN_QUERIES = {
               price
               compareAtPrice
               sku
-              barcode
+              barcodes(first: 20) { edges { node { value } } }
               inventoryQuantity
               weight
               weightUnit
@@ -498,7 +498,20 @@ export async function getProduct(id: string, ctx: Partial<AdminContext> = {}) {
     { id },
     ctx
   );
-  return data.product;
+  return withLegacyBarcode(data.product);
+}
+
+// ProductVariant.barcode is deprecated in favour of the `barcodes` connection (the old
+// field returned the first entry). Keep the `barcode` key consumers already read, mapped
+// from the first barcode, and expose the full list as `barcodes` (string values).
+function withLegacyBarcode(product: unknown): unknown {
+  const p = product as { variants?: { edges?: Array<{ node: Record<string, any> }> } } | null;
+  for (const e of p?.variants?.edges ?? []) {
+    const values: string[] = (e.node.barcodes?.edges ?? []).map((b: { node: { value: string } }) => b.node.value);
+    e.node.barcodes = values;
+    e.node.barcode = values[0] ?? null;
+  }
+  return product;
 }
 
 export async function createProduct(
