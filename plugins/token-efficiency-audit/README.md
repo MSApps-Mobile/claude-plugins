@@ -23,6 +23,16 @@ Notion is optional. Use it only when you want a report archived or static prompt
 
 The skill does not read credential files.
 
+## What it runs and connects to
+
+- **Bundled code:** none. The plugin is instructions only: two `SKILL.md` files and one reference file, plus this README, the license, the icon and `plugin.json`. It ships no scripts, hooks, `.mcp.json`, install steps, binaries or dependencies.
+- **Commands:** none. The instructions contain no shell or git commands, and they tell Claude not to commit, push or open a pull request.
+- **Network:** the plugin makes no network calls of its own and has no telemetry. Nothing is sent to MSApps. The only outside service it can write to is Notion, through your own connector, after you agree and name the parent page.
+- **Reads:** the skills, plugins, connector list, scheduled tasks and usage data in the scope you name. It reads a session transcript only when you ask it to review that one.
+- **Writes:** the report stays in the conversation. It saves a file (`token-audit-YYYY-MM-DD.md`) or a Notion page, or changes a skill or scheduled task, only after you agree.
+
+As with any Claude skill, text that Claude reads in a session is part of that conversation.
+
 ## Usage
 
 Ask in natural language, for example "Run a token audit" or "Optimize my tokens." The skill does not run unattended. If a required input is missing, it asks.
