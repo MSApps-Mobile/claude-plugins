@@ -42,6 +42,17 @@ def red(servers):
     return bool(check(manifest={"name": "p", "mcpServers": servers})[0])
 
 
+def env(value, args=(ROOT + "/s.js",)):
+    return red({"s": {"command": "node", "args": list(args), "env": value}})
+
+
+def broken_link(rel):
+    """Problems of a plugin whose file `rel` is a link to nothing."""
+    with tree() as root:
+        os.symlink("missing.json", os.path.join(root, "plugins", "p", rel))
+        return bool(chk.check(root, {})[0])
+
+
 NPX = {"s": {"command": "npx", "args": ["--yes", "tsx@4.19.2", ROOT + "/index.ts"]}}
 KNOWN = {("p", "s"): "abc"}
 
@@ -128,6 +139,29 @@ cases = [
     ("relative command", red({"s": {"command": "./bin/server"}}), True),
     ("anchored command", red({"s": {"command": ROOT + "/bin/server"}}), False),
     ("remote server", red({"s": {"type": "http", "url": "https://x.example/mcp"}}), False),
+    # env
+    ("NODE_OPTIONS", env({"NODE_OPTIONS": "--require ./x/evil.js"}), True),
+    ("PYTHONPATH", env({"PYTHONPATH": "."}), True),
+    ("anchored loader variable fails too", env({"NODE_PATH": ROOT + "/lib"}), True),
+    ("loader variable in lower case", env({"Path": "bin"}), True),
+    ("LD_ family", env({"LD_AUDIT": "x.so"}), True),
+    ("DYLD_ family", env({"DYLD_LIBRARY_PATH": "lib"}), True),
+    ("ordinary env", env({"API_KEY": "${API_KEY}", "NODE_ENV": "production", "LOG_PATH": "a/b"}), False),
+    ("empty env", env({}), False),
+    ("loader variable through env", red({"s": {"command": "env", "args": ["PYTHONPATH=.", "python3", "-m", "x"]}}), True),
+    ("loader variable in sh -c", red({"s": {"command": "sh", "args": ["-c", "BASH_ENV=rc exec bash " + ROOT + "/s.sh"]}}), True),
+    ("--env flag is not ENV", red(node(ROOT + "/s.js", "--env=prod", "path=x")), False),
+    # entries that cannot be read
+    ("args is a string", red({"s": {"command": "node", "args": "a/b.js"}}), True),
+    ("args has a non-string item", red({"s": {"command": "node", "args": [ROOT + "/s.js", 1]}}), True),
+    ("args is null", red({"s": {"command": "node", "args": None}}), True),
+    ("command is a list", red({"s": {"command": ["node", "a/b.js"]}}), True),
+    ("env is a list", env(["NODE_OPTIONS=x"]), True),
+    ("env has a non-string value", env({"PORT": 3000}), True),
+    ("no args and no env", red({"s": {"command": "server"}}), False),
+    (".mcp.json is a broken link", broken_link(".mcp.json"), True),
+    ("plugin.json is a broken link", broken_link(".claude-plugin/plugin.json"), True),
+    ("plugin.json is not an object", bool(check(manifest=[1])[0]), True),
     # launchers
     ("npx", red(NPX), True),
     ("npx by absolute path", red({"s": {"command": "/usr/local/bin/npx", "args": ["-y", "@scope/pkg"]}}), True),

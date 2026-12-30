@@ -9,7 +9,8 @@ plugin's credentials.
 
 Checked: plugins/<p>/.mcp.json and `mcpServers` in
 plugins/<p>/.claude-plugin/plugin.json (an object, a path to a JSON file, or a
-list of either). Two rules per server:
+list of either). An entry, manifest or file that cannot be read is a problem, never
+a pass. Three rules per server:
 
 1. PATHS. A `command` with a `/`, and every word of an `args` item that names a
    script, must be absolute or start with `${VAR}/`. A word names a script when it
@@ -27,9 +28,15 @@ list of either). Two rules per server:
    the package in the cwd first (node_modules, .npmrc), so an anchored script path
    does not help. They fail, also behind `env` or `sh -c`. A server in
    KNOWN_LAUNCHERS is reported as a warning instead, with the card that fixes it.
+3. ENV. A variable in LOADER_ENV_RE (NODE_OPTIONS, PYTHONPATH, PATH and the like) makes
+   an anchored script load other code. Setting one fails, in `env` or as NAME=value in
+   `args`. Its value is not read, so an anchored one fails too.
 
-Not checked: `python -m`, a bare file name given to `uv` or another program that is
-not listed in INTERPRETER_RE (`uv run main.py`), a bare program name (found on PATH),
+Not checked: a variable that loads code and is not in LOADER_ENV_RE, `mcpServers`
+written directly in marketplace.json, `python -m`, a bare file name given to `uv` or another program that is
+not listed in INTERPRETER_RE (`uv run main.py`), a bare name without an extension right
+after an option (`node --enable-source-maps server`; it could be that option's value),
+a bare program name (found on PATH),
 a misspelled variable that does not start with CLAUDE, a `cd` inside `sh -c`, and
 what a script does once it has started. A script right after an option looks like
 that option's value, so a relative path among the script's own args then fails too.
@@ -50,6 +57,11 @@ PLUGIN_VARS = ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA")
 LAUNCHERS = {"npx", "pnpx", "bunx"}
 MANAGERS = {"npm", "pnpm", "yarn", "bun"}
 RUN_VERBS = {"exec", "x", "dlx"}
+# Variables that make an interpreter, shell or loader run or look up other code.
+LOADER_ENV_RE = re.compile(
+    r"^(?:NODE_OPTIONS|NODE_PATH|BUN_OPTIONS|PYTHON(?:PATH|HOME|STARTUP)|RUBY(?:OPT|LIB)|GEM_(?:HOME|PATH)"
+    r"|BUNDLE_GEMFILE|PERL5(?:OPT|LIB|DB)|PERLLIB|PHPRC|PHP_INI_SCAN_DIR|BASH_ENV|ENV|ZDOTDIR|PATH|CLASSPATH"
+    r"|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|LD_\w+|DYLD_\w+)$")
 CWD_VARS = {"PWD", "OLDPWD", "INIT_CWD"}
 WORD_SPLIT_RE = re.compile(r"[\s;|&()<>'\"`]+")
 ASSIGN_RE = re.compile(r"^-{0,2}[A-Za-z_][\w-]*=(.*)$", re.S)
@@ -157,12 +169,18 @@ def interpreter_paths(name, words):
     return found
 
 
-def script_words(command, args):
-    """The words of `args` that name a script (docstring, rule 1), in order."""
-    words = []  # (flag of a --flag=value word or "", the word or that value)
+def split_args(args):
+    """(flag of a --flag=value or NAME=value word or "", the word or that value) per word."""
+    words = []
     for w in (w for a in args for w in WORD_SPLIT_RE.split(a) if w):
         m = ASSIGN_RE.match(w)
         words.append((w[:m.start(1) - 1], m.group(1)) if m else ("", w))
+    return words
+
+
+def script_words(command, args):
+    """The words of `args` that name a script (docstring, rule 1), in order."""
+    words = split_args(args)
     found = {i for i, (_, w) in enumerate(words)
              if (("/" in w or "${" in w) and SCRIPT_RE.search(w)) or w.startswith(("./", "../", "~/"))}
     for start, w in enumerate([command] + [w for _, w in words]):
@@ -175,13 +193,20 @@ def script_words(command, args):
 
 def server_problems(cfg):
     """(path problems, launcher or None) of one server entry."""
-    command = cfg.get("command")
-    command = command if isinstance(command, str) else ""
-    args = cfg.get("args")
-    args = [a for a in args if isinstance(a, str)] if isinstance(args, list) else []
+    command, args, env = cfg.get("command", ""), cfg.get("args", []), cfg.get("env", {})
+    if not isinstance(command, str):
+        return ["has a command that is not a string, so it was not checked"], None
+    if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+        return ["has args that are not a list of strings, so it was not checked"], None
+    if not isinstance(env, dict) or not all(isinstance(v, str) for v in env.values()):
+        return ["has an env that is not a map of strings, so it was not checked"], None
     paths = [("command", command)] if "/" in command else []
     paths += [("arg", w) for w in script_words(command, args)]
     out = [f"{kind} '{p}' {why}" for kind, p in paths for why in [path_problem(p)] if why]
+    # Names in `env` ignore case (Windows does); in args, `path=x` is more likely plain data.
+    loaders = [k for k in env if LOADER_ENV_RE.match(k.upper())]
+    loaders += [k for k, _ in split_args(args) if LOADER_ENV_RE.match(k)]
+    out += [f"sets {k}, which can load code from the cwd" for k in loaders]
     return out, launcher([command] + args)
 
 
@@ -194,14 +219,17 @@ def server_maps(pdir, problems):
     """Every (file, servers) map the plugin declares."""
     mcp = os.path.join(pdir, ".mcp.json")
     manifest = os.path.join(pdir, ".claude-plugin", "plugin.json")
-    todo = [(mcp, None)] if os.path.isfile(mcp) else []
-    if os.path.isfile(manifest):
+    todo = [(mcp, None)] if os.path.lexists(mcp) else []  # lexists: a broken link is a problem
+    if os.path.lexists(manifest):
         try:
             declared = load(manifest)
-        except ValueError as e:
-            problems.append(f"{manifest}: invalid JSON ({e})")
+        except (OSError, ValueError) as e:
+            problems.append(f"{manifest}: cannot read the manifest ({e})")
             declared = {}
-        declared = declared.get("mcpServers") if isinstance(declared, dict) else None
+        if not isinstance(declared, dict):
+            problems.append(f"{manifest}: not an object, so its servers were not checked")
+            declared = {}
+        declared = declared.get("mcpServers")
         for item in declared if isinstance(declared, list) else [declared]:
             if isinstance(item, str):
                 todo.append((os.path.join(pdir, item.replace("${CLAUDE_PLUGIN_ROOT}/", "")), None))
