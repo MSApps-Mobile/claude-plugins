@@ -15,9 +15,9 @@ list of either). Two rules per server:
    script, must be absolute or start with `${VAR}/`. A word names a script when it
    has a `/` or a `${...}` and ends in .js .jsx .mjs .cjs .py .sh .ts .tsx .mts .cts,
    when it starts with `./` or `../`, when it is a path given to node, python, sh,
-   env, nohup and the like up to and including the script (`node dist/server`,
-   `node .`, `node --import x/y`), or when it is any path in a shell's `-c` string.
-   For `--flag=value` the value is read. `~/` fails: only a shell expands it, and
+   env, nohup and the like up to and including the script (`node server.js`,
+   `node dist/server`, `node .`, `node --import x/y`), or when it is any path in a
+   shell's `-c` string. For `--flag=value` the value is read. `~/` fails: only a shell expands it, and
    without one it is a folder named `~` in the cwd. `${CLAUDE_...}` must be
    CLAUDE_PLUGIN_ROOT or CLAUDE_PLUGIN_DATA, so a misspelling is caught, and so is
    CLAUDE_PROJECT_DIR, which is the project itself, like PWD. A default
@@ -28,7 +28,8 @@ list of either). Two rules per server:
    does not help. They fail, also behind `env` or `sh -c`. A server in
    KNOWN_LAUNCHERS is reported as a warning instead, with the card that fixes it.
 
-Not checked: a bare file name with no `/` (`server.js`), `python -m`, `uv`/`uvx`,
+Not checked: `python -m`, a bare file name given to `uv` or another program that is
+not listed in INTERPRETER_RE (`uv run main.py`), a bare program name (found on PATH),
 a misspelled variable that does not start with CLAUDE, a `cd` inside `sh -c`, and
 what a script does once it has started. A script right after an option looks like
 that option's value, so a relative path among the script's own args then fails too.
@@ -56,6 +57,8 @@ ASSIGN_RE = re.compile(r"^-{0,2}[A-Za-z_][\w-]*=(.*)$", re.S)
 INTERPRETER_RE = re.compile(
     r"^(?:node|nodejs|deno|bun|tsx|ts-node|python[\d.]*|ruby|perl|php|sh|bash|zsh|dash|ksh|fish"
     r"|env|nohup|time|nice|timeout|setsid|sudo|exec|stdbuf|xargs|arch|caffeinate)$")
+# Of those, the ones whose first plain word is always the script, with or without an extension.
+SCRIPT_FIRST_RE = re.compile(r"^(?:node|nodejs|tsx|ts-node|python[\d.]*|ruby|perl|php|sh|bash|zsh|dash|ksh|fish)$")
 SHELL_RE = re.compile(r"^(?:sh|bash|zsh|dash|ksh|fish)$")
 SHELL_C_RE = re.compile(r"^-[A-Za-z]*c[A-Za-z]*$")
 # After these the interpreter runs inline code or a module, so no script path follows.
@@ -147,8 +150,10 @@ def interpreter_paths(name, words):
             found.append(i)
             if not maybe_value:
                 break
-        elif SCRIPT_RE.search(w) and not maybe_value:
-            break
+        elif SCRIPT_RE.search(w) or (not maybe_value and SCRIPT_FIRST_RE.match(name)):
+            found.append(i)  # a bare name is looked up in the cwd
+            if not maybe_value:
+                break
     return found
 
 
