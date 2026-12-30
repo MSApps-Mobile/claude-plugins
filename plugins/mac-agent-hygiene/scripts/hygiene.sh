@@ -12,12 +12,13 @@
 #   plugin-clones    ~/.claude/plugins/cache/temp_git_*            leftover plugin-install clones >24h
 #   browser-caches   cache subfolders INSIDE ~/.cache/playwright-* persistent profiles — the
 #                    profiles are logins; Cookies / Local Storage / IndexedDB / Login Data stay
-#   model-caches     whole directories listed in HYG_MODEL_CACHES, not MODIFIED for HYG_MODEL_CACHE_AGE_DAYS
+#   model-caches     whole directories listed in HYG_MODEL_CACHES (one path per line), not MODIFIED for HYG_MODEL_CACHE_AGE_DAYS
 #                    (directory mtime — a model that is only read is still removed after the window and
 #                    re-downloaded on next use; raise the window for models that must stay warm)
 #   worktrees        linked git worktrees (.git is a FILE) up to HYG_WT_DEPTH levels under HYG_WT_ROOT:
 #                    a direct child matching HYG_WT_GLOB, or anything below a top-level dir named in
-#                    HYG_WT_NESTED (default "wt _worktrees": ~/code/wt/{sup,ref,pipe}-*/..., ~/code/_worktrees/...).
+#                    HYG_WT_NESTED (one name per line, default "wt" and "_worktrees": ~/code/wt/{sup,ref,pipe}-*/...,
+#                    ~/code/_worktrees/...).
 #                    No file newer than
 #                    HYG_WT_AGE_DAYS, clean, nobody's cwd, and HEAD on a remote ref, or a merged PR for
 #                    the branch: exact head SHA, or (rebased / force-pushed heads) every local-only
@@ -43,6 +44,10 @@
 # Config: ~/.config/mac-agent-hygiene/config.env (optional). Environment variables win over the
 # config file, so an MCP call can override one value for one run.
 # Never sudo. Never /System, /Library, ~/Library/Application Support, keychains, mail, ~/.ssh.
+# Every root/cache value is one literal absolute path written strictly below $HOME (root_ok: $HOME, /, an
+# ancestor of $HOME, or a path outside $HOME exits 2). A root that resolves elsewhere through a symlink is
+# not refused here, but every candidate under it is (path_safe: a component below $HOME is a symlink, or it
+# does not resolve to $RHOME/<same relative path>), and only a candidate's resolved physical path is removed.
 set -u
 umask 077
 
@@ -54,16 +59,18 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
 [ -f "$CONF" ] && . "$CONF"
 for v in $VARS; do eval "e=\"\${ENV_$v}\""; [ -n "$e" ] && eval "$v=\"\$e\""; done
 
+NL=$'\n'
+unset CDPATH
 HYG_LOG="${HYG_LOG:-$HOME/Library/Logs/mac-agent-hygiene.log}"
 HYG_DERIVED_DATA="${HYG_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData}"
 HYG_PLUGIN_CACHE="${HYG_PLUGIN_CACHE:-$HOME/.claude/plugins/cache}"
 HYG_PLUGIN_CLONE_MIN_AGE_MIN="${HYG_PLUGIN_CLONE_MIN_AGE_MIN:-1440}"
 HYG_PW_GLOB="${HYG_PW_GLOB:-$HOME/.cache/playwright-*}"
-HYG_MODEL_CACHES="${HYG_MODEL_CACHES:-$HOME/.cache/whisper $HOME/.cache/codex-runtimes}"
+HYG_MODEL_CACHES="${HYG_MODEL_CACHES:-$HOME/.cache/whisper$NL$HOME/.cache/codex-runtimes}"   # one path per line
 HYG_MODEL_CACHE_AGE_DAYS="${HYG_MODEL_CACHE_AGE_DAYS:-7}"
-HYG_WT_ROOT="${HYG_WT_ROOT:-$HOME/code}"; HYG_WT_ROOT="${HYG_WT_ROOT%/}"
+HYG_WT_ROOT="${HYG_WT_ROOT:-$HOME/code}"
 HYG_WT_GLOB="${HYG_WT_GLOB:-*wt-*}"
-HYG_WT_NESTED="${HYG_WT_NESTED-wt _worktrees}"   # set to "" to scan direct children only
+HYG_WT_NESTED="${HYG_WT_NESTED-wt${NL}_worktrees}"   # one name per line; set to "" to scan direct children only
 HYG_WT_DEPTH="${HYG_WT_DEPTH:-3}"
 HYG_WT_AGE_DAYS="${HYG_WT_AGE_DAYS:-7}"
 HYG_WT_MERGED_PR_CHECK="${HYG_WT_MERGED_PR_CHECK:-1}"
@@ -72,7 +79,6 @@ HYG_LIVE_TTL_MIN="${HYG_LIVE_TTL_MIN:-180}"   # a launch.log newer than this mar
 # lsof by absolute path only (never PATH): macOS ships /usr/sbin/lsof, Linux distros /usr/bin/lsof. Neither
 # present leaves the default pointing at a missing file, which load_cwds reads as UNMEASURED (fail closed).
 if [ -z "${HYG_LSOF:-}" ]; then HYG_LSOF=/usr/sbin/lsof; [ -x "$HYG_LSOF" ] || { [ -x /usr/bin/lsof ] && HYG_LSOF=/usr/bin/lsof; }; fi
-HYG_DERIVED_DATA="${HYG_DERIVED_DATA%/}"; HYG_PLUGIN_CACHE="${HYG_PLUGIN_CACHE%/}"
 case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH$HYG_LIVE_TTL_MIN" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
 
 GIT="${HYG_GIT:-}"
@@ -120,7 +126,94 @@ cwd_inside(){ local c; load_cwds
 cwd_pid_under(){ load_cwds
   printf '%s\n' "$CWDS_P" | /usr/bin/awk -F'\t' -v d="$1" 'NF>=2 { c=substr($0, index($0,"\t")+1); if (c==d || index(c, d "/")==1) { print $1; exit } }'; }
 TMPD=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/mac-agent-hygiene.XXXXXX") || { echo "mktemp failed" >&2; exit 2; }
-trap '/bin/rm -rf "$TMPD"' EXIT
+trap '/bin/rm -rf -- "$TMPD"' EXIT
+
+# ---------- config values are literal data (0.1.12 hardening) ----------
+# Every root and cache value is a single absolute path: never globbed, never word-split. A list
+# (HYG_MODEL_CACHES, HYG_WT_NESTED) holds one entry per line. A value that is $HOME, "/", an ancestor of
+# $HOME, or that resolves on disk to one of those, stops the run (exit 2) before anything is listed.
+CANON=""
+canon(){ local v="$1"   # squeeze repeated slashes, drop trailing ones: "/" and "//" become ""
+  while :; do case "$v" in *//*) v="${v%%//*}/${v#*//}";; *) break;; esac; done
+  while :; do case "$v" in */) v="${v%/}";; *) break;; esac; done
+  CANON="$v"; }
+has_glob(){ case "$1" in *'*'*|*'?'*|*'['*) return 0;; esac; return 1; }
+phys_dir(){ (cd -P -- "$1" 2>/dev/null && pwd -P); }
+CFG_ERR=0
+cfg_bad(){ CFG_ERR=1; echo "mac-agent-hygiene: config: $*" >&2; log "config refused: $*"; }
+cfg_warn(){ echo "mac-agent-hygiene: config: $*" >&2; log "config warning: $*"; }
+# $1 = name for messages, $2 = value. 0 = usable root, canonical form in CANON.
+root_ok(){ local name="$1" v="$2" r
+  case "$v" in *"$NL"*) cfg_bad "$name must be one line"; return 1;; esac
+  case "$v" in /*) ;; *) cfg_bad "$name must be an absolute path: $v"; return 1;; esac
+  has_glob "$v" && { cfg_bad "$name must be a literal path (no * ? [): $v"; return 1; }
+  canon "$v"; v="$CANON"
+  has_dot_component "$v" && { cfg_bad "$name must not contain a . or .. component: $v"; return 1; }
+  case "$HOME/" in "$v"/*) cfg_bad "$name must be a directory below \$HOME, not \$HOME, / or an ancestor: ${v:-/}"; return 1;; esac
+  case "$v" in "$HOME"/?*) ;; *) cfg_bad "$name must be a directory below \$HOME: $v"; return 1;; esac
+  if [ -d "$v" ]; then r=$(phys_dir "$v")
+    case "$RHOME/" in "$r"/*) cfg_bad "$name resolves to \$HOME, / or an ancestor of \$HOME: $v"; return 1;; esac
+  fi
+  CANON="$v"; return 0; }
+LIST=()
+read_list(){ local l ws=$' \t'   # one entry per line; leading blanks dropped, the rest is literal
+  LIST=()
+  while IFS= read -r l; do l="${l#"${l%%[!$ws]*}"}"; [ -n "$l" ] && LIST+=("$l"); done <<< "$1"; }
+
+# HOME anchors every deletion: an absolute directory other than "/".
+case "$HOME" in /*) ;; *) echo "mac-agent-hygiene: HOME must be an absolute path" >&2; exit 2;; esac
+canon "$HOME"; HOME="$CANON"
+RHOME=$(phys_dir "$HOME")
+{ [ -n "$HOME" ] && [ -n "$RHOME" ] && [ "$RHOME" != / ]; } || { echo "mac-agent-hygiene: HOME must be an existing directory other than /" >&2; exit 2; }
+
+root_ok HYG_DERIVED_DATA "$HYG_DERIVED_DATA" && HYG_DERIVED_DATA="$CANON"
+root_ok HYG_PLUGIN_CACHE "$HYG_PLUGIN_CACHE" && HYG_PLUGIN_CACHE="$CANON"
+root_ok HYG_WT_ROOT "$HYG_WT_ROOT" && HYG_WT_ROOT="$CANON"
+# HYG_PW_GLOB: a literal parent directory plus ONE name pattern (* and ? only, at least one other character).
+PW_PARENT="${HYG_PW_GLOB%/*}"; PW_PAT="${HYG_PW_GLOB##*/}"
+case "$HYG_PW_GLOB" in */*) PW_PARENT="${PW_PARENT:-/}";; *) PW_PARENT="$HYG_PW_GLOB";; esac
+if root_ok "HYG_PW_GLOB directory" "$PW_PARENT"; then PW_PARENT="$CANON"
+  if [ -z "$PW_PAT" ] || case "$PW_PAT" in *'['*|*"$NL"*) true;; *) false;; esac; then
+    cfg_bad "HYG_PW_GLOB must end in one name pattern using only * and ?: $HYG_PW_GLOB"
+  elif case "$PW_PAT" in *[!'*?']*) false;; *) true;; esac; then
+    cfg_bad "HYG_PW_GLOB name pattern must contain a literal character: $HYG_PW_GLOB"
+  fi
+fi
+MODEL_CACHES=()
+read_list "$HYG_MODEL_CACHES"
+for m in ${LIST[@]+"${LIST[@]}"}; do
+  root_ok "HYG_MODEL_CACHES entry" "$m" || continue
+  MODEL_CACHES+=("$CANON")
+  case "$CANON" in *' /'*) [ -e "$CANON" ] || cfg_warn "HYG_MODEL_CACHES entry looks like a space-separated list; since 0.1.12 the list is one path per line: $CANON";; esac
+done
+WT_NESTED=()
+read_list "$HYG_WT_NESTED"
+for n in ${LIST[@]+"${LIST[@]}"}; do
+  case "$n" in */*|.|..) cfg_bad "HYG_WT_NESTED entries are single directory names: $n"; continue;; esac
+  has_glob "$n" && { cfg_bad "HYG_WT_NESTED entries are literal names (no * ? [): $n"; continue; }
+  case "$n" in *' '*) cfg_warn "HYG_WT_NESTED entry has a space; since 0.1.12 the list is one name per line: $n";; esac
+  WT_NESTED+=("$n")
+done
+case "$HYG_WT_GLOB" in */*|''|*"$NL"*) cfg_bad "HYG_WT_GLOB is one name pattern (no /): $HYG_WT_GLOB";; esac
+[ "$CFG_ERR" = 0 ] || { echo "mac-agent-hygiene: refusing to run; fix ${CONF} or the environment" >&2; exit 2; }
+
+# A candidate path is removable only when it is canonical text strictly below $HOME, no component below
+# $HOME is a symlink, and it resolves on disk to exactly $RHOME/<the same relative path>. RESOLVED then
+# holds that physical path, and only RESOLVED is ever passed to rm.
+RESOLVED=""
+path_safe(){ local p="$1" rel cur part r parts=()
+  RESOLVED=""
+  case "$p" in *"$NL"*) REASON=newline-in-path; return 1;; esac
+  canon "$p"; [ "$CANON" = "$p" ] || { REASON=non-canonical-path; return 1; }
+  case "$p" in "$HOME"/?*) ;; *) REASON=outside-home; return 1;; esac
+  has_dot_component "$p" && { REASON=dot-component-in-path; return 1; }
+  rel="${p#"$HOME"/}"; cur="$HOME"
+  IFS=/ read -r -a parts <<< "$rel"
+  for part in ${parts[@]+"${parts[@]}"}; do cur="$cur/$part"; [ -L "$cur" ] && { REASON=symlink-in-path; return 1; }; done
+  [ -e "$p" ] || { REASON=missing; return 1; }
+  if [ -d "$p" ]; then r=$(phys_dir "$p"); else r=$(phys_dir "${p%/*}"); [ -n "$r" ] && r="$r/${p##*/}"; fi
+  { [ -n "$r" ] && [ "$r" = "$RHOME/$rel" ]; } || { REASON=resolves-elsewhere; return 1; }
+  RESOLVED="$r"; return 0; }
 
 # ---------- enumerators (shared by status, plan and the candidate list) ----------
 # Is $1 a place agent worktrees live? A direct child of HYG_WT_ROOT whose name matches HYG_WT_GLOB, or
@@ -132,8 +225,9 @@ wt_in_scope(){ local rel top slashes n
   case "$1" in "$HYG_WT_ROOT"/*) ;; *) return 1;; esac
   rel="${1#"$HYG_WT_ROOT"/}"; top="${rel%%/*}"
   slashes="${rel//[!\/]/}"; [ $(( ${#slashes} + 1 )) -le "$HYG_WT_DEPTH" ] || return 1
+  # shellcheck disable=SC2254  # HYG_WT_GLOB is a name pattern on purpose (validated: no /)
   if [ "$rel" = "$top" ]; then case "$top" in $HYG_WT_GLOB) return 0;; esac; fi
-  for n in $HYG_WT_NESTED; do [ "$top" = "$n" ] && [ "$rel" != "$top" ] && return 0; done
+  for n in ${WT_NESTED[@]+"${WT_NESTED[@]}"}; do [ "$top" = "$n" ] && [ "$rel" != "$top" ] && return 0; done
   return 1; }
 # Linked worktrees only (.git is a FILE); a full clone's .git DIR is pruned, never listed.
 list_worktrees(){ local g d
@@ -142,7 +236,9 @@ list_worktrees(){ local g d
       -o \( -type f -name .git -print \) 2>/dev/null | /usr/bin/sort |
   while IFS= read -r g; do d="${g%/.git}"; wt_in_scope "$d" && printf '%s\n' "$d"; done; }
 list_clones(){ [ -d "$HYG_PLUGIN_CACHE" ] && /usr/bin/find "$HYG_PLUGIN_CACHE" -maxdepth 1 -mindepth 1 -type d -name 'temp_git_*' 2>/dev/null | /usr/bin/sort; }
-list_profiles(){ local p; for p in $HYG_PW_GLOB; do [ -d "$p" ] && printf '%s\n' "$p"; done; }
+# Real directories only (find never follows a symlink and -type d skips one); the pattern is matched by
+# find against one name, never expanded by the shell.
+list_profiles(){ [ -d "$PW_PARENT" ] && /usr/bin/find "$PW_PARENT" -mindepth 1 -maxdepth 1 -type d -name "$PW_PAT" 2>/dev/null | /usr/bin/sort; }
 # Directories a human does not edit — dependency trees, VCS internals, build output. Pruned from the
 # recency walk (card ugCwRX0v): a file under node_modules is not a human touch, and walking every idle
 # worktree's node_modules is what kept the first scheduled run in plan for >50 min (355 worktrees).
@@ -172,8 +268,8 @@ check_pwcache(){ local p="$1" prof sub ok=1
       inuse "$prof" && { REASON=profile-in-use; return 1; }
       REASON=regenerable-browser-cache; return 0;; esac
   done < <(list_profiles); REASON=not-inside-a-profile; return 1; }
-check_model(){ local m; for m in $HYG_MODEL_CACHES; do
-    [ "$1" = "${m%/}" ] || continue
+check_model(){ local m; for m in ${MODEL_CACHES[@]+"${MODEL_CACHES[@]}"}; do
+    [ "$1" = "$m" ] || continue
     inuse "$1" && { REASON=in-use; return 1; }
     [ -n "$(/usr/bin/find "$1" -maxdepth 0 -mtime +"$HYG_MODEL_CACHE_AGE_DAYS" 2>/dev/null)" ] || { REASON=used-recently; return 1; }
     REASON=re-downloadable-model-cache; return 0; done
@@ -275,7 +371,7 @@ wt_archive_scaffold(){ local d="$1" list="$TMPD/scaffold-list" dir tgz p
 # Delete exactly the archived files so the plain `git worktree remove` (never --force) can run; git
 # itself refuses if anything else is left.
 wt_delete_scaffold(){ local d="$1" p
-  while IFS= read -r -d '' p; do /bin/rm -f -- "$d/$p" || return 1; done < "$TMPD/scaffold-list"
+  while IFS= read -r -d '' p; do path_safe "$d/$p" && /bin/rm -f -- "$RESOLVED" || return 1; done < "$TMPD/scaffold-list"
   return 0; }
 # The remove failed after the delete: put every file back from the tarball just written (contents, mode,
 # mtime; an existing file is never overwritten) and the folder's own mtime, so a refusal leaves the kept
@@ -349,6 +445,7 @@ live_phase_keep(){ local p="$1" rel top d m
 check_item(){ # category path → 0 removable (REASON=why) / 1 keep (REASON=why)
   case "$2" in "$HOME"/*) ;; *) REASON=outside-home; return 1;; esac
   has_dot_component "$2" && { REASON=dot-component-in-path; return 1; }
+  path_safe "$2" || return 1                                          # symlink / non-canonical / resolves elsewhere
   if [ "$1" = worktrees ]; then
     check_worktree "$2" || return 1
     [ -z "$SCAFFOLD" ] || REASON="$REASON-scaffold-only"   # removable once its scaffolding is archived
@@ -369,7 +466,7 @@ candidates(){  # category<TAB>path
     for a in "${PW_CACHE_ALLOWLIST[@]}"; do [ -e "$prof/$a" ] && printf 'browser-caches\t%s\n' "$prof/$a"; done
     for p in "$prof"/BrowserMetrics*; do [ -e "$p" ] && printf 'browser-caches\t%s\n' "$p"; done
   done
-  for d in $HYG_MODEL_CACHES; do [ -d "$d" ] && printf 'model-caches\t%s\n' "${d%/}"; done
+  for d in ${MODEL_CACHES[@]+"${MODEL_CACHES[@]}"}; do [ -d "$d" ] && printf 'model-caches\t%s\n' "$d"; done
   list_worktrees | while IFS= read -r d; do printf 'worktrees\t%s\n' "$d"; done
 }
 
@@ -387,6 +484,7 @@ plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS
 }
 
 remove_item(){ local cat="$1" p="$2" common
+  path_safe "$p" || return 1                                          # re-checked right before any delete
   if [ "$cat" = worktrees ]; then
     common=$("$GIT" -C "$p" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
     if [ -n "$SCAFFOLD" ]; then
@@ -397,7 +495,7 @@ remove_item(){ local cat="$1" p="$2" common
         wt_restore_scaffold "$p" "$TMPD/wt-mtime"; return 1; fi
     else "$GIT" -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1; fi
     [ -n "$common" ] && "$GIT" --git-dir="$common" worktree prune >/dev/null 2>&1
-  else /bin/rm -rf -- "$p" || return 1; fi; return 0; }
+  else /bin/rm -rf -- "$RESOLVED" || return 1; fi; return 0; }   # RESOLVED from the path_safe above
 
 apply(){ local file="$1" cat p k freed=0 n=0 refused=0
   [ -f "$file" ] || { echo "apply: plan file not found" >&2; exit 2; }

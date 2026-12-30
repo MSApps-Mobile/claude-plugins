@@ -81,15 +81,27 @@ The log is `~/Library/Logs/mac-agent-hygiene.log`.
 ```bash
 HYG_WT_ROOT="$HOME/code"      # where agent worktrees live
 HYG_WT_GLOB="*wt-*"           # how they are named
-HYG_WT_NESTED="wt _worktrees" # also ~/code/wt/*/... and ~/code/_worktrees/*/... (agent worktrees); "" = off
+HYG_WT_NESTED="wt
+_worktrees"                    # also ~/code/wt/*/... and ~/code/_worktrees/*/... (one name per line); "" = off
 HYG_WT_DEPTH=3
 HYG_WT_AGE_DAYS=7
-HYG_MODEL_CACHES="$HOME/.cache/whisper $HOME/.cache/codex-runtimes"
+HYG_MODEL_CACHES="$HOME/.cache/whisper
+$HOME/.cache/codex-runtimes"    # one path per line
 HYG_MODEL_CACHE_AGE_DAYS=7     # model caches go only when idle this long
 HYG_SCAFFOLD_ARCHIVE="$HOME/.local/state/mac-agent-hygiene/scaffold-archive"  # where agent scaffolding is tarred before its worktree goes
 ```
 
 Environment variables win over the config file, so one MCP call can override one value for one run.
+
+Root and cache values are literal data (0.1.12). `HYG_DERIVED_DATA`, `HYG_PLUGIN_CACHE`, `HYG_WT_ROOT`,
+each `HYG_MODEL_CACHES` entry and the directory part of `HYG_PW_GLOB` must be an absolute path below `$HOME`:
+`$HOME` itself, `/`, an ancestor of `$HOME`, anything that resolves to one of those, a path outside `$HOME`, a relative path, a
+`.`/`..` component or a `*` `?` `[` stops the run with exit 2 before anything is listed. Lists
+(`HYG_MODEL_CACHES`, `HYG_WT_NESTED`) hold one entry per line; a space is part of the path. A one-line,
+space-separated value from an older config is read as ONE path (it then matches nothing) and a warning names
+it. `HYG_PW_GLOB` is a directory plus one name pattern using only `*` and `?`. Every candidate is refused
+(`symlink-in-path`) if any path component below `$HOME` is a symlink, and only its resolved physical path is
+passed to `rm`.
 "Clean" means `git status --porcelain` is empty — gitignored files (a local `.env`, `node_modules`)
 are removed together with a clean worktree.
 Agent scaffolding (card d9GJrXfc): a worktree whose ONLY dirt is untracked `PROMPT.md` (top level) or files under `docs/qa/<card id>/` is not "uncommitted work", where `<card id>` must be the Trello shortLink the worktree itself declares (its branch `card/<id>-…` or an `<id>` token of its folder name, e.g. `qa-GTFuHzt9`); any other folder, such as `docs/qa/database/`, is real work and keeps the tree. It is removable (reason `<pushed|merged-pr-head|merged-pr-commits>-scaffold-only`) once apply has tarred those files to `HYG_SCAFFOLD_ARCHIVE/<date>/` and verified the archive; then the plain `git worktree remove` (never `--force`) runs. If that remove fails, the files are put back from the tarball. A locked worktree (`git worktree lock`) is always kept (reason `locked`). Any tracked or staged change, or any other untracked file, keeps `dirty-uncommitted-work` as before.

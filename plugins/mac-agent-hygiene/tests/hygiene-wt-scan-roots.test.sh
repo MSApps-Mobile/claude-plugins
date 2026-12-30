@@ -43,7 +43,7 @@ CODE="$HOME/code"
 # Default scope on purpose: HYG_WT_ROOT / HYG_WT_GLOB / HYG_WT_NESTED / HYG_WT_DEPTH are NOT set.
 unset HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH
 export HYG_LOG="$FX/hygiene.log" HYG_DERIVED_DATA="$HOME/dd-none" HYG_PLUGIN_CACHE="$HOME/pc-none"
-export HYG_PW_GLOB="$HOME/pw-none-*" HYG_MODEL_CACHES="$HOME/mc-none"
+export HYG_PW_GLOB="$HOME/pw-none/playwright-*" HYG_MODEL_CACHES="$HOME/mc-none"
 export HYG_WT_AGE_DAYS=1 HYG_WT_MERGED_PR_CHECK=0 HYG_GIT="$GITBIN" HYG_GH=""
 
 # Process-cwd lister for hygiene.sh (HYG_LSOF, card wURBXBTk). hygiene.sh fails CLOSED on a missing or
