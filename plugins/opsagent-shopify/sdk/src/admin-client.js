@@ -143,7 +143,7 @@ export function createAdminClient(config) {
           seo { title description }
           featuredImage { url altText width height }
           images(first: 20) { edges { node { id url altText width height } } }
-          variants(first: 50) { edges { node { id title price compareAtPrice sku barcode inventoryQuantity weight weightUnit selectedOptions { name value } } } }
+          variants(first: 50) { edges { node { id title price compareAtPrice sku barcode inventoryQuantity inventoryItem { measurement { weight { value unit } } } selectedOptions { name value } } } }
           metafields(first: 20) { edges { node { id namespace key value type } } }
         }
       }
@@ -292,7 +292,7 @@ export function createAdminClient(config) {
     const data = await graphql(`
       query($first: Int!, $query: String) {
         customers(first: $first, query: $query) {
-          edges { node { id email firstName lastName phone ordersCount totalSpent createdAt tags state } }
+          edges { node { id email firstName lastName phone numberOfOrders amountSpent { amount currencyCode } createdAt tags state } }
           pageInfo { hasNextPage endCursor }
         }
       }

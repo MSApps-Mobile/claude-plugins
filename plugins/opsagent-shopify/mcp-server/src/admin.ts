@@ -176,6 +176,11 @@ export const ADMIN_QUERIES = {
                   price
                   inventoryQuantity
                   sku
+                  inventoryItem {
+                    measurement {
+                      weight { value unit }
+                    }
+                  }
                 }
               }
             }
@@ -219,8 +224,11 @@ export const ADMIN_QUERIES = {
               sku
               barcode
               inventoryQuantity
-              weight
-              weightUnit
+              inventoryItem {
+                measurement {
+                  weight { value unit }
+                }
+              }
               selectedOptions { name value }
             }
           }
@@ -388,8 +396,8 @@ export const ADMIN_QUERIES = {
             firstName
             lastName
             phone
-            ordersCount
-            totalSpent
+            numberOfOrders
+            amountSpent { amount currencyCode }
             createdAt
             tags
             state
