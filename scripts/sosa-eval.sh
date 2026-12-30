@@ -9,6 +9,9 @@
 #   --json   Output machine-readable JSON report
 #   --ci     Exit 1 if any item is below Level 1 (70%)
 #
+# SEC1 scores a pattern search for hardcoded secrets. It is not a pre-commit
+# secret scanner and does not replace one.
+#
 set -euo pipefail
 
 REPO_ROOT="${1:-.}"
@@ -31,6 +34,39 @@ declare -a RESULTS_LEVEL=()
 declare -a RESULTS_ISSUES=()
 BELOW_LEVEL1=0
 
+# The files under directory $1 that are part of the repo, written to file $2 as
+# NUL-separated paths relative to $1. In a git work tree that is what git tracks
+# there: a dependency someone committed (node_modules included) is listed and
+# scored like any other file, while a local, untracked `npm install` is not part
+# of the repo and cannot change a score. Outside a work tree every file under $1
+# is listed. Returns 0 only when the listing is complete, so callers fail closed.
+tracked_files() {
+  local d="${1%/}" out="$2" raw f
+  if [ "$(git -C "$d" rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+    raw="$(mktemp)" || return 1
+    if ! git -C "$d" ls-files -z -- . > "$raw"; then
+      rm -f "$raw"
+      return 1
+    fi
+    if ! : > "$out"; then
+      rm -f "$raw"
+      return 1
+    fi
+    # -L keeps a tracked symlink whose target is missing: it is still committed.
+    # Every append is checked (set -e is off under the caller's ||), so a
+    # failed write never passes for a complete listing.
+    while IFS= read -r -d '' f; do
+      if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then
+        printf '%s\0' "$f" >> "$out" || { rm -f "$raw"; return 1; }
+      fi
+    done < "$raw" || { rm -f "$raw"; return 1; }
+    rm -f "$raw"
+  else
+    ( cd "$d" && find . \( -type f -o -type l \) -print0 ) > "$out" || return 1
+  fi
+  return 0
+}
+
 eval_item() {
   local dir="$1" name="$2" type="$3"
   local s_score=0 s_max=0
@@ -38,6 +74,12 @@ eval_item() {
   local sec_score=0 sec_max=0
   local a_score=0 a_max=0
   local issues=""
+
+  # The item's files, listed once (see tracked_files). A check that reads the
+  # listing awards nothing when it did not complete.
+  local listing listed=true
+  listing="$(mktemp)"
+  tracked_files "$dir" "$listing" || listed=false
 
   # ════════════════════════════════════
   # PILLAR 1: SUPERVISED (max 5 points)
@@ -55,27 +97,27 @@ eval_item() {
       issues="$issues|S: SKILL.md missing trigger/role spec"
     fi
     break  # score first SKILL.md only
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  done < <(find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "SKILL.md" -print 2>/dev/null)
   if [ "$skill_found" = false ]; then
     issues="$issues|S: No SKILL.md found"
   fi
 
   # S2: Impact level declared (1 pt)
-  if grep -rqi "impact.*level\|impact.*:.*\(low\|medium\|high\)" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "impact.*level\|impact.*:.*\(low\|medium\|high\)" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
     ((s_score+=1))
   else
     issues="$issues|S: No impact level declared"
   fi
 
   # S3: Human approval gates for high-impact (1 pt)
-  if grep -rqi "confirm\|approval\|human.*review\|ask.*user\|permission" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "confirm\|approval\|human.*review\|ask.*user\|permission" "$dir" --include="*.md" 2>/dev/null; then
     ((s_score+=1))
   else
     issues="$issues|S: No approval/confirmation gates found"
   fi
 
   # S4: Escalation path defined (1 pt)  
-  if grep -rqi "escalat\|fallback\|error.*handling\|fail.*safe" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "escalat\|fallback\|error.*handling\|fail.*safe" "$dir" --include="*.md" 2>/dev/null; then
     ((s_score+=1))
   fi
 
@@ -85,32 +127,44 @@ eval_item() {
   o_max=5
 
   # O1: Dependency manifest (1 pt)
-  if [ -f "$dir/.mcp.json" ] || [ -f "$dir/.claude-plugin/plugin.json" ] || find "$dir" -name "plugin.json" -path "*/.claude-plugin/*" 2>/dev/null | grep -q .; then
+  if [ -f "$dir/.mcp.json" ] || [ -f "$dir/.claude-plugin/plugin.json" ] || find "$dir" \( -name node_modules -o -name .git \) -prune -o -name "plugin.json" -path "*/.claude-plugin/*" -print 2>/dev/null | grep -q .; then
     ((o_score+=1))
   else
     issues="$issues|O: No dependency manifest (.mcp.json or plugin.json)"
   fi
 
-  # O2: Token efficiency — SKILL.md under 2000 words (1 pt)
-  local lean=true
-  while IFS= read -r sf; do
-    local wc=$(wc -w < "$sf" | tr -d ' ')
-    if [ "$wc" -gt 2000 ]; then
-      lean=false
-      issues="$issues|O: SKILL.md is $wc words (target <2000)"
-    fi
-  done < <(find "$dir" -name "SKILL.md" 2>/dev/null)
+  # O2: Token efficiency — every SKILL.md in the repo under 2000 words (1 pt).
+  # Fail closed: a listing or a word count that did not complete is not lean.
+  local lean=true sf wc
+  if ! $listed; then
+    lean=false
+    issues="$issues|O: could not list files to measure SKILL.md size"
+  else
+    while IFS= read -r -d '' sf; do
+      sf="${sf#./}"
+      [ "${sf##*/}" = "SKILL.md" ] || continue
+      if ! wc=$(wc -w < "${dir%/}/$sf" | tr -d ' ') || [ -z "$wc" ]; then
+        lean=false
+        issues="$issues|O: could not measure $sf"
+        continue
+      fi
+      if [ "$wc" -gt 2000 ]; then
+        lean=false
+        issues="$issues|O: SKILL.md is $wc words (target <2000)"
+      fi
+    done < "$listing"
+  fi
   if $lean; then ((o_score+=1)); fi
 
   # O3: Plan-Act-Verify loop (1 pt)
-  if grep -rqi "plan.*phase\|act.*phase\|verify.*phase\|plan.*act.*verify\|step.*1.*step.*2\|## Plan\|## Act\|## Verify\|workflow\|procedure" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "plan.*phase\|act.*phase\|verify.*phase\|plan.*act.*verify\|step.*1.*step.*2\|## Plan\|## Act\|## Verify\|workflow\|procedure" "$dir" --include="*.md" 2>/dev/null; then
     ((o_score+=1))
   else
     issues="$issues|O: No Plan-Act-Verify structure found"
   fi
 
   # O4: Structured outputs (1 pt)
-  if grep -rqi "json\|structured.*output\|report\|summary.*format\|markdown" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "json\|structured.*output\|report\|summary.*format\|markdown" "$dir" --include="*.md" 2>/dev/null; then
     ((o_score+=1))
   fi
 
@@ -122,27 +176,62 @@ eval_item() {
   # ════════════════════════════════════
   sec_max=5
 
-  # SEC1: No hardcoded secrets (2 pts — critical)
-  if grep -rn "api_key\s*=\s*['\"].\+['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" "$dir" --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py" 2>/dev/null | grep -q .; then
+  # SEC1: No hardcoded secrets (2 pts — critical). Every file under the item is
+  # searched, node_modules included, and a hit counts when the file is part of
+  # the repo (see tracked_files): a committed dependency's secret is flagged, a
+  # local untracked install's is not. Fail closed: a grep status other than 0
+  # or 1, or a listing that did not complete, never awards the points.
+  local sec1_hits sec1_rc=0 sec1_found=false hit t
+  sec1_hits="$(mktemp)"
+  ( cd "$dir" || exit 2
+    grep -rl --null "api_key\s*=\s*['\"].\+['\"]\\|password\s*=\s*['\"].\+['\"]\\|token\s*=\s*['\"].\{20,\}['\"]" . --include="*.md" --include="*.json" --include="*.ts" --include="*.js" --include="*.py"
+  ) > "$sec1_hits" || sec1_rc=$?
+  if [ "$sec1_rc" -eq 0 ] && $listed; then
+    while IFS= read -r -d '' hit; do
+      hit="${hit#./}"
+      while IFS= read -r -d '' t; do
+        if [ "${t#./}" = "$hit" ]; then sec1_found=true; break; fi
+      done < "$listing"
+      if $sec1_found; then break; fi
+    done < "$sec1_hits"
+  fi
+  rm -f "$sec1_hits"
+  if ! $listed; then
+    issues="$issues|SEC: secrets scan did not complete (file listing failed)"
+  elif [ "$sec1_rc" -gt 1 ]; then
+    issues="$issues|SEC: secrets scan did not complete (grep status $sec1_rc)"
+  elif $sec1_found; then
     issues="$issues|SEC: HARDCODED SECRETS DETECTED"
   else
     ((sec_score+=2))
   fi
 
-  # SEC2: No .env files (1 pt)
-  if find "$dir" -name ".env" -o -name ".env.*" 2>/dev/null | grep -q .; then
+  # SEC2: No .env files (1 pt). Every file in the repo counts, a committed
+  # node_modules/**/.env included (see tracked_files). Fail closed: the point is
+  # awarded only when the listing completed and holds no .env file.
+  local env_found=false env_f
+  if $listed; then
+    while IFS= read -r -d '' env_f; do
+      case "${env_f##*/}" in
+        .env|.env.*) env_found=true; break ;;
+      esac
+    done < "$listing"
+  fi
+  if ! $listed; then
+    issues="$issues|SEC: could not list files for the .env check"
+  elif $env_found; then
     issues="$issues|SEC: .env files committed"
   else
     ((sec_score+=1))
   fi
 
   # SEC3: Credential reference to config/env vars (1 pt)
-  if grep -rqi "env.*var\|config.*file\|~/.config\|environment\|credential.*store\|keyring\|secret.*manag" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "env.*var\|config.*file\|~/.config\|environment\|credential.*store\|keyring\|secret.*manag" "$dir" --include="*.md" 2>/dev/null; then
     ((sec_score+=1))
   fi
 
   # SEC4: Prompt injection awareness (1 pt)
-  if grep -rqi "inject\|sanitiz\|validat\|untrusted\|malicious" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "inject\|sanitiz\|validat\|untrusted\|malicious" "$dir" --include="*.md" 2>/dev/null; then
     ((sec_score+=1))
   fi
 
@@ -152,24 +241,24 @@ eval_item() {
   a_max=5
 
   # A1: Role spec — R (1 pt)
-  if grep -rqi "role\|purpose\|objective\|responsible\|boundaries" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "role\|purpose\|objective\|responsible\|boundaries" "$dir" --include="*.md" 2>/dev/null; then
     ((a_score+=1))
   else
     issues="$issues|A: No role specification"
   fi
 
   # A2: Tool manifest — T (1 pt)
-  if grep -rqi "tool\|mcp\|api\|connector\|integration" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "tool\|mcp\|api\|connector\|integration" "$dir" --include="*.md" --include="*.json" 2>/dev/null; then
     ((a_score+=1))
   fi
 
   # A3: Memory — M (1 pt)
-  if grep -rqi "memory\|persist\|state\|store\|notion\|calendar\|database\|history" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "memory\|persist\|state\|store\|notion\|calendar\|database\|history" "$dir" --include="*.md" 2>/dev/null; then
     ((a_score+=1))
   fi
 
   # A4: Planning policy — P (1 pt)
-  if grep -rqi "step\|workflow\|procedure\|sequence\|precondition\|postcondition\|instruction" "$dir" --include="*.md" 2>/dev/null; then
+  if grep -rqi --exclude-dir=node_modules --exclude-dir=.git "step\|workflow\|procedure\|sequence\|precondition\|postcondition\|instruction" "$dir" --include="*.md" 2>/dev/null; then
     ((a_score+=1))
   fi
 
@@ -179,6 +268,8 @@ eval_item() {
   else
     issues="$issues|A: No CLAUDE.md or README.md"
   fi
+
+  rm -f "$listing"
 
   # ── Calculate total ──
   local total_score=$((s_score + o_score + sec_score + a_score))
