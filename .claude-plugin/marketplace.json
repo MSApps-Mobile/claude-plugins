@@ -5,7 +5,7 @@
     "email": "michal@msapps.mobi"
   },
   "metadata": {
-    "description": "Free Claude plugins by MSApps — Google Drive upload, Toggl time tracking, YouTube transcription, Notion memory, session backups, SOSA governance, CLAUDE.md composer, Shopify Admin/Storefront tools, Mac agent hygiene, and more. Works in both Claude Code and Cowork.",
+    "description": "Free Claude plugins by MSApps — Google Drive upload, Toggl time tracking, YouTube transcript cleanup, Notion memory, session backups, SOSA governance, CLAUDE.md composer, Shopify Admin/Storefront tools, Mac agent hygiene, and more. Works in both Claude Code and Cowork.",
     "version": "3.5.0",
     "pluginRoot": "./plugins"
   },
@@ -111,7 +111,7 @@
     {
       "name": "youtube-transcriber",
       "source": "./plugins/youtube-transcriber",
-      "description": "Transcribe any YouTube video or entire playlists — no API key required, supports any language",
+      "description": "Clean up and format YouTube transcripts and caption files you supply (SRT, VTT, SBV or pasted text), single videos or whole playlists — never reads YouTube pages, any language",
       "version": "1.1.2",
       "platforms": [
         "claude-code",
@@ -137,7 +137,7 @@
         "transcription",
         "captions",
         "video",
-        "browser-automation",
+        "subtitles",
         "free"
       ]
     },

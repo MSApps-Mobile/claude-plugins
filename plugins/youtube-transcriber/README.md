@@ -1,13 +1,14 @@
 # YouTube Transcriber — Claude Plugin by MSApps
 
-Transcribe YouTube videos and playlists directly from Claude using browser-based caption extraction. No API key, no external service, completely free.
+Turn YouTube transcripts and caption files **you supply** into clean, timestamped transcripts, then summaries, study guides and vocabulary sheets. The plugin works only on the file or text you give it: it does not open, fetch or read YouTube pages, and it needs no API key.
 
 ## What it does
 
-- **Single videos**: Paste a YouTube URL → get a timestamped transcript
-- **Full playlists**: Paste a playlist URL → get transcripts for every video
-- **Any language**: Works with any language YouTube generates captions for
-- **Educational tools**: Use transcripts to create vocabulary sheets, summaries, and study guides
+- **Caption files**: attach an `.srt`, `.vtt` or `.sbv` file, get a clean timestamped transcript
+- **Pasted transcripts**: paste transcript text, get it cleaned and formatted
+- **Playlists and courses**: attach one file per video, get one compiled document
+- **Any language**: parsing is language-agnostic, right-to-left text included
+- **Study tools**: summaries, chapter lists, vocabulary sheets, flashcards and quizzes from the transcript
 
 ## Installation
 
@@ -23,28 +24,31 @@ Transcribe YouTube videos and playlists directly from Claude using browser-based
 
 ## Requirements
 
-- **Claude in Chrome** extension (for browser automation) — works in both Cowork and Claude Code
-- A YouTube video or playlist with auto-generated or manual captions
+- A transcript or caption file you have the right to use, for example:
+  - **Your own video:** YouTube Studio → the video → **Subtitles** → download the track (`.srt`, `.vtt` or `.sbv`)
+  - A caption file from the creator, a course platform or a subtitle editor
+  - Transcript text you copied yourself
+- No browser extension, no API key, no account connection
 
 ## Usage
 
-Just ask Claude naturally:
+Attach the file or paste the text, then ask naturally:
 
-- "Transcribe this video: https://youtube.com/watch?v=..."
-- "Get the transcript of this playlist: https://youtube.com/playlist?list=..."
-- "What does this video say?" + paste a YouTube link
+- "Clean up this transcript" + an attached `.srt`
+- "Format these captions with timestamps and save them"
+- "Summarize this lecture transcript and make a vocabulary sheet"
+- "Compile these 8 caption files into one playlist transcript"
 
-Or in any language — Hebrew, French, Spanish, German, etc.
+If you paste only a YouTube link, the plugin asks you for the transcript or caption file; it does not open the link.
 
 ## How it works
 
-The plugin uses Claude's browser automation to:
-1. Navigate to the YouTube video
-2. Open the transcript panel
-3. Extract and clean the caption text
-4. Save it as a formatted document
+1. Reads the caption file or text you supplied
+2. Parses the cues and keeps each start time and its text
+3. Cleans it: removes styling tags, repeated rolling-caption lines, duplicate cues and sound tags
+4. Saves a formatted document (title, source, timestamped lines), and one compiled file for a playlist
 
-No scraping APIs, no third-party services, no keys to configure.
+Nothing is fetched from YouTube or any other service.
 
 ## License
 

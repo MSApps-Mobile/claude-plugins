@@ -18,7 +18,7 @@
 
 **The largest open-source plugin marketplace for Claude.** 29 production-ready plugins for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (CLI) and [Cowork](https://claude.ai) (desktop app) — built on the SOSA™ security framework.
 
-> Upload to Google Drive. Track time in Toggl. Transcribe YouTube videos. Send WhatsApp messages. Manage WordPress. Prospect with Apollo. Clean your Mac. All from a single Claude conversation.
+> Upload to Google Drive. Track time in Toggl. Clean up YouTube transcripts you supply. Send WhatsApp messages. Manage WordPress. Prospect with Apollo. Clean your Mac. All from a single Claude conversation.
 
 ```bash
 # Add the marketplace (one-time)
@@ -57,7 +57,7 @@ We built **SOSA™ (Supervised Orchestrated Secured Agents)** to fix that — a 
 |--------|-------------|---------|
 | [**google-drive-upload**](./plugins/google-drive-upload) | Upload files to Google Drive — unlimited, free | `google-drive-upload@msapps-plugins` |
 | [**toggl-time-tracker**](./plugins/toggl-time-tracker) | Track time with Toggl — start/stop timers, reports | `toggl-time-tracker@msapps-plugins` |
-| [**youtube-transcriber**](./plugins/youtube-transcriber) | Transcribe YouTube videos & playlists — no API key | `youtube-transcriber@msapps-plugins` |
+| [**youtube-transcriber**](./plugins/youtube-transcriber) | Format YouTube transcripts & caption files you supply — never reads YouTube pages | `youtube-transcriber@msapps-plugins` |
 | [**session-backup**](./plugins/session-backup) | Daily backups of sessions, skills & configs to Drive | `session-backup@msapps-plugins` |
 | [**notion-memory**](./plugins/notion-memory) | Long-term memory + the 4 official Anthropic Notion skills (knowledge-capture, meeting-intelligence, research-documentation, spec-to-implementation) bundled in | `notion-memory@msapps-plugins` |
 | [**mac-disk-cleaner**](./plugins/mac-disk-cleaner) | Reclaim disk space on macOS — clean caches, find bloat | `mac-disk-cleaner@msapps-plugins` |
@@ -116,7 +116,7 @@ We built **SOSA™ (Supervised Orchestrated Secured Agents)** to fix that — a 
 /plugin install youtube-transcriber@msapps-plugins
 
 # 3. Just talk to Claude
-# "Clean up my Mac" / "Transcribe this video: https://..."
+# "Clean up my Mac" / "Clean up this transcript" (with an .srt or .vtt attached)
 ```
 
 ### Cowork (Desktop App)
@@ -157,7 +157,7 @@ Get your token at [track.toggl.com/profile](https://track.toggl.com/profile).
 <details>
 <summary><strong>YouTube Transcriber</strong></summary>
 
-No config needed — just requires the **Claude in Chrome** extension. Paste any YouTube URL and ask Claude to transcribe it.
+No config needed. Attach a caption file (`.srt`, `.vtt` or `.sbv`, e.g. downloaded from YouTube Studio for your own video) or paste transcript text, and ask Claude to clean it up. It does not open YouTube links.
 </details>
 
 <details>
