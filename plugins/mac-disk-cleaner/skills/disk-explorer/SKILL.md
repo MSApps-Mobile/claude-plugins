@@ -1,3 +1,8 @@
+---
+name: disk-explorer
+description: Explores what is taking up space on a Mac and gives actionable recommendations, without deleting anything. Use when the user asks what is taking up space, where disk space is going, to show large files, what can be deleted, or why the Mac is full.
+---
+
 # Disk Explorer
 
 Explore what's taking up space on the Mac and give the user actionable recommendations.

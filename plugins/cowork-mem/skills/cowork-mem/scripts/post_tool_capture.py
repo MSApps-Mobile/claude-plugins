@@ -230,6 +230,10 @@ def _add_timeout() -> float:
     return 3 * busy + 5
 
 
+_CHILD_ENV_KEYS = ("PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "TEMP", "TMP",
+                   "SESSION_ID", "CLAUDE_PLUGIN_ROOT", "SYSTEMROOT", "USERPROFILE")
+
+
 def save_observation(obs_type: str, content: str, tags: str = "auto-capture"):
     """Call memory_store.py to save an observation."""
     script = find_memory_script()
@@ -238,7 +242,10 @@ def save_observation(obs_type: str, content: str, tags: str = "auto-capture"):
     content = redact(content)  # last line of defence; every field was redacted already
 
     db_path = os.environ.get("COWORK_MEM_DB", "")
-    env = dict(os.environ)
+    # Pass only what memory_store.py needs, never the whole environment (it may hold
+    # credentials that have no business reaching a child process).
+    env = {k: v for k, v in os.environ.items()
+           if k in _CHILD_ENV_KEYS or k.startswith("COWORK_MEM_")}
     if db_path:
         env["COWORK_MEM_DB"] = db_path
 

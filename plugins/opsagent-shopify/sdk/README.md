@@ -16,7 +16,7 @@ npm install @opsagents/shopify-sdk
 import { createAdminClient } from "@opsagents/shopify-sdk";
 
 const admin = createAdminClient({
-  shopDomain: "your-store.myshopify.com",
+  shopDomain: "<handle>.myshopify.com",
   accessToken: "shpat_xxxxx",
 });
 
@@ -40,9 +40,12 @@ const health = await admin.healthCheck();
 ```js
 import { createStorefrontClient } from "@opsagents/shopify-sdk";
 
+// Load the Storefront API token from your own secret store; never hardcode a real one.
+const storefrontToken = await loadSecret("shopify-storefront-token");
+
 const storefront = createStorefrontClient({
-  shopDomain: "your-store.myshopify.com",
-  storefrontToken: process.env.SHOPIFY_STOREFRONT_TOKEN, // Storefront API token — never hardcode it
+  shopDomain: "<handle>.myshopify.com",
+  storefrontToken,
 });
 
 const results = await storefront.searchProducts("wool socks");

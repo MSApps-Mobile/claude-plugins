@@ -1,19 +1,19 @@
 {
   "name": "whatsapp-mcp",
-  "version": "0.2.3",
+  "displayName": "MSApps WhatsApp MCP",
+  "version": "0.2.7",
   "description": "Connect Claude to WhatsApp — search messages, read conversations, send texts and media, and manage business outreach. Works in any language.",
   "author": {
     "name": "MSApps",
-    "url": "https://msapps.mobi"
+    "url": "https://msapps.mobi",
+    "email": "michal@msapps.mobi"
   },
-  "license": "MIT",
-  "privacy_policy": "https://opsagents.agency/privacy",
-  "terms_of_service": "https://opsagents.agency/terms",
   "homepage": "https://msapps.mobi/plugins",
-  "platforms": [
-    "claude-code",
-    "cowork"
-  ],
+  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/whatsapp-mcp#readme",
+  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
+  "privacyPolicyUrl": "https://msapps.mobi/privacy",
+  "termsOfServiceUrl": "https://msapps.mobi/terms",
+  "license": "MIT",
   "keywords": [
     "whatsapp",
     "messaging",
@@ -24,20 +24,12 @@
     "follow-up",
     "sosa-agents"
   ],
-  "sosa": {
-    "compliant": true,
-    "level": 3,
-    "impact": "high",
-    "methodology": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/SOSA.md",
-    "whitepaper": "https://github.com/MSApps-Mobile/claude-plugins/blob/main/docs/sosa-whitepaper.pdf",
-    "pillars": {
-      "supervised": "Message confirmation before sending, rate limiting for outreach",
-      "orchestrated": "Contact lookup → message compose → send → verify delivery",
-      "secured": "Local bridge on localhost, SQLite contact DB. Incoming messages are not scanned for prompt injection; treat their content as untrusted",
-      "agents": "R=whatsapp-messaging, T=WhatsApp-bridge+Contacts-DB, M=chat-history, P=compose-confirm-send-verify"
+  "userConfig": {
+    "whatsapp_mcp_path": {
+      "type": "directory",
+      "title": "WhatsApp MCP folder",
+      "description": "Folder where you cloned whatsapp-mcp (it holds whatsapp-mcp-server/).",
+      "required": true
     }
-  },
-  "topics": [
-    "sosa-agents"
-  ]
+  }
 }

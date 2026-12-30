@@ -22,6 +22,10 @@
 #                    HYG_WT_AGE_DAYS, clean, nobody's cwd, and HEAD on a remote ref, or a merged PR for
 #                    the branch: exact head SHA, or (rebased / force-pushed heads) every local-only
 #                    commit subject matches one of the PR's commits. Dirty / unpushed / in-use: KEPT.
+#                    Exception (card d9GJrXfc): dirt that is ONLY untracked agent scaffolding (PROMPT.md,
+#                    docs/qa/<card>/... for the card id the worktree's branch or folder declares) is tarred
+#                    to HYG_SCAFFOLD_ARCHIVE/<date>/ first, then the tree goes; a failed remove restores it.
+#                    A locked worktree (`git worktree lock`) is always kept.
 #                    Note: "clean" is `git status --porcelain`, so gitignored files (a local .env,
 #                    node_modules) go with the worktree. The branch ref stays — nothing is unrecoverable.
 #   session-dirs     EVERY folder directly under HYG_SESSION_ROOT (~/code/wt) that is not a linked worktree
@@ -47,6 +51,17 @@
 #                    are user data: reported by `status`, never removed.
 #   pkg-caches       ~/Library/Caches/CocoaPods, untouched for HYG_PKG_CACHE_AGE_DAYS (pod install refills it)
 #
+# Live phase folders (card wURBXBTk; the same three legs as phase-worktree-cleanup.mjs, card 9X0oxnMt):
+# a candidate under HYG_WT_ROOT that its category would remove is KEPT while any folder between it and
+# its top-level scan dir (~/code/wt, ~/code/_worktrees, ...) belongs to a running phase:
+#   - an `.in-use-by-*` marker file in that folder (this leg also runs on the checkout itself),
+#   - a `launch.log` in that folder written within HYG_LIVE_TTL_MIN minutes (default 180 = 3 h),
+#   - a process whose cwd is at or under that folder (with or without a launch.log).
+# A clean pushed reference clone under a live phase is that phase's working copy: pushed is not dead.
+# lsof unable to list cwds (missing, exiting non-zero, or listing no cwd) is UNMEASURED and keeps every
+# candidate under HYG_WT_ROOT. cwds are re-read at the start of apply, so a phase started after plan still counts.
+# Every removal and every apply refusal is logged with its reason and path.
+#
 # Config: ~/.config/mac-agent-hygiene/config.env (optional). Environment variables win over the
 # config file, so an MCP call can override one value for one run.
 # Never sudo. Never /System, /Library, ~/Library/Application Support, keychains, mail, ~/.ssh.
@@ -54,7 +69,7 @@ set -u
 umask 077
 
 # ---------- configuration: defaults < config file < environment ----------
-VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_GIT HYG_GH HYG_GH_SHA_CHECK_MAX HYG_SESSION_ROOT HYG_SESSION_AGE_HOURS HYG_SESSION_PARENT_BRANCH_OK HYG_GRADLE_HOME HYG_GRADLE_AGE_DAYS HYG_DEVICE_SUPPORT HYG_DEVICE_SUPPORT_AGE_DAYS HYG_SIM_DEVICES HYG_ANDROID_HOME HYG_ANDROID_CACHE_AGE_DAYS HYG_ANDROID_SDK HYG_PKG_CACHES HYG_PKG_CACHE_AGE_DAYS HYG_LOCK HYG_SESSIONS_JSON HYG_ARTIFACT_IDLE_HOURS HYG_ARTIFACT_DEPTH HYG_JQ HYG_LSOF"
+VARS="HYG_LOG HYG_DERIVED_DATA HYG_PLUGIN_CACHE HYG_PLUGIN_CLONE_MIN_AGE_MIN HYG_PW_GLOB HYG_MODEL_CACHES HYG_MODEL_CACHE_AGE_DAYS HYG_WT_ROOT HYG_WT_GLOB HYG_WT_NESTED HYG_WT_DEPTH HYG_WT_AGE_DAYS HYG_WT_MERGED_PR_CHECK HYG_GIT HYG_GH HYG_GH_SHA_CHECK_MAX HYG_SESSION_ROOT HYG_SESSION_AGE_HOURS HYG_SESSION_PARENT_BRANCH_OK HYG_GRADLE_HOME HYG_GRADLE_AGE_DAYS HYG_DEVICE_SUPPORT HYG_DEVICE_SUPPORT_AGE_DAYS HYG_SIM_DEVICES HYG_ANDROID_HOME HYG_ANDROID_CACHE_AGE_DAYS HYG_ANDROID_SDK HYG_PKG_CACHES HYG_PKG_CACHE_AGE_DAYS HYG_LOCK HYG_SESSIONS_JSON HYG_ARTIFACT_IDLE_HOURS HYG_ARTIFACT_DEPTH HYG_JQ HYG_LSOF HYG_SCAFFOLD_ARCHIVE HYG_LIVE_TTL_MIN"
 for v in $VARS; do eval "ENV_$v=\"\${$v-}\""; done
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mac-agent-hygiene/config.env"
 # shellcheck disable=SC1090
@@ -92,8 +107,13 @@ HYG_ANDROID_SDK="${HYG_ANDROID_SDK:-$HOME/Library/Android/sdk}"
 HYG_PKG_CACHES="${HYG_PKG_CACHES-$HOME/Library/Caches/CocoaPods}"
 HYG_PKG_CACHE_AGE_DAYS="${HYG_PKG_CACHE_AGE_DAYS:-30}"
 HYG_LOCK="${HYG_LOCK:-${TMPDIR:-/tmp}/mac-agent-hygiene-$(/usr/bin/id -u).lock}"   # per user: /tmp is shared when TMPDIR is unset
+HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE:-${XDG_STATE_HOME:-$HOME/.local/state}/mac-agent-hygiene/scaffold-archive}"; HYG_SCAFFOLD_ARCHIVE="${HYG_SCAFFOLD_ARCHIVE%/}"
+HYG_LIVE_TTL_MIN="${HYG_LIVE_TTL_MIN:-180}"   # a launch.log newer than this marks a phase folder live
+# lsof by absolute path only (never PATH): macOS ships /usr/sbin/lsof, Linux distros /usr/bin/lsof. Neither
+# present leaves the default pointing at a missing file, which load_cwds reads as UNMEASURED (fail closed).
+if [ -z "${HYG_LSOF:-}" ]; then HYG_LSOF=/usr/sbin/lsof; [ -x "$HYG_LSOF" ] || { [ -x /usr/bin/lsof ] && HYG_LSOF=/usr/bin/lsof; }; fi
 HYG_DERIVED_DATA="${HYG_DERIVED_DATA%/}"; HYG_PLUGIN_CACHE="${HYG_PLUGIN_CACHE%/}"
-case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH$HYG_SESSION_AGE_HOURS$HYG_GRADLE_AGE_DAYS$HYG_DEVICE_SUPPORT_AGE_DAYS$HYG_ANDROID_CACHE_AGE_DAYS$HYG_PKG_CACHE_AGE_DAYS$HYG_GH_SHA_CHECK_MAX$HYG_ARTIFACT_IDLE_HOURS$HYG_ARTIFACT_DEPTH" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
+case "$HYG_WT_AGE_DAYS$HYG_MODEL_CACHE_AGE_DAYS$HYG_PLUGIN_CLONE_MIN_AGE_MIN$HYG_WT_DEPTH$HYG_SESSION_AGE_HOURS$HYG_GRADLE_AGE_DAYS$HYG_DEVICE_SUPPORT_AGE_DAYS$HYG_ANDROID_CACHE_AGE_DAYS$HYG_PKG_CACHE_AGE_DAYS$HYG_GH_SHA_CHECK_MAX$HYG_ARTIFACT_IDLE_HOURS$HYG_ARTIFACT_DEPTH$HYG_LIVE_TTL_MIN" in *[!0-9]*) echo "age settings must be integers" >&2; exit 2;; esac
 case "$HYG_SESSION_PARENT_BRANCH_OK" in 0|1) ;; *) echo "HYG_SESSION_PARENT_BRANCH_OK must be 0 or 1" >&2; exit 2;; esac
 
 GIT="${HYG_GIT:-}"
@@ -129,18 +149,29 @@ simulator_running(){ /usr/bin/pgrep -qx Simulator || /usr/bin/pgrep -qf 'CoreSim
 older_than_days(){ [ -n "$(/usr/bin/find "$1" -maxdepth 0 -mtime +"$2" 2>/dev/null)" ]; }
 physical(){ cd -P -- "$1" 2>/dev/null && pwd -P; }   # the real path, symlinks resolved; fails on a path that does not resolve
 has_dot_component(){ case "/$1/" in */./*|*/../*) return 0;; esac; return 1; }
-# Every process's cwd, read ONCE per run; compared as fixed strings (never as a pattern). lsof missing,
-# exiting non-zero (a list cut short is not a full one, even when it printed rows: PR #80 review B1), or
-# printing no cwd at all (it always sees at least this process), means we are blind: every folder then
-# counts as having a process inside ⇒ KEEP, never "nobody is inside". cwd_inside answers that itself, so
-# every caller (session-dirs, build-artifacts, worktrees) and any future one is safe by default.
-CWDS=""; CWDS_LOADED=0; CWDS_BLIND=0
-load_cwds(){ local raw rc; [ "$CWDS_LOADED" = 1 ] && return 0; CWDS_LOADED=1
-  if [ -n "$LSOF" ] && [ -x "$LSOF" ]; then raw=$("$LSOF" -d cwd -Fn 2>/dev/null); rc=$?
-    [ "$rc" = 0 ] && CWDS=$(printf '%s\n' "$raw" | /usr/bin/sed -n 's/^n//p'); fi
-  [ -n "$CWDS" ] || CWDS_BLIND=1; }
-cwd_inside(){ local c; load_cwds; [ "$CWDS_BLIND" = 1 ] && return 0
+# Every process's cwd, read ONCE per plan and again at apply; compared as fixed strings (never as a pattern).
+# CWDS_P holds "pid<TAB>cwd" lines (card wURBXBTk). lsof missing, exiting non-zero (a list cut short is not a
+# full one, even when it printed rows: PR #80 review B1), or printing no cwd at all (it always sees at least
+# this process) is UNMEASURED: we are blind. cwd_inside then answers "a process is inside" for every folder,
+# so every caller (session-dirs, build-artifacts, worktrees) and any future one keeps by itself, and
+# live_phase_keep keeps every candidate under HYG_WT_ROOT (cwd-unmeasured). Never "nobody is inside".
+CWDS=""; CWDS_P=""; CWDS_STATE=""   # state: "" not read yet / ok / unmeasured
+load_cwds(){ local out rc
+  [ -n "$CWDS_STATE" ] && return 0
+  if [ -n "$LSOF" ] && [ -x "$LSOF" ]; then out=$("$LSOF" -n -P -d cwd -Fpn 2>/dev/null); rc=$?; else out=""; rc=127; fi
+  CWDS=""; CWDS_P=""
+  if [ "$rc" = 0 ]; then
+    CWDS_P=$(printf '%s\n' "$out" | /usr/bin/awk '/^p/{p=substr($0,2); next} /^n/ && p!=""{print p "\t" substr($0,2)}')
+    CWDS=$(printf '%s\n' "$CWDS_P" | /usr/bin/awk -F'\t' 'NF>=2{print substr($0, index($0,"\t")+1)}')
+  fi
+  if [ -n "$CWDS" ]; then CWDS_STATE=ok; else CWDS=""; CWDS_P=""; CWDS_STATE=unmeasured; fi; }
+cwd_inside(){ local c; load_cwds; [ "$CWDS_STATE" = ok ] || return 0
   while IFS= read -r c; do [ -n "$c" ] || continue; [ "$c" = "$1" ] && return 0; case "$c" in "$1"/*) return 0;; esac; done <<< "$CWDS"; return 1; }
+# REASON for a cwd_inside hit: a process really is inside, or lsof could not tell (blind ⇒ keep).
+cwd_busy_reason(){ if [ "$CWDS_STATE" = ok ]; then REASON=a-process-is-inside; else REASON="cwd-unmeasured: $LSOF could not list process cwds"; fi; }
+# pid of the first process whose cwd is at or under $1 (fixed-string compare), or nothing.
+cwd_pid_under(){ load_cwds
+  printf '%s\n' "$CWDS_P" | /usr/bin/awk -F'\t' -v d="$1" 'NF>=2 { c=substr($0, index($0,"\t")+1); if (c==d || index(c, d "/")==1) { print $1; exit } }'; }
 JQ="${HYG_JQ:-}"; if [ -z "$JQ" ]; then for c in /usr/bin/jq /opt/homebrew/bin/jq /usr/local/bin/jq; do [ -x "$c" ] && { JQ="$c"; break; }; done; fi
 # Sessions the routines registry does not call finished. Read ONCE per run. No registry ⇒ none alive
 # (cwd + idle still bind). A registry we cannot read ⇒ the sentinel "*" ⇒ all alive: no jq, bad JSON, a
@@ -343,12 +374,14 @@ clone_has_live_worktree_outside(){ local gd rbound w wt rw
     rw=$(realdir "$wt"); [ -n "$rw" ] || return 0
     case "$rw/" in "$rbound"/*) ;; *) return 0;; esac
   done; return 1; }
-# git_safe dir bound allow_parent_branch → 0 removable (REASON=pushed|in-github-default-branch|
+# git_safe dir bound allow_parent_branch allow_scaffold → 0 removable (REASON=pushed|in-github-default-branch|
 # merged-pr-head|merged-pr-commits|branch-kept-in-parent-repo) / 1 keep. bound = the dir apply would rm.
 # allow_parent_branch=1 only for session-dirs with HYG_SESSION_PARENT_BRANCH_OK=1: it loosens "unpushed ⇒
-# KEPT", so the worktrees category always passes 0.
+# KEPT", so the worktrees category always passes 0. allow_scaffold=1 only for the worktrees category (card
+# d9GJrXfc): dirt that is ONLY untracked agent scaffolding does not keep it (SCAFFOLD=1, apply archives it
+# first). session-dirs pass 0: their rm -rf archives nothing, so scaffold dirt keeps a session folder.
 git_safe(){
-  local d="$1" bound="${2:-$1}" allow_pb="${3:-0}" b h repo prrepo f st br cdir rc rbound wg pb po pn tl iv rd rb
+  local d="$1" bound="${2:-$1}" allow_pb="${3:-0}" allow_sc="${4:-0}" b h repo prrepo f st br cdir rc rbound wg pb po pn tl iv rd rb
   repo_config_unvetted "$d" && { REASON=repo-config-not-allowlisted; return 1; }
   # status only inspects the work tree git resolves. A repo's core.worktree (or a broken .git that sends
   # discovery up to an outer repo) puts that somewhere other than $d: $d's own files are then checked
@@ -364,7 +397,10 @@ git_safe(){
   # --untracked-files=all on the command line overrides a repo's status.showUntrackedFiles=no, which
   # would otherwise make untracked files read clean and go with the rm (PR #80 review B2).
   st=$(GITS -C "$d" -c diff.ignoreSubmodules=all status --porcelain --untracked-files=all --ignore-submodules=all 2>/dev/null) || { REASON=git-status-failed; return 1; }
-  [ -z "$st" ] || { REASON=dirty-uncommitted-work; return 1; }
+  if [ -n "$st" ]; then
+    [ "$allow_sc" = 1 ] || { REASON=dirty-uncommitted-work; return 1; }
+    wt_dirt_scaffold_only "$d" || return 1; SCAFFOLD=1   # only agent scaffolding ⇒ go on
+  fi
   # status never reports edits to a tracked file flagged assume-unchanged (lowercase tag in `ls-files -v`)
   # or skip-worktree (tag S), so they read clean and go with the rm (B4). Any flagged entry ⇒ KEEP, unread:
   # that includes a sparse checkout, whose out-of-cone entries all carry S.
@@ -431,7 +467,91 @@ git_safe(){
       REASON=branch-kept-in-parent-repo; return 0; fi
   fi
   REASON=unpushed-commits; return 1; }
+# ---------- agent scaffolding (card d9GJrXfc) ----------
+# Untracked files an agent session writes into its own worktree: the phase prompt and a QA evidence
+# folder. Fixed in code on purpose, exact shapes only, never a broad glob. A worktree whose ONLY dirt is
+# these is not "uncommitted work": apply archives them (wt_archive_scaffold) and then removes the tree.
+#   PROMPT.md                  top level only, exact case
+#   docs/qa/<card>/<file>      <card> = a Trello shortLink THIS worktree declares (wt_declared_ids): the
+#                              <id> of its branch `card/<id>-...`, or an <id> token of its folder name.
+#                              A folder name that only looks like an id (docs/qa/database/) is real work.
+# ASCII letters spelled out: bash 3.2 ranges ([a-z]) follow the locale's collation.
+WT_LOW=abcdefghijklmnopqrstuvwxyz; WT_UP=ABCDEFGHIJKLMNOPQRSTUVWXYZ; WT_DIG=0123456789
+wt_card_id(){  # 0 = $1 has the shape of a Trello shortLink and is not an ordinary word or a number
+  [ ${#1} -eq 8 ] || return 1
+  case "$1" in *[!"$WT_LOW$WT_UP$WT_DIG"]*) return 1;; esac
+  case "$1" in *[!"$WT_LOW"]*) ;; *) return 1;; esac               # database, research, payments
+  case "$1" in *[!"$WT_UP"]*) ;; *) return 1;; esac                # FEATURES
+  case "$1" in *[!"$WT_DIG"]*) ;; *) return 1;; esac               # 20261114 (a date in a folder name)
+  case "$1" in ["$WT_UP"]*) case "${1#?}" in *[!"$WT_LOW"]*) ;; *) return 1;; esac;; esac   # Overview
+  return 0; }
+WT_IDS=""
+wt_declared_ids(){ local d="$1" b t parts
+  WT_IDS=""
+  b=$(GITS -C "$d" symbolic-ref -q --short HEAD 2>/dev/null)
+  case "$b" in card/?*) t="${b#card/}"; t="${t%%-*}"; wt_card_id "$t" && WT_IDS=" $t";; esac
+  IFS='-_.' read -r -a parts <<< "${d##*/}"
+  for t in ${parts[@]+"${parts[@]}"}; do wt_card_id "$t" && WT_IDS="$WT_IDS $t"; done
+  WT_IDS="$WT_IDS "; }
+wt_scaffold_path(){ local c
+  [ "$1" = PROMPT.md ] && return 0
+  case "$1" in docs/qa/*/*) ;; *) return 1;; esac
+  case "$1" in */) return 1;; esac                      # a nested repo / dir entry is never scaffolding
+  c="${1#docs/qa/}"; c="${c%%/*}"
+  wt_card_id "$c" || return 1
+  case "$WT_IDS" in *" $c "*) return 0;; esac           # the id this worktree declares, nothing else
+  return 1; }
+# Called only when `git status --porcelain` is non-empty. 0 = every entry is an untracked scaffold path
+# (the NUL list is left in $TMPD/scaffold-list for apply); 1 = keep, REASON says why:
+#   dirty-uncommitted-work  any tracked change, staged or not (rescue doctrine: it may be the only copy),
+#                           or any untracked file outside the scaffold shapes (same reason as before)
+#   git-status-failed       the second, file-level read failed or listed nothing
+SCAFFOLD=""; SCAFFOLD_TGZ=""
+wt_dirt_scaffold_only(){ local d="$1" e other=0 z="$TMPD/status.z" list="$TMPD/scaffold-list"
+  : > "$list"
+  GITS -C "$d" status --porcelain=v1 -z --untracked-files=all --ignore-submodules=all > "$z" 2>/dev/null || { REASON=git-status-failed; return 1; }
+  wt_declared_ids "$d"
+  while IFS= read -r -d '' e; do
+    case "$e" in '?? '?*) ;; *) REASON=dirty-uncommitted-work; return 1;; esac
+    wt_scaffold_path "${e#\?\? }" || other=1
+    printf '%s\0' "${e#\?\? }" >> "$list"
+  done < "$z"
+  [ -s "$list" ] || { REASON=git-status-failed; return 1; }        # dirty a moment ago, nothing now: doubt ⇒ keep
+  [ $other = 0 ] || { REASON=dirty-uncommitted-work; return 1; }
+  return 0; }
+# Copy the scaffold files of $1 (listed in $TMPD/scaffold-list) to a dated tarball under
+# HYG_SCAFFOLD_ARCHIVE and verify every path is in it. Nothing is deleted here; SCAFFOLD_TGZ names it.
+wt_archive_scaffold(){ local d="$1" list="$TMPD/scaffold-list" dir tgz p
+  SCAFFOLD_TGZ=""
+  [ -s "$list" ] || return 1
+  dir="$HYG_SCAFFOLD_ARCHIVE/$(/bin/date +%F)"
+  /bin/mkdir -p "$dir" 2>/dev/null || return 1
+  tgz="$dir/$(printf '%s' "${d#"$HYG_WT_ROOT"/}" | /usr/bin/tr -c 'A-Za-z0-9._-' _)-$(/bin/date +%H%M%S)-$$.tar.gz"
+  /usr/bin/tar -czf "$tgz" -C "$d" --null -T "$list" 2>>"$HYG_LOG" || { /bin/rm -f "$tgz"; return 1; }
+  /usr/bin/tar -tzf "$tgz" > "$TMPD/scaffold-listed" 2>/dev/null || { /bin/rm -f "$tgz"; return 1; }
+  while IFS= read -r -d '' p; do
+    /usr/bin/grep -qxF -- "$p" "$TMPD/scaffold-listed" || { /bin/rm -f "$tgz"; return 1; }
+  done < "$list"
+  SCAFFOLD_TGZ="$tgz"; log "archived scaffold of $d to $tgz"
+  return 0; }
+# Delete exactly the archived files so the plain `git worktree remove` (never --force) can run; git
+# itself refuses if anything else is left.
+wt_delete_scaffold(){ local d="$1" p
+  while IFS= read -r -d '' p; do /bin/rm -f -- "$d/$p" || return 1; done < "$TMPD/scaffold-list"
+  return 0; }
+# The remove failed after the delete: put every file back from the tarball just written (contents, mode,
+# mtime; an existing file is never overwritten) and the folder's own mtime, so a refusal leaves the kept
+# tree as it was. 1 = something is still missing; the log names the tarball that holds it.
+wt_restore_scaffold(){ local d="$1" ref="$2" p miss=0
+  [ -n "$SCAFFOLD_TGZ" ] && [ -d "$d" ] || { log "RESTORE FAILED for $d: scaffold is in ${SCAFFOLD_TGZ:-<no archive>}"; return 1; }
+  /usr/bin/tar -xpkzf "$SCAFFOLD_TGZ" -C "$d" 2>>"$HYG_LOG"
+  while IFS= read -r -d '' p; do [ -e "$d/$p" ] || miss=1; done < "$TMPD/scaffold-list"
+  [ -e "$ref" ] && /usr/bin/touch -r "$ref" "$d" 2>/dev/null
+  [ $miss = 0 ] || { log "RESTORE FAILED for $d: scaffold is in $SCAFFOLD_TGZ"; return 1; }
+  log "remove failed, scaffold of $d restored from $SCAFFOLD_TGZ"; return 0; }
+
 check_worktree(){ local d="$1" gd cdir rel
+  SCAFFOLD=""
   wt_in_scope "$d" || { REASON=outside-worktree-scope; return 1; }
   [ -f "$d/.git" ] || { REASON=not-a-linked-worktree; return 1; }        # a full clone has a .git DIR — left alone
   # B13: the same registry rule as every other pass. A worktree is a session's folder (or sits inside one):
@@ -441,9 +561,12 @@ check_worktree(){ local d="$1" gd cdir rel
   gd=$(GITS -C "$d" rev-parse --path-format=absolute --git-dir 2>/dev/null)
   cdir=$(GITS -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   [ -n "$gd" ] && [ "$gd" != "$cdir" ] || { REASON=not-a-linked-worktree; return 1; }   # submodule / separate git-dir
+  # `git worktree lock` is the owner's explicit "do not remove" (the `locked` line of `git worktree list
+  # --porcelain` is this file). Kept before any other rule, so apply never touches a locked tree's files.
+  [ -e "$gd/locked" ] && { REASON=locked; return 1; }
   wt_recently_touched "$d" && { REASON=touched-recently; return 1; }
-  cwd_inside "$d" && { REASON=a-process-is-inside; return 1; }
-  git_safe "$d" "$d" 0; }
+  cwd_inside "$d" && { cwd_busy_reason; return 1; }
+  git_safe "$d" "$d" 0 1; }
 
 # THE idle walk (B16; same form as wt_recently_touched above). 0 ⇒ a regular file outside the directories named
 # in "$3..." changed in the last $2 minutes, or find itself failed (unreadable ⇒ unmeasured ⇒ treat as touched).
@@ -463,7 +586,7 @@ check_session(){ local d="$1" r n=0 loose
   [ -e "$d/.git" ] && [ ! -d "$d/.git" ] && { REASON=odd-git-entry; return 1; }
   session_alive "$d" && { REASON=session-alive-in-registry; return 1; }
   touched_within_min "$d" "$((HYG_SESSION_AGE_HOURS*60))" .git node_modules .venv Pods && { REASON=touched-recently; return 1; }
-  cwd_inside "$d" && { REASON=a-process-is-inside; return 1; }
+  cwd_inside "$d" && { cwd_busy_reason; return 1; }
   # A bare repo or separate git-dir elsewhere in the folder would go with the rm unchecked: keep, unread.
   holds_bare_or_separate_git_dir "$d" && { REASON=contains-bare-or-separate-git-dir; return 1; }
   if [ -d "$d/.git" ]; then n=1; git_safe "$d" "$d" 0 || { REASON="clone-$REASON"; return 1; }; fi   # the folder IS a clone (a repo git_safe vouched for)
@@ -501,7 +624,7 @@ check_artifact(){ local p="$1" rel top name parent tracked tl l
   # resolved path must stay inside the session folder (no symlinked parent leading elsewhere)
   case "$(physical "$p")/" in "$(physical "$top")"/*) ;; *) REASON=resolves-outside-session; return 1;; esac
   session_alive "$top" && { REASON=session-alive-in-registry; return 1; }
-  cwd_inside "$top" && { REASON=a-process-is-inside; return 1; }
+  cwd_inside "$top" && { cwd_busy_reason; return 1; }
   session_idle "$top" || { REASON=session-touched-recently; return 1; }
   [ -n "$(/usr/bin/find "$p" -name .git -print -quit 2>/dev/null)" ] && { REASON=contains-a-repo; return 1; }
   holds_bare_or_separate_git_dir "$p" && { REASON=contains-bare-or-separate-git-dir; return 1; }   # B6: the only copy of a commit can sit here
@@ -573,6 +696,35 @@ check_pkg(){ local m; for m in $HYG_PKG_CACHES; do
     REASON=refetchable-package-cache; return 0; done
   REASON=not-a-listed-package-cache; return 1; }
 
+# ---------- live phase folders (card wURBXBTk = the legs of phase-worktree-cleanup.mjs, card 9X0oxnMt) ----------
+# Name of the first `.in-use-by-*` marker directly in $1, or nothing.
+live_marker(){ local m; for m in "$1"/.in-use-by-*; do [ -e "$m" ] && { printf '%s\n' "${m##*/}"; return 0; }; done; return 1; }
+# Why folder $1 is a running phase's, in LIVE_WHY; 1 when it is not. Legs: marker, then a launch.log newer
+# than HYG_LIVE_TTL_MIN, then (whether or not a launch.log exists) a process cwd at or under the folder.
+live_folder(){ local d="$1" m real pid
+  m=$(live_marker "$d") && { LIVE_WHY="$m marker in $d"; return 0; }
+  if [ -e "$d/launch.log" ] && [ -n "$(/usr/bin/find "$d/launch.log" -maxdepth 0 -mmin -"$HYG_LIVE_TTL_MIN" 2>/dev/null)" ]; then
+    LIVE_WHY="launch.log in $d written < $HYG_LIVE_TTL_MIN min ago"; return 0; fi
+  pid=$(cwd_pid_under "$d")
+  if [ -z "$pid" ]; then real=$(cd "$d" 2>/dev/null && pwd -P); [ -n "$real" ] && [ "$real" != "$d" ] && pid=$(cwd_pid_under "$real"); fi
+  [ -n "$pid" ] && { LIVE_WHY="pid $pid has its cwd in $d"; return 0; }
+  return 1; }
+# 0 (KEEP, REASON set) when candidate $1 under HYG_WT_ROOT sits in a live phase folder or cannot be
+# measured; 1 otherwise (REASON untouched). Folders checked: the candidate itself (marker leg only — a
+# process inside it is already `a-process-is-inside`), then every ancestor below its top-level scan dir.
+live_phase_keep(){ local p="$1" rel top d m
+  case "$p" in "$HYG_WT_ROOT"/*) ;; *) return 1;; esac
+  load_cwds
+  [ "$CWDS_STATE" = ok ] || { REASON="cwd-unmeasured: $HYG_LSOF could not list process cwds"; return 0; }
+  m=$(live_marker "$p") && { REASON="live-phase-folder: $m marker in $p"; return 0; }
+  rel="${p#"$HYG_WT_ROOT"/}"; top="$HYG_WT_ROOT/${rel%%/*}"
+  d=$(dirname "$p")
+  while case "$d" in "$top"/*) true;; *) false;; esac; do
+    live_folder "$d" && { REASON="live-phase-folder: $LIVE_WHY"; return 0; }
+    d=$(dirname "$d")
+  done
+  return 1; }
+
 # L2: the path must be physical under its category's root: no symlink as the leaf or as any component, or
 # `git worktree remove` / `rm -rf` act on whatever the link points at. Resolved in check_item (plan AND apply) and
 # AGAIN in remove_item right before the removal. A path that does not exist passes (the category check says gone).
@@ -590,7 +742,12 @@ check_item(){ # category path → 0 removable (REASON=why) / 1 keep (REASON=why)
     derived-data) check_derived "$2";; plugin-clones) check_clone "$2";; browser-caches) check_pwcache "$2";;
     model-caches) check_model "$2";; worktrees) check_worktree "$2";; session-dirs) check_session "$2";; build-artifacts) check_artifact "$2";;
     gradle) check_gradle "$2";; ios) check_ios "$2";; android) check_android "$2";; pkg-caches) check_pkg "$2";;
-    *) REASON=unknown-category; return 1;; esac; }
+    *) REASON=unknown-category; return 1;; esac || return 1
+  # A category said removable: anything under HYG_WT_ROOT (worktrees, session-dirs and build-artifacts at the
+  # defaults) still has to clear the live-phase legs, the LAST gate for every category.
+  live_phase_keep "$2" && return 1
+  if [ "$1" = worktrees ] && [ -n "$SCAFFOLD" ]; then REASON="$REASON-scaffold-only"; fi   # removable once its scaffolding is archived
+  return 0; }
 
 # ---------- candidates ----------
 candidates(){  # category<TAB>path
@@ -630,7 +787,13 @@ remove_item(){ local cat="$1" p="$2" common r commons=""
   real_under_scope "$cat" "$p" || { log "refused [$cat] path no longer physical under its root: $p"; return 1; }
   if [ "$cat" = worktrees ]; then
     common=$(GITS -C "$p" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-    GITS -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1
+    if [ -n "$SCAFFOLD" ]; then
+      wt_archive_scaffold "$p" || { log "scaffold archive failed, kept $p"; return 1; }
+      /usr/bin/touch -r "$p" "$TMPD/wt-mtime" 2>/dev/null
+      # archive → delete → remove is not atomic: any failure after the archive puts the files back
+      if ! wt_delete_scaffold "$p" || ! GITS -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1; then
+        wt_restore_scaffold "$p" "$TMPD/wt-mtime"; return 1; fi
+    else GITS -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1; fi
     [ -n "$common" ] && GITS --git-dir="$common" worktree prune >/dev/null 2>&1
   elif [ "$cat" = session-dirs ]; then
     # nested linked worktrees: remember their parent repos so their metadata is pruned after the rm
@@ -646,12 +809,13 @@ remove_item(){ local cat="$1" p="$2" common r commons=""
 
 apply(){ local file="$1" cat p k freed=0 n=0 refused=0
   [ -f "$file" ] || { echo "apply: plan file not found" >&2; exit 2; }
+  CWDS=""; CWDS_P=""; CWDS_STATE=""   # re-read cwds now: a phase may have started since plan
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
     if check_item "$cat" "$p"; then k=$(kb "$p"); [ -n "$k" ] || k=0
-      if remove_item "$cat" "$p"; then emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB $REASON $p"; freed=$((freed+k)); n=$((n+1))
-      else emit "$cat" refused "$k" remove-failed "$p"; refused=$((refused+1)); fi
-    else emit "$cat" refused 0 "$REASON" "$p"; refused=$((refused+1)); fi
+      if remove_item "$cat" "$p"; then emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB reason=$REASON path=$p"; freed=$((freed+k)); n=$((n+1))
+      else emit "$cat" refused "$k" remove-failed "$p"; log "refused [$cat] reason=remove-failed path=$p"; refused=$((refused+1)); fi
+    else emit "$cat" refused 0 "$REASON" "$p"; log "refused [$cat] reason=$REASON path=$p"; refused=$((refused+1)); fi
   done < "$file"
   log "apply done: $n removed, ~$((freed/1024))MB freed, $refused refused"
   emit summary done "$freed" "removed=$n refused=$refused" "$(dfree) free"

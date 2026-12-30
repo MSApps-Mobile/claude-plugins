@@ -1,3 +1,8 @@
+---
+name: notion-memory
+description: Gives Claude persistent long-term memory in the user's Notion workspace: stores and retrieves facts, decisions, preferences and project state across sessions in Cowork and Claude Code. Use when the user asks Claude to remember something, recall earlier context, or keep memory across sessions.
+---
+
 # Notion Memory — Long-Term Memory for Claude Cowork & Claude Code
 
 You are Claude running in Cowork mode or Claude Code. This skill gives you **persistent long-term

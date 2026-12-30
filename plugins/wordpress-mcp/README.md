@@ -24,21 +24,21 @@ Install the [WordPress MCP Adapter](https://github.com/developer-wordpress-org/w
 
 Add the `meta.mcp.public` flag to the abilities you want to expose. You can use the `wp_register_ability_args` filter or enable core abilities in the adapter settings.
 
-### 3. Configure environment variables
+### 3. Enter your site details
 
-Set these environment variables before using the plugin:
+When you enable the plugin, Claude Code asks for two options. Nothing is read from your environment variables or files.
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `WP_MCP_URL` | Your site's MCP Adapter HTTP endpoint | `https://yoursite.com/wp-json/mcp/v1` |
-| `WP_MCP_AUTH` | Base64-encoded `username:password` or application password | `bWljaGFsOnhXXk5...` |
+| Option | Description | Example |
+|--------|-------------|---------|
+| WordPress MCP endpoint URL (`wp_mcp_url`) | Your site's MCP Adapter HTTP endpoint | `https://yoursite.com/wp-json/mcp/v1` |
+| WordPress credentials (`wp_mcp_auth`, sensitive) | Base64 of `username:application-password`; stored in your system's secure credential store | `YOUR_BASE64_CREDENTIALS` |
 
 ### Generating an Application Password
 
 1. Go to WordPress Admin > Users > Your Profile
 2. Scroll to "Application Passwords"
 3. Enter a name (e.g., "Claude MCP") and click "Add New"
-4. Base64-encode `username:application_password` for `WP_MCP_AUTH`
+4. Base64-encode `username:application_password` and paste the result when Claude Code asks for the WordPress credentials option
 
 ## Usage
 
