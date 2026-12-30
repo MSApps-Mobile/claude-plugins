@@ -17,15 +17,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Card tIL3cCkK: the plugin name is a folder name from merged repo content and
 # this runs in release.yml's bump step, which holds a write token. Refuse any
-# name outside ^[a-z0-9-]+$ (the same guard validate-pr.yml's jobs run) before
+# name outside ^[a-z0-9][a-z0-9-]*$ (the same guard validate-pr.yml's jobs run) before
 # it is used in a path. Defence in depth: the Python below still takes the name
 # and path only as argv, never inside its source.
 bash "$SCRIPT_DIR/check-plugin-name.sh" "$PLUGIN_NAME"
 
+# Card qn7w3OsR: every value printed below (the checkout path, the version from
+# plugin.json, the bump type) goes through gha_escape, so a newline in it cannot
+# start a workflow-command line of its own in the release log.
+source "$SCRIPT_DIR/gha-escape.sh"
+
 PLUGIN_JSON="$REPO_ROOT/plugins/$PLUGIN_NAME/.claude-plugin/plugin.json"
 
 if [[ ! -f "$PLUGIN_JSON" ]]; then
-  echo "::error::plugin.json not found: $PLUGIN_JSON"
+  echo "::error::$(gha_escape "plugin.json not found: $PLUGIN_JSON")"
   exit 1
 fi
 
@@ -42,7 +47,7 @@ PYEOF
 # result names the release tag, so accept only plain x.y.z - the same rule
 # validate-pr.yml applies to plugin.json.
 if [[ ! "$CURRENT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "::error::version in $PLUGIN_JSON is not x.y.z: '$CURRENT'"
+  echo "::error::$(gha_escape "version in $PLUGIN_JSON is not x.y.z: '$CURRENT'")"
   exit 1
 fi
 IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
@@ -52,7 +57,7 @@ case "$BUMP_TYPE" in
   minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
   patch) PATCH=$((PATCH + 1)) ;;
   *)
-    echo "::error::Invalid bump type '$BUMP_TYPE'. Use major|minor|patch"
+    echo "::error::$(gha_escape "Invalid bump type '$BUMP_TYPE'. Use major|minor|patch")"
     exit 1
     ;;
 esac
@@ -75,5 +80,7 @@ PYEOF
 # Same commit, same script - this is the only bumper (no second bumper to drift).
 python3 "$SCRIPT_DIR/marketplace-versions.py" --root "$REPO_ROOT" --set "$PLUGIN_NAME" "$NEW_VERSION"
 
-echo "new_version=$NEW_VERSION" >> "${GITHUB_OUTPUT:-/dev/null}" 2>/dev/null || true
-echo "old_version=$CURRENT" >> "${GITHUB_OUTPUT:-/dev/null}" 2>/dev/null || true
+# Output for GitHub Actions step chaining. Both values are plain x.y.z by now;
+# gha_set_outputs still refuses a value with CR or LF, so this write never
+# depends on that check staying upstream of it.
+gha_set_outputs new_version "$NEW_VERSION" old_version "$CURRENT" || exit 1
