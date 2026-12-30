@@ -18,7 +18,7 @@ Diagnose and repair a broken Claude-in-Chrome MCP connection. Work through steps
 - Take a screenshot only in an interactive session, only of Chrome, and only after the user grants access. Never take one in a scheduled task.
 - Never read browser storage, cookies, tokens, keychain items or extension databases. Never delete anything in Chrome's profile.
 - The only file this skill writes is the `0.sock` symlink inside the socket directory above (a file Claude's own bridge created).
-- Before quitting or relaunching Chrome or Claude Desktop in an interactive session, tell the user and wait for their OK (unsaved work may be lost).
+- Before quitting or relaunching Chrome or Claude Desktop in an interactive session, tell the user and wait for their OK (unsaved work may be lost). In a scheduled task, never quit Claude Desktop, and quit Chrome only if the task's file says `Unattended relaunch: yes`.
 - Never edit the plugin's files or push to git as part of a repair run.
 
 ---

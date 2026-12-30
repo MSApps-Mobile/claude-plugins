@@ -36,6 +36,7 @@ It is **opt-in**: nothing is scheduled when you install the plugin. To remove it
 1. Copy `scheduled/fix-chrome-connection/SKILL.md` into your `Scheduled/fix-chrome-connection/` folder
 2. Create a new scheduled task in Cowork pointing to that file
 3. Set it to run daily at your preferred startup time
+4. Optional: to let the task quit and relaunch Chrome while you are away, change `Unattended relaunch: no` to `yes` in your copy. Unsaved work in Chrome may be lost.
 
 ---
 
@@ -58,7 +59,7 @@ It is **opt-in**: nothing is scheduled when you install the plugin. To remove it
 - As with any Claude skill, what Claude reads or sees in a session, screenshots included, is part of that conversation.
 - **What it never reads:** browser storage, cookies, tokens, keychain items, extension databases or any credential. No API key or sign-in is needed.
 - **What it changes without asking:** it can create/refresh one symlink (`0.sock`) inside the socket directory above, open the pages listed above, open Chrome or Claude Desktop if it is closed, open a new Chrome window, and reload the Claude extension.
-- **What it changes only after you say yes:** it can log the Claude extension out and back in, and quit and relaunch Chrome or Claude Desktop. The scheduled task relaunches Chrome only if you opted in to that when you created it.
+- **What it changes only after you say yes:** it can log the Claude extension out and back in, and quit and relaunch Chrome or Claude Desktop. The scheduled task relaunches Chrome only if you set `Unattended relaunch: yes` in your copy.
 - **What it never does:** delete your files, edit shell/git/Claude settings, or install background jobs.
 - The optional `chrome-devtools-mcp-cleanup` skill can stop stale `chrome-devtools-mcp` processes and the Chrome processes they started, one PID at a time, only after you confirm each.
 - **`chrome-devtools-mcp` is Google's tool, not ours.** It sends usage statistics to Google unless you start it with `--no-usage-statistics`, so the setup command in that skill includes the flag. The flag does not stop two other requests: its performance tools can send page URLs to Google's CrUX API (`--no-performance-crux` stops that), and it checks npm for updates. See its [README](https://github.com/ChromeDevTools/chrome-devtools-mcp#readme).

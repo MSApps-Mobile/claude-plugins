@@ -41,6 +41,8 @@ Call `mcp__Control_Chrome__list_tabs` (no args needed).
 > ⚠️ **Important (observed 2026-05-03):** `Control_Chrome.list_tabs` and `open_url` succeed even with no Claude-in-Chrome connection. However, `get_page_content` and `execute_javascript` will still fail with "Google Chrome is not running." This is a known limitation of Control_Chrome's DOM layer — it does NOT mean Chrome is closed. Trust `list_tabs` for the liveness check.
 
 ### Check B: Computer-use screenshot (visual backup)
+Interactive sessions only, and only if the user grants access. Never in a scheduled task.
+
 If computer-use is available, call `mcp__computer-use__request_access` for Google Chrome, then take a screenshot. Chrome will be granted as **read-tier** (visible but not clickable). A screenshot showing the Chrome window with tabs confirms Chrome is running regardless of tool errors.
 
 > Chrome is always read-only via computer-use (tier "read") — you can see the screen but cannot click or type. For actual browser interaction, the Claude-in-Chrome extension must be connected.

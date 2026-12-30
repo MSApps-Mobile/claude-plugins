@@ -13,6 +13,10 @@ When in doubt, produce a report of what you found.
 You are fixing a broken Chrome MCP connection. Work through these steps in order,
 stopping as soon as the connection works.
 
+Unattended relaunch: no
+
+Change this to `yes` to allow Step 4.
+
 ## Step 1: Test current connection
 
 Call tabs_context_mcp with createIfEmpty: false.
@@ -36,7 +40,9 @@ sleep 3
 
 Retry connection test. If connected → report success and stop.
 
-## Step 4: Quit and relaunch Chrome ← MOST RELIABLE FIX (only if the user opted in to unattended relaunch when creating this task)
+## Step 4: Quit and relaunch Chrome ← MOST RELIABLE FIX (only with `Unattended relaunch: yes`)
+
+Do this step only if the line above says `Unattended relaunch: yes`. Otherwise skip to Step 5.
 
 Do NOT attempt to click UI elements on chrome://extensions — the Claude desktop app steals
 focus from Chrome, making coordinate-based clicking fail. Go straight to quit+relaunch:
