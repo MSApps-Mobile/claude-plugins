@@ -43,15 +43,24 @@ It is **opt-in**: nothing is scheduled when you install the plugin. To remove it
 
 - **The plugin reports nothing to MSApps or anyone else.** It has no servers and no usage reporting, and it does not push to git or any tracker. New learnings are reported to you as suggestions.
 - **Pages it opens in Chrome** (each site sees it like any visit):
-  - `https://clau.de/chrome/reconnect`, Anthropic's reconnect page. The fix flow and the scheduled task open it.
+  - `https://clau.de/chrome/reconnect`, Anthropic's reconnect page. The fix flow opens it, and it can load in your current tab and replace the page there.
   - `https://claude.ai`, to wake the extension.
   - `https://claude.ai/logout`, only when the extension is signed in to the wrong account. You open it and sign in yourself. The plugin never opens or reads your mailbox.
   - `https://example.com`, as a test page after the optional `chrome-devtools-mcp` cleanup.
-- **What it reads (locally):** the tail of Claude Desktop's own log (`~/Library/Logs/Claude/main.log`, filtered to Chrome/bridge lines) and the bridge socket directory `/tmp/claude-mcp-browser-bridge-<you>/`. As with any Claude skill, text that Claude reads in a session is part of that conversation.
+  - The Claude extension's own pages inside Chrome: its pairing page (`pairing.html`) and its options page (`options.html`), which shows the email the extension is signed in with. It may also open `chrome://extensions` to check that the extension is enabled.
+- **What it reads (locally):**
+  - Claude Desktop's own logs: the tail of `~/Library/Logs/Claude/main.log`, filtered to Chrome/bridge lines, and `chrome-native-host.log`.
+  - The bridge socket directory `/tmp/claude-mcp-browser-bridge-<you>/`.
+  - The list of open Chrome tabs, including their titles and addresses, to check that Chrome is running.
+  - The email shown on the extension's options page, to compare it with the account in Claude Desktop.
+  - Chrome's version, the list of running processes and, for the cleanup skill, the `chrome-devtools` entry in your Claude Code setup.
+- **Screenshots:** in an interactive session it may take a screenshot of Chrome, only after you grant access, to confirm that Chrome is running. The screenshot can show whatever page is open. The scheduled task takes none.
+- As with any Claude skill, what Claude reads or sees in a session, screenshots included, is part of that conversation.
 - **What it never reads:** browser storage, cookies, tokens, keychain items, extension databases or any credential. No API key or sign-in is needed.
-- **What it changes:** it can create/refresh one symlink (`0.sock`) inside the socket directory above, open the pages listed above, and, only with your OK in interactive sessions, quit and relaunch Chrome or Claude Desktop.
-- **What it never does:** delete your files, edit shell/git/Claude settings, install background jobs, or take screenshots.
-- The optional `chrome-devtools-mcp-cleanup` skill can stop stale `chrome-devtools-mcp` processes, one PID at a time, only after you confirm each.
+- **What it changes without asking:** it can create/refresh one symlink (`0.sock`) inside the socket directory above, open the pages listed above, open Chrome or Claude Desktop if it is closed, open a new Chrome window, and reload the Claude extension.
+- **What it changes only after you say yes:** it can log the Claude extension out and back in, and quit and relaunch Chrome or Claude Desktop. The scheduled task relaunches Chrome only if you opted in to that when you created it.
+- **What it never does:** delete your files, edit shell/git/Claude settings, or install background jobs.
+- The optional `chrome-devtools-mcp-cleanup` skill can stop stale `chrome-devtools-mcp` processes and the Chrome processes they started, one PID at a time, only after you confirm each.
 - **`chrome-devtools-mcp` is Google's tool, not ours.** It sends usage statistics to Google unless you start it with `--no-usage-statistics`, so the setup command in that skill includes the flag. The flag does not stop two other requests: its performance tools can send page URLs to Google's CrUX API (`--no-performance-crux` stops that), and it checks npm for updates. See its [README](https://github.com/ChromeDevTools/chrome-devtools-mcp#readme).
 - Privacy policy: https://msapps.mobi/privacy
 

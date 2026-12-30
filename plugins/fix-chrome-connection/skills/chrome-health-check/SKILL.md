@@ -74,7 +74,9 @@ The top-right shows the logged-in email. Compare it with the Desktop App account
 ## Step 3a: Fix Account Mismatch
 
 ### 3a-1: Log out the extension
-On the extension options page (`chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html`), click **"Log out"**.
+**Ask the user first and wait for their OK.** Logging out disconnects the extension until it is logged in again. If they say no, stop here and report the account mismatch.
+
+Then, on the extension options page (`chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/options.html`), click **"Log out"**.
 
 ### 3a-2: Switch the Claude.ai browser session to the correct account
 
@@ -114,7 +116,7 @@ If accounts match but still broken:
 - Go to `chrome://extensions/` → confirm `fcoeoabgfenejglbffodgkkbkcdhcgfn` is enabled
 
 **Extension token expired:**
-- Log out and back in on the extension options page
+- Ask the user first and wait for their OK (logging out disconnects the extension until it is logged in again). Then log out and back in on the extension options page.
 
 **Bridge WebSocket down or Chrome not focused** (ask the user before quitting either app; unsaved work may be lost):
 ```bash
@@ -131,4 +133,4 @@ open -a Claude
 
 ## Root Cause Summary
 
-The most common cause is an account switch: the Desktop App and the Chrome extension are signed in as different Claude accounts. The bridge WebSocket is namespaced per user, so the two sides never find each other and discovery stays permanently stuck. Fix: sign the extension out, sign claude.ai in with the Desktop account, sign the extension back in, then restart the Desktop App (with the user's OK).
+The most common cause is an account switch: the Desktop App and the Chrome extension are signed in as different Claude accounts. The bridge WebSocket is namespaced per user, so the two sides never find each other and discovery stays permanently stuck. Fix: sign the extension out (with the user's OK), have the user sign claude.ai in with the Desktop account, sign the extension back in, then restart the Desktop App (with the user's OK).

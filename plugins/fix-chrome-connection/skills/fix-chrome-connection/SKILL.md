@@ -14,7 +14,8 @@ metadata:
 Diagnose and repair a broken Claude-in-Chrome MCP connection. Work through steps in order, stop as soon as it works.
 
 **Safety rules (always apply):**
-- Local only. Nothing is sent anywhere by this plugin; it only reads Claude Desktop's own log (`~/Library/Logs/Claude/main.log`) and the socket directory `/tmp/claude-mcp-browser-bridge-$(whoami)/`.
+- Local only: this plugin reports nothing to anyone. It reads Claude Desktop's own logs, the socket directory `/tmp/claude-mcp-browser-bridge-$(whoami)/`, the list of open tabs, the signed-in email on the extension's options page, and basic process and version details. The plugin README lists all of it.
+- Take a screenshot only in an interactive session, only of Chrome, and only after the user grants access. Never take one in a scheduled task.
 - Never read browser storage, cookies, tokens, keychain items or extension databases. Never delete anything in Chrome's profile.
 - The only file this skill writes is the `0.sock` symlink inside the socket directory above (a file Claude's own bridge created).
 - Before quitting or relaunching Chrome or Claude Desktop in an interactive session, tell the user and wait for their OK (unsaved work may be lost).
@@ -291,7 +292,7 @@ Never manually construct the OAuth URL. Open the pairing page (`pairing.html`) i
 **Diagnostic sequence for scheduled tasks:**
 1. `tabs_context_mcp(createIfEmpty: false)` → if fails, don't panic
 2. `Control_Chrome.list_tabs` → if returns tabs, Chrome IS alive
-3. Take computer-use screenshot (Chrome = read tier) → visual confirmation
+3. Interactive sessions only, if the user grants access: computer-use screenshot (Chrome = read tier) → visual confirmation
 4. Report Chrome alive but extension unpaired → ask user to click Connect
 
 ### chrome-devtools MCP is a separate server from Claude-in-Chrome (observed 2026-05-03)
@@ -307,7 +308,7 @@ Both can be down independently. Check ToolSearch for `new_page` to confirm wheth
 **Scheduled task diagnostic sequence:**
 1. `tabs_context_mcp(createIfEmpty: false)` → if fails, don't panic
 2. `Control_Chrome.list_tabs` → if returns tabs, Chrome IS alive, extension just unpaired
-3. Computer-use screenshot (Chrome = read tier) → visual confirmation
+3. Interactive sessions only, if the user grants access: computer-use screenshot (Chrome = read tier) → visual confirmation
 4. Report Chrome alive but extension unpaired → ask user to click Connect
 
 ### chrome-devtools MCP is a completely separate server from Claude-in-Chrome (observed 2026-05-03)

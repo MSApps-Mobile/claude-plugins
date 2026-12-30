@@ -54,7 +54,7 @@ Retry connection test. If connected → report success and stop.
 
 If all automated steps failed, report:
 - Every step attempted and what happened
-- Current state of Chrome (from last screenshot)
+- Current state of Chrome (running or not running, from Step 2)
 - Ask: "Are you logged into the correct Chrome profile? After switching macOS users, Chrome
   may open under a different profile where the extension isn't installed."
 
