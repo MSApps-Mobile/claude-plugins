@@ -9,8 +9,10 @@ manual paths — no automatic schedule on either side.
 ## Two live paths (both manual)
 
 1. **Routine (cloud)** — runs on Anthropic-managed Claude Code cloud
-   infrastructure. Native `gh` via environment setup script; auth via the
-   Claude GitHub App's `GITHUB_TOKEN` re-exported as `GH_TOKEN`. Registered
+   infrastructure. The user installs `gh` in the environment; the setup
+   script only checks it is on PATH (no download, no install, no shell
+   profile edit). Auth via the Claude GitHub App's `GITHUB_TOKEN`, which
+   `gh` reads by itself. Registered
    at `claude.ai/code/routines` with an **API trigger only** (no schedule
    trigger) — gives both the "Run now" button in the UI and an on-demand
    `/fire` endpoint. Prompt body lives at `routines/prompt.md`. See
