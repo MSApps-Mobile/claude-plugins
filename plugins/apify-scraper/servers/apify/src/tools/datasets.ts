@@ -68,7 +68,7 @@ export function registerDatasetTools(server: McpServer): void {
       description: `Add items to a dataset.\n\nArgs:\n  - dataset_id (string): Dataset ID\n  - items (array): Array of JSON objects to push\n\nReturns: Confirmation of items pushed.`,
       inputSchema: z.object({
         dataset_id: DatasetIdSchema,
-        items: z.array(z.record(z.unknown())).min(1).describe("Array of JSON objects to add"),
+        items: z.array(z.record(z.string(), z.unknown())).min(1).describe("Array of JSON objects to add"),
       }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
