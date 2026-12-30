@@ -9,10 +9,6 @@
     "url": "https://msapps.mobi"
   },
   "homepage": "https://github.com/MSApps-Mobile/claude-plugins",
-  "documentationUrl": "https://github.com/MSApps-Mobile/claude-plugins/tree/main/plugins/opsagent-shopify#readme",
-  "supportUrl": "https://github.com/MSApps-Mobile/claude-plugins/issues",
-  "privacyPolicyUrl": "https://msapps.mobi/privacy",
-  "termsOfServiceUrl": "https://msapps.mobi/terms",
   "repository": "https://github.com/MSApps-Mobile/claude-plugins",
   "license": "MIT",
   "keywords": [

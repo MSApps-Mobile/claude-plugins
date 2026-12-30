@@ -12,7 +12,6 @@
   "homepage": "https://github.com/MSApps-Mobile/claude-plugins",
   "license": "MIT",
   "keywords": ["shopify", "mcp", "storefront", "admin", "ecommerce", "msapps", "opsagent"],
-  "icon": "icon.png",
   "server": {
     "type": "node",
     "entry_point": "dist/server.js",

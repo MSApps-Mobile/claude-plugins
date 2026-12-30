@@ -7,7 +7,7 @@ description: >-
   whenever a Shopify Partner (agency, freelancer, dev, consultant) wants to
   position their offering, define their ICP, run multi-touch/ABM campaigns, do
   digital marketing or SEO, market via events, measure marketing success, build a
-  marketing plan, write proposals, build a merchant outreach plan, prep for the
+  marketing plan, write proposals, build a merchant outreach plan, study for the
   Academy 'Marketing Your Shopify Services as a Partner' assessment, or grow
   merchant pipeline for their own services. Also trigger on 'Shopify Partner
   marketing', 'market my agency', 'Shopify agency growth', 'partner academy',
@@ -15,8 +15,8 @@ description: >-
   plan', 'Shopify partner SEO', 'Shopify partner referrals', 'Hebrew/English
   Shopify partner pitch'. Distinct from shopify-sales-
   expert (merchant CRO), shopify-ai-expert (AI agents on stores), and opsagent-
-  bizdev (general outreach); also drives certification prep + answer-key
-  reasoning.
+  bizdev (general outreach). For the Academy assessment it offers study help
+  only: topic checklist and practice questions.
 ---
 
 # Shopify Partner Marketing
@@ -41,7 +41,7 @@ The SKILL.md gives you the framework — load a reference file when you need dep
 | Build a Shopify-Partner SEO + content engine | `references/seo.md` |
 | Sponsor / host / attend events with measurable ROI | `references/event-marketing.md` |
 | Pick KPIs, attribution, and report on marketing | `references/measuring-success.md` |
-| Prep for / take the Shopify Academy assessment | `references/exam-prep.md` |
+| Study for the Shopify Academy assessment | `references/exam-prep.md` |
 | Use Shopify Partner Program leverage (referrals, tiers, badges) | `references/partner-program-leverage.md` |
 
 Don't load all of them. Pick what the user's question demands.
@@ -86,7 +86,9 @@ The free course ends with an **Assessment** that earns a Shopify Verified Skills
 - **Format:** multiple-choice and scenario-based. "What's the best next step for partner Acme who…" style.
 - **Re-takes:** allowed (this course is free; some technical exams cost $99/attempt).
 
-To prepare, read every reference once, then run through the question patterns in `references/exam-prep.md`. To take the exam in-session, follow the runbook in `references/exam-prep.md` §4.
+To prepare, read every reference once, then run through the question patterns in `references/exam-prep.md`.
+
+This skill gives study help only. The user takes the assessment themselves: do not open it, answer its questions or submit it for them.
 
 ---
 
@@ -125,7 +127,7 @@ A skill invocation is done when you've produced one of:
 - A **multi-touch campaign plan** with channels, touches, CTA, timeline, and KPI per touch.
 - An **ABM target list + tiering** (1:1, 1:few, 1:many) with the play for each tier.
 - A **measurement plan** with the 3–5 KPIs that ladder to revenue and the attribution model.
-- A **Shopify Academy assessment prep** with topic checklist + sample-question walkthrough, OR a live exam runbook.
+- A **Shopify Academy assessment prep** with topic checklist + sample-question walkthrough.
 - A **proposal or partner directory listing** that uses the brand voice and partner-program leverage correctly.
 
 Never give generic marketing advice — always tie it to Shopify Partner economics and the merchant relationship.
