@@ -11,6 +11,8 @@
 
 import { z } from "zod";
 
+import { SHOP_DOMAIN_PATTERN } from "./shop-domain.js";
+
 /**
  * Tool side-effect classification — drives retry policy and audit logging.
  * @typedef {"read" | "write-low" | "write-medium" | "write-high" | "cart-mutation"} SideEffect
@@ -28,7 +30,7 @@ import { z } from "zod";
  */
 
 const ShopArg = z.object({
-  shop: z.string().regex(/^[a-z0-9-]+\.myshopify\.com$/i).optional(),
+  shop: z.string().regex(SHOP_DOMAIN_PATTERN).optional(),
 });
 
 // ---------------------------------------------------------------------------
