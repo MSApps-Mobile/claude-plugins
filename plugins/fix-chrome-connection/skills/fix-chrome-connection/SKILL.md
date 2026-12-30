@@ -14,10 +14,11 @@ metadata:
 Diagnose and repair a broken Claude-in-Chrome MCP connection. Work through steps in order, stop as soon as it works.
 
 **Safety rules (always apply):**
-- Local only. Nothing is sent anywhere by this plugin; it only reads Claude Desktop's own log (`~/Library/Logs/Claude/main.log`) and the socket directory `/tmp/claude-mcp-browser-bridge-$(whoami)/`.
+- Local only: this plugin reports nothing to anyone. It reads Claude Desktop's own logs, the socket directory `/tmp/claude-mcp-browser-bridge-$(whoami)/`, the list of open tabs, the signed-in email on the extension's options page, and basic process and version details. The plugin README lists all of it.
+- Take a screenshot only in an interactive session, only of Chrome, and only after the user grants access. Never take one in a scheduled task.
 - Never read browser storage, cookies, tokens, keychain items or extension databases. Never delete anything in Chrome's profile.
 - The only file this skill writes is the `0.sock` symlink inside the socket directory above (a file Claude's own bridge created).
-- Before quitting or relaunching Chrome or Claude Desktop in an interactive session, tell the user and wait for their OK (unsaved work may be lost).
+- Before quitting or relaunching Chrome or Claude Desktop in an interactive session, tell the user and wait for their OK (unsaved work may be lost). In a scheduled task, never quit Claude Desktop, and quit Chrome only if the task's file says `Unattended relaunch: yes`.
 - Never edit the plugin's files or push to git as part of a repair run.
 
 ---
@@ -84,7 +85,7 @@ This skill never reads the extension's stored data (LevelDB / Local Extension Se
 
 **When:** the bridge looks alive (`connected=true, authenticated=true`) but tool calls fail, OR `list_connected_browsers=[]` with the native host alive. Often the MCP browser-bridge **extension's service worker has gone idle** — reloading it re-wakes the bridge without touching `0.sock`.
 
-**Prereq:** Chrome stable **≥ 149** and `chrome-devtools-mcp` ≥ 1.1.1 started with `--categoryExtensions` (extension tools are pipe-connection only; attach-mode `--categoryExtensions` is unsupported before Chrome 149). Verify Chrome:
+**Prereq:** Chrome stable **≥ 149** and `chrome-devtools-mcp` ≥ 1.1.1 started with `--categoryExtensions --no-usage-statistics` (extension tools are pipe-connection only; attach-mode `--categoryExtensions` is unsupported before Chrome 149). Verify Chrome:
 
 ```bash
 defaults read "/Applications/Google Chrome.app/Contents/Info.plist" CFBundleShortVersionString
@@ -291,7 +292,7 @@ Never manually construct the OAuth URL. Open the pairing page (`pairing.html`) i
 **Diagnostic sequence for scheduled tasks:**
 1. `tabs_context_mcp(createIfEmpty: false)` → if fails, don't panic
 2. `Control_Chrome.list_tabs` → if returns tabs, Chrome IS alive
-3. Take computer-use screenshot (Chrome = read tier) → visual confirmation
+3. Interactive sessions only, if the user grants access: computer-use screenshot (Chrome = read tier) → visual confirmation
 4. Report Chrome alive but extension unpaired → ask user to click Connect
 
 ### chrome-devtools MCP is a separate server from Claude-in-Chrome (observed 2026-05-03)
@@ -307,7 +308,7 @@ Both can be down independently. Check ToolSearch for `new_page` to confirm wheth
 **Scheduled task diagnostic sequence:**
 1. `tabs_context_mcp(createIfEmpty: false)` → if fails, don't panic
 2. `Control_Chrome.list_tabs` → if returns tabs, Chrome IS alive, extension just unpaired
-3. Computer-use screenshot (Chrome = read tier) → visual confirmation
+3. Interactive sessions only, if the user grants access: computer-use screenshot (Chrome = read tier) → visual confirmation
 4. Report Chrome alive but extension unpaired → ask user to click Connect
 
 ### chrome-devtools MCP is a completely separate server from Claude-in-Chrome (observed 2026-05-03)
@@ -400,7 +401,7 @@ defaults read "/Applications/Google Chrome.app/Contents/Info.plist" CFBundleShor
 # >= 149 → extension tools should work in attach mode; wire the diagnostic below.
 ```
 
-**Diagnostic to wire in once Chrome >= 149 (planned, not yet active):** before the `0.sock` symlink surgery (Step 2b) or manual re-auth (Step 6), launch chrome-devtools-mcp with `--categoryExtensions` and:
+**Diagnostic to wire in once Chrome >= 149 (planned, not yet active):** before the `0.sock` symlink surgery (Step 2b) or manual re-auth (Step 6), launch chrome-devtools-mcp with `--categoryExtensions --no-usage-statistics` and:
 1. `list_extensions` — confirm the Claude-in-Chrome extension (`fcoeoabgfenejglbffodgkkbkcdhcgfn`) is present and read its background service-worker state directly, instead of inferring health from logs.
 2. `reload_extension` on that ID — a targeted service-worker reload that may restore the bridge without a full Chrome restart or socket-symlink intervention.
 

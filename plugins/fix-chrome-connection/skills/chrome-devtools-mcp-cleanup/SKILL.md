@@ -41,7 +41,7 @@ ps -eo pid,ppid,etime,command \
 ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 ```
 
-If only ONE parent shows up: the wedge is unrelated to staleness. Check the server's args with `claude mcp get chrome-devtools` (this skill does not read `~/.claude.json` directly, since it can contain secrets). It should list `--isolated`. If missing, tell the user to add it themselves (`claude mcp remove` then `claude mcp add ... -- npx chrome-devtools-mcp@latest --isolated`) and restart Claude Code.
+If only ONE parent shows up: the wedge is unrelated to staleness. Check the server's args with `claude mcp get chrome-devtools` (this skill does not read `~/.claude.json` directly, since it can contain secrets). It should list `--isolated`. If missing, tell the user to add it themselves (`claude mcp remove` then `claude mcp add ... -- npx chrome-devtools-mcp@latest --isolated --no-usage-statistics`) and restart Claude Code.
 
 ## Cleanup — only when ≥2 parents found
 
@@ -56,18 +56,33 @@ ps -eo pid,ppid,etime,command | awk '/chrome-devtools-mcp@latest/ && !/awk/' \
     done
 ```
 
-**Show the user the PID list and get an explicit OK for each PID before killing it.** Identify the parent **owned by the current session** (its ppid corresponds to your active Claude Code process — `pgrep -f "claude.*-l" | head` or check the session you're running in). Keep that one; kill the others:
+Identify the parent **owned by the current session** (its ppid corresponds to your active Claude Code process — `pgrep -f "claude.*-l" | head` or check the session you're running in). Keep that one. The others, whose own parent is dead or is not Claude, are the orphans.
+
+List each orphan's Chrome processes **before** stopping the orphan. Once it is gone, they can no longer be traced back to it:
 
 ```bash
-# Pseudocode — REVIEW each PID before running. Replace <ORPHAN_PID> with the
-# pid of a parent whose own parent is dead / non-Claude.
+# Read-only. Replace <ORPHAN_PID>.
+descendants() { for c in $(pgrep -P "$1"); do echo "$c"; descendants "$c"; done; }
+descendants <ORPHAN_PID> | while read -r p; do ps -o pid=,ppid=,command= -p "$p"; done \
+  | grep 'chrome-devtools-mcp/chrome-profile' | grep -v -- '--type='
+```
+
+A process from diagnosis step 2 with ppid 1 and no `--type=` is left over from a parent that is already gone. Add it to the list too.
+
+**Show the user the full PID list, the orphans and their Chrome processes, and get an explicit OK for each PID.** Stop only the PIDs they approved:
+
+```bash
+# Replace <ORPHAN_PID> with one approved orphan.
 kill -TERM <ORPHAN_PID>            # graceful
 sleep 2
 kill -KILL <ORPHAN_PID> 2>/dev/null # if it's still around
 
-# Then sweep their Chromium children:
-pkill -f 'chrome-devtools-mcp/chrome-profile' || true
+# Then each approved Chrome process that is still running, one at a time.
+# The check guards against a PID that now belongs to something else.
+ps -o command= -p <CHROME_PID> | grep -q 'chrome-devtools-mcp/chrome-profile' && kill -TERM <CHROME_PID>
 ```
+
+Don't `pkill -f 'chrome-devtools-mcp/chrome-profile'`: it stops every match, including Chrome processes the user did not approve.
 
 Don't `pkill -f chrome-devtools-mcp@latest` blindly — that nukes your active session's parent too.
 
@@ -88,7 +103,7 @@ ls -la ~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock 2>/dev/null
 
 ## After cleanup — confirm the permanent fix is in place
 
-Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. With it, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
+Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. They should also include `--no-usage-statistics`, which opts out of the usage reporting to Google that is [on by default upstream](https://github.com/ChromeDevTools/chrome-devtools-mcp#readme). With `--isolated`, each session gets its own Chromium profile directory under a tmp path, so there are no more SingletonLock collisions even with multiple Claude Code windows open.
 
 ## Why we chose --isolated over per-PID userDataDir
 
@@ -99,6 +114,7 @@ Run `claude mcp get chrome-devtools` and confirm the args include `--isolated`. 
 - Don't run this cleanup from a scheduled-task runner. Process-killing is destructive on a shared Mac; the user must opt in.
 - Don't `rm -rf ~/.cache/chrome-devtools-mcp/chrome-profile/` while a session is active — corrupts the running Chromium's state.
 - Don't `pkill -f chrome-devtools-mcp@latest` blindly — kills your active session's parent too.
+- Don't stop Chrome processes by pattern (`pkill -f`). Stop only the PIDs the user approved.
 
 ## Refs
 
