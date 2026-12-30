@@ -84,7 +84,9 @@ whose repo git finds above the session folder (`repo-above-session-folder`, belo
 - commits only the reflog holds;
 - commits held only by a stale remote-tracking ref: `branch -r --contains` reads local refs and never asks the remote;
 - objects borrowed by a repo OUTSIDE the scan roots (`HYG_WT_ROOT` and `HYG_SESSION_ROOT`), or through the
-  `GIT_ALTERNATE_OBJECT_DIRECTORIES` environment variable: that borrower must re-fetch them (rule 7 below covers the rest).
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` environment variable: that borrower must re-fetch them (rule 7 below covers the rest). Two more it misses: a
+  borrower reached only through a symlink below the roots (find does not follow it), and one made after apply's
+  scan began, while apply is still removing folders.
 
 ## Paths are compared as strings, never as patterns
 
@@ -118,10 +120,13 @@ clones and worktrees nobody returns to. The `session-dirs` category removes the 
    pushed clone has no other copy. `__pycache__` and `.DS_Store` regenerate and do not count.
 7. no repo outside the folder borrows its objects (`clone-objects-borrowed`). `git clone --shared` and
    `--reference` record the lender's path only in the borrower (`objects/info/alternates`), so every such file
-   under `HYG_WT_ROOT` and `HYG_SESSION_ROOT` is read, once per plan and again at apply. An entry that resolves
+   under `HYG_WT_ROOT` and `HYG_SESSION_ROOT` is read, once per plan and again at apply. The roots are compared
+   by real path, so a session root reached through a symlink is scanned too. The scan can take minutes, so apply
+   runs it before it checks any folder: a file saved meanwhile is seen by that folder's own checks. An entry that resolves
    inside the folder keeps it; a borrower inside the same folder goes with it and does not count. If the scan
    fails, even on one unreadable folder, every session folder that would have gone is kept
-   (`borrow-scan-failed`) and the log names the first path that failed.
+   (`borrow-scan-failed`) and the log names every path that failed. A folder that vanished during the scan is
+   logged but does not fail it.
 
 Repo config is read before git runs (rule 4, the `CFG_ALLOW_RE` allow-list). Any key outside it keeps the
 repo unread, which covers filter drivers, fsmonitor, `log.showSignature` and `gpg.*` (`gpg.program`,
@@ -180,8 +185,9 @@ in `check_item` (plan and apply) and again in `remove_item`, right before the re
 for a symlinked worktree path, a symlinked component, a symlinked session folder and a symlinked artifact path.
 
 Remaining race, disclosed: bash has no `openat`/`O_NOFOLLOW`. Between the last resolution and the
-`git worktree remove` / `rm -rf` call a component can still be swapped. The window is a few milliseconds and
-needs a writer in `~/code` at that moment; every candidate was idle for 24 h / 7 d. It is not closed.
+`git worktree remove` / `rm -rf` call a component can still be swapped, and a file saved after its folder's
+checks is lost. Nothing slow runs in that window (the borrower scan and `du` both come before the checks); it
+is a few git calls long and needs a writer in `~/code` at that moment; every candidate was idle for 24 h / 7 d. It is not closed.
 
 ## What the guards do not read
 

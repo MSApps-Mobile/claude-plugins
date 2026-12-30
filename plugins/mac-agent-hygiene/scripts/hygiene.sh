@@ -584,17 +584,27 @@ touched_within_min(){ local d="$1" mins="$2" n e=() out rc; shift 2
 # objects path into the borrower's objects/info/alternates, and nothing in the lender says so. rm of the lender
 # breaks the borrower, so every alternates file under the scan roots is listed once per plan and again at apply
 # (apply drops the cache; one walk of ~/code takes minutes, so never once per folder). Only object stores inside
-# a .git are pruned: no clone lives there. ANY find error (an unreadable folder may hide a borrower) ⇒ rc 1 ⇒ keep.
-borrow_scan(){ local f="$TMPD/alternates" roots=() rc
+# a .git are pruned: no clone lives there. A find error (an unreadable folder may hide a borrower) ⇒ rc 1 ⇒ keep;
+# the one exception is a folder that vanished during the walk, which holds nothing any more.
+# 0 ⇒ find exited 1 and every line it printed is a "No such file or directory" (LC_ALL=C text, end of line).
+vanished_only(){ [ "$1" = 1 ] && [ -s "$2" ] && ! /usr/bin/grep -qv ': No such file or directory$' "$2"; }
+borrow_scan(){ local f="$TMPD/alternates" roots=() rc rw="" rs="" l
   [ -f "$f.ok" ] && return 0; [ -f "$f.failed" ] && return 1
-  [ -d "$HYG_WT_ROOT" ] && roots+=( "$HYG_WT_ROOT" )
-  case "$HYG_SESSION_ROOT/" in "$HYG_WT_ROOT"/*) ;; *) [ -d "$HYG_SESSION_ROOT" ] && roots+=( "$HYG_SESSION_ROOT" );; esac
+  # Real paths: find does not follow a symlink inside the tree, so a session root that is under the code root only by
+  # name (reached through a link) must be scanned on its own.
+  [ -d "$HYG_WT_ROOT" ] && { rw=$(physical "$HYG_WT_ROOT") || { : > "$f.failed"; return 1; }; roots+=( "$rw" ); }
+  [ -d "$HYG_SESSION_ROOT" ] && { rs=$(physical "$HYG_SESSION_ROOT") || { : > "$f.failed"; return 1; }
+    case "${rw:+$rs/}" in "$rw"/*) ;; *) roots+=( "$rs" );; esac; }
   [ "${#roots[@]}" -gt 0 ] || { : > "$f.failed"; return 1; }
-  /usr/bin/find -H "${roots[@]}" \( -type d \( -path '*/.git/*objects/[0-9a-f][0-9a-f]' -o -path '*/.git/*objects/pack' \
+  LC_ALL=C /usr/bin/find -H "${roots[@]}" \( -type d \( -path '*/.git/*objects/[0-9a-f][0-9a-f]' -o -path '*/.git/*objects/pack' \
     -o -path '*/.git/objects/[0-9a-f][0-9a-f]' -o -path '*/.git/objects/pack' \) -prune \) \
     -o \( -path '*/objects/info/alternates' -print0 \) > "$f" 2> "$f.err"; rc=$?
+  if [ "$rc" != 0 ]; then
+    while IFS= read -r l; do log "borrow scan: $l"; done < "$f.err"
+    if vanished_only "$rc" "$f.err"; then for l in "${roots[@]}"; do [ -d "$l" ] || rc=2; done; [ "$rc" = 1 ] && rc=0; fi   # a root itself gone is a failure
+  fi
   if [ "$rc" = 0 ]; then : > "$f.ok"; return 0; fi
-  : > "$f.failed"; log "borrow scan failed (rc=$rc), every session folder that would go is kept: $(/usr/bin/head -1 "$f.err")"; return 1; }
+  : > "$f.failed"; log "borrow scan failed (rc=$rc), every session folder that would go is kept"; return 1; }
 # 0 ⇒ path $1 is $2 or lies under it. Compared by inode, walking up: a symlink or another letter case (macOS) still matches.
 # Both callers pass an absolute path. No fork per level: this runs per borrower per folder.
 is_within(){ local p="$1"
@@ -641,7 +651,7 @@ check_session(){ local d="$1" r n=0 loose
     loose=$(loose_file_in "$d" 2>/dev/null) || { REASON=loose-file-scan-failed; return 1; }
     [ -z "$loose" ] || { REASON=loose-files-outside-repos; return 1; }
   fi
-  not_borrowed "$d" || return 1   # last: the scan is slow, so it runs only when a folder would otherwise go
+  not_borrowed "$d" || return 1   # last: at plan the slow scan runs only when a folder would otherwise go (apply has already run it)
   REASON=stale-session-all-nested-pushed; return 0; }
 # Session folder idle: no file (outside .git and the artifact dirs themselves) newer than the window.
 # Cached per folder for the run.
@@ -846,11 +856,15 @@ remove_item(){ local cat="$1" p="$2" common r commons=""
 
 apply(){ local file="$1" cat p k freed=0 n=0 refused=0
   [ -f "$file" ] || { echo "apply: plan file not found" >&2; exit 2; }
-  CWDS=""; CWDS_P=""; CWDS_STATE=""   # re-read cwds now: a phase may have started since plan
-  /bin/rm -f "$TMPD/alternates.ok" "$TMPD/alternates.failed"   # and re-scan for borrowers
+  # Nothing plan measured is reused. The borrower scan takes minutes, so it runs BEFORE any folder is checked: a file
+  # saved while it runs is then seen by that folder's own checks. Cwds and the session registry are read after it.
+  /bin/rm -f "$TMPD/alternates.ok" "$TMPD/alternates.failed" "$TMPD"/idle-*
+  /usr/bin/grep -q '^session-dirs' "$file" && borrow_scan
+  ALIVE=""; ALIVE_LOADED=0; CWDS=""; CWDS_P=""; CWDS_STATE=""; load_cwds
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
-    if check_item "$cat" "$p"; then k=$(kb "$p"); [ -n "$k" ] || k=0
+    k=$(kb "$p"); [ -n "$k" ] || k=0   # sized before the check: du on a big folder is slow, and nothing slow may sit between check and removal
+    if check_item "$cat" "$p"; then
       if remove_item "$cat" "$p"; then emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB reason=$REASON path=$p"; freed=$((freed+k)); n=$((n+1))
       else emit "$cat" refused "$k" remove-failed "$p"; log "refused [$cat] reason=remove-failed path=$p"; refused=$((refused+1)); fi
     else emit "$cat" refused 0 "$REASON" "$p"; log "refused [$cat] reason=$REASON path=$p"; refused=$((refused+1)); fi

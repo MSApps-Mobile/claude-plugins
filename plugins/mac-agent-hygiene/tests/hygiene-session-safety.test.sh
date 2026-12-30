@@ -13,7 +13,12 @@
 #                   and symlinked alternates) → keep (clone-objects-borrowed); survives a hand-written apply,
 #                   also when the borrower appears between plan and apply
 #   KNOWN-POSITIVE  the borrower lives inside the same folder, or nobody borrows → remove
-#   KNOWN-NEGATIVE  the borrower scan fails (one unreadable folder) → keep (borrow-scan-failed)
+#   KNOWN-NEGATIVE  the borrower scan fails (one unreadable folder, or an unreadable alternates file) → keep
+#                   (borrow-scan-failed); KNOWN-POSITIVE a folder that vanished during the scan does not fail it
+#   KNOWN-NEGATIVE  `run`: a borrower made after plan's scan → keep (apply scans again, in the same process)
+#   KNOWN-NEGATIVE  a file saved while apply scans for borrowers → the folder is kept (the scan precedes its checks)
+#   KNOWN-NEGATIVE  the borrower sits in a session root reached through a symlink → keep (both roots scanned)
+#   KNOWN-NEGATIVE  `run`: a session touched between plan and apply → its artifacts are kept (idle is re-read)
 #   KNOWN-NEGATIVE  with HYG_LOCK unset the lock is per user: ${TMPDIR}/mac-agent-hygiene-<uid>.lock
 #   KNOWN-NEGATIVE  an existing empty lock directory owned by another user is refused (rc 2), not taken over
 #
@@ -117,7 +122,10 @@ if [ "$(/usr/bin/id -u)" != 0 ]; then
   bash "$HYG" plan > "$FX/plan2.tsv" 2>/dev/null; bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1; chmod 755 "$B/locked"
   [ "$(act session-dirs "$CODE/wt/lent-none" "$FX/plan2.tsv")" = "keep borrow-scan-failed" ] && [ -d "$CODE/wt/lent-none/repo" ] \
     && ok "a failed borrower scan → keep at plan and apply" || bad "failed scan: '$(act session-dirs "$CODE/wt/lent-none" "$FX/plan2.tsv")'"
-  grep -q "borrow scan failed.*$B/locked" "$HYG_LOG" && ok "the log names the path the scan failed on" || bad "failed scan not logged: $(tail -2 "$HYG_LOG")"
+  chmod 000 "$B/abs/.git/objects/info/alternates"; bash "$HYG" plan > "$FX/plan2.tsv" 2>/dev/null; chmod 644 "$B/abs/.git/objects/info/alternates"
+  [ "$(act session-dirs "$CODE/wt/lent-none" "$FX/plan2.tsv")" = "keep borrow-scan-failed" ] \
+    && ok "an unreadable alternates file → keep" || bad "unreadable alternates: '$(act session-dirs "$CODE/wt/lent-none" "$FX/plan2.tsv")'"
+  grep -q "borrow scan: .*$B/locked.*Permission denied" "$HYG_LOG" && ok "the log names the path the scan failed on" || bad "failed scan not logged: $(tail -2 "$HYG_LOG")"
 fi
 bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
 [ -d "$CODE/wt/lent-abs/repo" ] && [ -d "$CODE/wt/lent-rel/repo" ] && [ -d "$CODE/wt/lent-link/repo" ] && "$GITBIN" -C "$B/abs" log --format=%s | grep -qx unpushed \
@@ -125,6 +133,79 @@ bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
 [ -d "$CODE/wt/lent-late/repo" ] && ok "a borrower made after the plan is seen at apply" || bad "late borrower missed: $(cat "$FX/apply.out")"
 [ ! -e "$CODE/wt/lent-in" ] && [ ! -e "$CODE/wt/lent-none" ] \
   && ok "apply removed the folder with an inside borrower and the one with none" || bad "still there: $(cat "$FX/apply.out")"
+
+# --- find errors. A copy of the script whose borrow scan calls a stub: the real find, then these stderr lines and exit 1.
+mksession vanish; V="$CODE/wt/vanish"; find "$V" -exec touch -h -t 202001010000 {} + 2>/dev/null
+sed "s#LC_ALL=C /usr/bin/find -H#LC_ALL=C $FX/find-stub -H#" "$HYG" > "$FX/hyg-stub.sh"
+cmp -s "$HYG" "$FX/hyg-stub.sh" && bad "the scan's find line moved: the stub is not wired in"
+stub_plan(){ { echo '#!/bin/bash'; echo '/usr/bin/find "$@"'; printf 'echo "%s" >&2\n' "$@"; echo 'exit 1'; } > "$FX/find-stub"; chmod +x "$FX/find-stub"
+  bash "$FX/hyg-stub.sh" plan 2>/dev/null > "$PLAN"; act session-dirs "$V" "$PLAN"; }
+GONE="find: $CODE/gone: No such file or directory"
+[ "$(stub_plan "$GONE" "$GONE")" = "remove stale-session-all-nested-pushed" ] && grep -q "borrow scan: $GONE" "$HYG_LOG" \
+  && ok "a folder that vanished during the scan is logged and does not fail it" || bad "vanished: '$(act session-dirs "$V" "$PLAN")'"
+[ "$(stub_plan "$GONE" "find: $CODE/x: No such file or directory: Permission denied")" = "keep borrow-scan-failed" ] \
+  && ok "one permission error among vanished folders still fails the scan" || bad "mixed errors: '$(act session-dirs "$V" "$PLAN")'"
+[ "$(stub_plan)" = "keep borrow-scan-failed" ] && ok "find exits 1 and prints nothing → keep" || bad "silent failure: '$(act session-dirs "$V" "$PLAN")'"
+rm -rf "$V"
+
+# --- `run` scans twice. plan and apply share one temp dir, so only apply's reset forces the second scan. The git stub
+# makes the borrower on the first git call after a finished scan: plan is then already past run-a and checking run-b.
+mksession run-a; mksession run-b; mkdir -p "$FX/tmp3"
+find "$CODE/wt/run-a" "$CODE/wt/run-b" -exec touch -h -t 202001010000 {} + 2>/dev/null
+cat > "$FX/git-late" <<STUB
+#!/bin/bash
+for a in "$FX/tmp3"/*/alternates.ok; do [ -e "\$a" ] && [ ! -e "$B/run-late" ] && "$GITBIN" clone -q --shared "$CODE/wt/run-a/repo" "$B/run-late" >/dev/null 2>&1; done
+exec "$GITBIN" "\$@"
+STUB
+chmod +x "$FX/git-late"
+TMPDIR="$FX/tmp3" HYG_GIT="$FX/git-late" bash "$HYG" run > "$FX/run.out" 2>&1
+[ -d "$B/run-late" ] && [ -d "$CODE/wt/run-a/repo" ] && [ ! -e "$CODE/wt/run-b" ] \
+  && grep -q "refused \[session-dirs\] reason=clone-objects-borrowed path=$CODE/wt/run-a" "$HYG_LOG" \
+  && ok "run: a borrower made after plan's scan is seen by apply's own scan" || bad "second scan missing: $(tail -6 "$HYG_LOG")"
+
+# --- work saved during apply's scan. The lsof stub is the clock: apply reads cwds right after the scan, so the first
+# call that finds the scan result (alternates.ok) saves the edit. A scan run after the checks never gives it that moment.
+mksession mid-edit; M="$CODE/wt/mid-edit"; mkdir -p "$FX/tmp2"
+find "$M" -exec touch -h -t 202001010000 {} + 2>/dev/null
+cat > "$FX/lsof-edit" <<STUB
+#!/bin/bash
+for a in "$FX/tmp2"/*/alternates.ok; do [ -e "\$a" ] && [ ! -e "$FX/edited" ] && { echo "only copy" >> "$M/repo/f"; : > "$FX/edited"; }; done
+printf 'p1\nn/\n'
+STUB
+chmod +x "$FX/lsof-edit"; printf 'session-dirs\t%s\n' "$M" > "$FX/apply.tsv"
+TMPDIR="$FX/tmp2" HYG_LSOF="$FX/lsof-edit" bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
+[ -e "$FX/edited" ] && grep -q "only copy" "$M/repo/f" 2>/dev/null \
+  && ok "an edit saved as the borrower scan ends survives apply" || bad "edit lost or scan not first: $(cat "$FX/apply.out")"
+
+# --- a session root under the code root by name only
+mkdir -p "$HOME/ext-real/wt"; ln -s "$HOME/ext-real" "$CODE/ext"; X="$CODE/ext/wt"
+mksession linked-root; mv "$CODE/wt/linked-root" "$HOME/ext-real/wt/lent"
+mkdir "$HOME/ext-real/wt/user"; q clone -q --shared "$X/lent/repo" "$HOME/ext-real/wt/user/repo"
+echo local > "$X/user/repo/l"; q -C "$X/user/repo" add l; q -C "$X/user/repo" commit -qm unpushed
+mkdir "$X/free"; q clone -q -b linked-root "$ORIGIN" "$X/free/repo"
+find "$HOME/ext-real" -exec touch -h -t 202001010000 {} + 2>/dev/null
+HYG_SESSION_ROOT="$X" bash "$HYG" plan > "$PLAN" 2>"$FX/plan.err" || bad "plan exited non-zero: $(cat "$FX/plan.err")"
+[ "$(act session-dirs "$X/lent" "$PLAN")" = "keep clone-objects-borrowed" ] \
+  && ok "borrower in a session root behind a symlink → keep" || bad "linked root: '$(act session-dirs "$X/lent" "$PLAN")'"
+[ "$(act session-dirs "$X/free" "$PLAN")" = "remove stale-session-all-nested-pushed" ] \
+  && ok "an unborrowed clone in that same root → remove" || bad "linked root free: '$(act session-dirs "$X/free" "$PLAN")'"
+
+# --- `run` re-reads the idle answer. The stub touches the session on its second call, which is apply's.
+mksession idle-two; I="$CODE/wt/idle-two"; echo dist > "$I/repo/.gitignore"; q -C "$I/repo" add .gitignore; q -C "$I/repo" commit -qm ig
+mkdir "$I/repo/dist"; echo built > "$I/repo/dist/o.js"; echo '{}' > "$I/repo/package.json"
+find "$I" -exec touch -h -t 202001010000 {} + 2>/dev/null
+cat > "$FX/lsof-touch" <<STUB
+#!/bin/bash
+echo x >> "$FX/calls"; [ "\$(wc -l < "$FX/calls" | tr -d ' ')" = 2 ] && touch "$I/repo/f"
+printf 'p1\nn/\n'
+STUB
+chmod +x "$FX/lsof-touch"
+HYG_LSOF="$FX/lsof-touch" bash "$HYG" plan > "$PLAN" 2>/dev/null; rm -f "$FX/calls"
+[ "$(act build-artifacts "$I/repo/dist" "$PLAN" | cut -d' ' -f1)" = remove ] \
+  && ok "control: an idle session's dist/ → remove" || bad "idle-two: '$(act build-artifacts "$I/repo/dist" "$PLAN")'"
+TMPDIR="$FX/tmp2" HYG_LSOF="$FX/lsof-touch" bash "$HYG" run > "$FX/run.out" 2>&1
+[ "$(wc -l < "$FX/calls" | tr -d ' ')" -ge 2 ] && [ -f "$I/repo/dist/o.js" ] \
+  && ok "run: a session touched after plan keeps its dist/" || bad "idle answer reused: $(tail -5 "$HYG_LOG")"
 
 # --- the run lock
 UIDN="$(/usr/bin/id -u)"; mkdir -p "$FX/tmp"

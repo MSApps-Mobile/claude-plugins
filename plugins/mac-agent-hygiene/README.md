@@ -28,8 +28,8 @@ This plugin turns the fix into a routine any Mac can install:
 - **`hygiene_schedule`** — install / inspect / remove the LaunchAgent (`com.msapps.mac-agent-hygiene`,
   every 4 hours and at login by default; `every_hours`, or `hour`/`minute` for once a day).
 
-Since 0.2.0 it also covers stale agent session folders and full clones under `~/code/wt` (only when the clone
-and every nested repo are clean and pushed; ignored files go with them, see
+It also covers stale agent session folders and full clones under `~/code/wt` (only when the clone
+and every nested repo are clean and pushed, and no other repo borrows their git objects; ignored files go with them, see
 [the safety model](skills/mac-agent-hygiene/references/safety-model.md)), git-ignored build output in idle
 sessions, old Gradle wrapper/daemon versions, old iOS DeviceSupport, simulators whose runtime is
 gone, `~/.android/cache` and the CocoaPods cache. Android AVDs, SDK images and live simulators are sized by
