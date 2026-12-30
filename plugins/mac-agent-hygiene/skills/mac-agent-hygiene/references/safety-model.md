@@ -83,7 +83,8 @@ whose repo git finds above the session folder (`repo-above-session-folder`, belo
 - a loose symlink or empty directory in a plain session folder (loose regular files keep the folder, rule 6 below);
 - commits only the reflog holds;
 - commits held only by a stale remote-tracking ref: `branch -r --contains` reads local refs and never asks the remote;
-- objects another clone borrows through alternates (`git clone --shared`): the borrower must re-fetch them.
+- objects borrowed by a repo OUTSIDE the scan roots (`HYG_WT_ROOT` and `HYG_SESSION_ROOT`), or through the
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` environment variable: that borrower must re-fetch them (rule 7 below covers the rest).
 
 ## Paths are compared as strings, never as patterns
 
@@ -115,6 +116,12 @@ clones and worktrees nobody returns to. The `session-dirs` category removes the 
 6. no regular file outside the nested repos (`loose-files-outside-repos`). `git_safe` vouches for the repos
    only, but `rm -rf` takes the folder: a prompt, notes, a script, a `.tgz` or JSON output beside a clean
    pushed clone has no other copy. `__pycache__` and `.DS_Store` regenerate and do not count.
+7. no repo outside the folder borrows its objects (`clone-objects-borrowed`). `git clone --shared` and
+   `--reference` record the lender's path only in the borrower (`objects/info/alternates`), so every such file
+   under `HYG_WT_ROOT` and `HYG_SESSION_ROOT` is read, once per plan and again at apply. An entry that resolves
+   inside the folder keeps it; a borrower inside the same folder goes with it and does not count. If the scan
+   fails, even on one unreadable folder, every session folder that would have gone is kept
+   (`borrow-scan-failed`) and the log names the first path that failed.
 
 Repo config is read before git runs (rule 4, the `CFG_ALLOW_RE` allow-list). Any key outside it keeps the
 repo unread, which covers filter drivers, fsmonitor, `log.showSignature` and `gpg.*` (`gpg.program`,

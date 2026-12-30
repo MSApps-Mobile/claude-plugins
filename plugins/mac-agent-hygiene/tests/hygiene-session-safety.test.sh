@@ -9,6 +9,11 @@
 #   KNOWN-NEGATIVE  a clean pushed clone whose core.worktree points at ANOTHER (clean) tree while its own
 #                   folder holds untracked work → keep unread (status would judge the wrong tree); the
 #                   work survives a hand-written apply
+#   KNOWN-NEGATIVE  a clean pushed clone that a repo OUTSIDE the folder borrows objects from (absolute, relative
+#                   and symlinked alternates) → keep (clone-objects-borrowed); survives a hand-written apply,
+#                   also when the borrower appears between plan and apply
+#   KNOWN-POSITIVE  the borrower lives inside the same folder, or nobody borrows → remove
+#   KNOWN-NEGATIVE  the borrower scan fails (one unreadable folder) → keep (borrow-scan-failed)
 #   KNOWN-NEGATIVE  with HYG_LOCK unset the lock is per user: ${TMPDIR}/mac-agent-hygiene-<uid>.lock
 #   KNOWN-NEGATIVE  an existing empty lock directory owned by another user is refused (rc 2), not taken over
 #
@@ -81,6 +86,45 @@ bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
   && ok "apply refused the loose-file folders; every loose file survives" || bad "loose files lost: $(cat "$FX/apply.out")"
 [ -f "$RD/wip.txt" ] && ok "apply refused the core.worktree folder; its work survives" || bad "redirect work lost: $(cat "$FX/apply.out")"
 [ ! -e "$J" ] && ok "apply removed the junk-only session" || bad "junk-only still there: $(cat "$FX/apply.out")"
+
+# --- borrowed objects (git clone --shared / alternates)
+B="$CODE/borrowers"; mkdir -p "$B"
+mksession lent-abs;   q clone -q --shared "$CODE/wt/lent-abs/repo" "$B/abs"
+echo local > "$B/abs/l"; q -C "$B/abs" add l; q -C "$B/abs" commit -qm unpushed
+mksession lent-rel;   q clone -q --shared "$CODE/wt/lent-rel/repo" "$B/rel"
+echo "../../../../wt/lent-rel/repo/.git/objects" > "$B/rel/.git/objects/info/alternates"
+mksession lent-link;  ln -s "$CODE/wt/lent-link" "$B/link"; q clone -q --shared "$CODE/wt/lent-link/repo" "$B/via"
+echo "$B/link/repo/.git/objects" > "$B/via/.git/objects/info/alternates"
+mksession lent-in;    q clone -q --shared "$CODE/wt/lent-in/repo" "$CODE/wt/lent-in/second"
+q -C "$CODE/wt/lent-in/second" remote set-url origin "$ORIGIN"; q -C "$CODE/wt/lent-in/second" fetch -q origin
+q -C "$CODE/wt/lent-in/second" branch -q --unset-upstream
+mksession lent-none
+mksession lent-late
+q -C "$B/rel" log -1; q -C "$B/via" log -1   # both hand-written entries really are borrowed through
+find "$CODE" -exec touch -h -t 202001010000 {} + 2>/dev/null
+bash "$HYG" plan > "$PLAN" 2>"$FX/plan.err" || bad "plan exited non-zero: $(cat "$FX/plan.err")"
+for n in abs rel link; do
+  [ "$(act session-dirs "$CODE/wt/lent-$n" "$PLAN")" = "keep clone-objects-borrowed" ] \
+    && ok "outside borrower ($n) → keep" || bad "lent-$n: '$(act session-dirs "$CODE/wt/lent-$n" "$PLAN")'"; done
+for n in in none late; do
+  [ "$(act session-dirs "$CODE/wt/lent-$n" "$PLAN")" = "remove stale-session-all-nested-pushed" ] \
+    && ok "no outside borrower ($n) → remove" || bad "lent-$n: '$(act session-dirs "$CODE/wt/lent-$n" "$PLAN")'"; done
+q clone -q --shared "$CODE/wt/lent-late/repo" "$B/late"   # after the plan
+: > "$FX/apply.tsv"; for n in abs rel link in none late; do printf 'session-dirs\t%s\n' "$CODE/wt/lent-$n" >> "$FX/apply.tsv"; done
+# an unreadable folder: the scan cannot vouch for anything (root reads through the mode, so skip there)
+if [ "$(/usr/bin/id -u)" != 0 ]; then
+  mkdir "$B/locked"; chmod 000 "$B/locked"
+  bash "$HYG" plan > "$FX/plan2.tsv" 2>/dev/null; bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1; chmod 755 "$B/locked"
+  [ "$(act session-dirs "$CODE/wt/lent-none" "$FX/plan2.tsv")" = "keep borrow-scan-failed" ] && [ -d "$CODE/wt/lent-none/repo" ] \
+    && ok "a failed borrower scan → keep at plan and apply" || bad "failed scan: '$(act session-dirs "$CODE/wt/lent-none" "$FX/plan2.tsv")'"
+  grep -q "borrow scan failed.*$B/locked" "$HYG_LOG" && ok "the log names the path the scan failed on" || bad "failed scan not logged: $(tail -2 "$HYG_LOG")"
+fi
+bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
+[ -d "$CODE/wt/lent-abs/repo" ] && [ -d "$CODE/wt/lent-rel/repo" ] && [ -d "$CODE/wt/lent-link/repo" ] && "$GITBIN" -C "$B/abs" log --format=%s | grep -qx unpushed \
+  && ok "apply refused the borrowed clones; the borrower still reads its history" || bad "borrowed clone lost: $(cat "$FX/apply.out")"
+[ -d "$CODE/wt/lent-late/repo" ] && ok "a borrower made after the plan is seen at apply" || bad "late borrower missed: $(cat "$FX/apply.out")"
+[ ! -e "$CODE/wt/lent-in" ] && [ ! -e "$CODE/wt/lent-none" ] \
+  && ok "apply removed the folder with an inside borrower and the one with none" || bad "still there: $(cat "$FX/apply.out")"
 
 # --- the run lock
 UIDN="$(/usr/bin/id -u)"; mkdir -p "$FX/tmp"

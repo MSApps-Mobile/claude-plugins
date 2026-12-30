@@ -35,7 +35,8 @@
 #                    pushed (same git_safe test as worktrees). One dirty or unpushed repo keeps the whole
 #                    folder; a folder holding no repo at all is kept (no-nested-repo), and so is a plain folder
 #                    with ANY regular file beside its repos (notes, prompts, scripts, archives; __pycache__ and
-#                    .DS_Store excepted). "Held by a parent-repo
+#                    .DS_Store excepted). A folder whose objects a repo outside it borrows (`git clone
+#                    --shared`) is kept too (clone-objects-borrowed). "Held by a parent-repo
 #                    branch" counts only when HYG_SESSION_PARENT_BRANCH_OK=1 (default 0).
 #   build-artifacts  node_modules, .next, dist, build, .turbo, coverage dirs inside any ~/code/wt/<session>
 #                    folder (down to HYG_ARTIFACT_DEPTH) when the session folder is idle HYG_ARTIFACT_IDLE_HOURS,
@@ -579,6 +580,41 @@ touched_within_min(){ local d="$1" mins="$2" n e=() out rc; shift 2
   while IFS= read -r n; do e+=( "$n" ); done < <(name_expr "$@")
   out=$(/usr/bin/find "$d" \( "${e[@]}" \) -prune -o -type f -mmin -"$mins" -print -quit 2>/dev/null); rc=$?
   [ -n "$out" ] || [ "$rc" != 0 ]; }
+# Repos that borrow objects (CTO ruling on card JQ96IKNK): `git clone --shared` / `--reference` writes the lender's
+# objects path into the borrower's objects/info/alternates, and nothing in the lender says so. rm of the lender
+# breaks the borrower, so every alternates file under the scan roots is listed once per plan and again at apply
+# (apply drops the cache; one walk of ~/code takes minutes, so never once per folder). Only object stores inside
+# a .git are pruned: no clone lives there. ANY find error (an unreadable folder may hide a borrower) ⇒ rc 1 ⇒ keep.
+borrow_scan(){ local f="$TMPD/alternates" roots=() rc
+  [ -f "$f.ok" ] && return 0; [ -f "$f.failed" ] && return 1
+  [ -d "$HYG_WT_ROOT" ] && roots+=( "$HYG_WT_ROOT" )
+  case "$HYG_SESSION_ROOT/" in "$HYG_WT_ROOT"/*) ;; *) [ -d "$HYG_SESSION_ROOT" ] && roots+=( "$HYG_SESSION_ROOT" );; esac
+  [ "${#roots[@]}" -gt 0 ] || { : > "$f.failed"; return 1; }
+  /usr/bin/find -H "${roots[@]}" \( -type d \( -path '*/.git/*objects/[0-9a-f][0-9a-f]' -o -path '*/.git/*objects/pack' \
+    -o -path '*/.git/objects/[0-9a-f][0-9a-f]' -o -path '*/.git/objects/pack' \) -prune \) \
+    -o \( -path '*/objects/info/alternates' -print0 \) > "$f" 2> "$f.err"; rc=$?
+  if [ "$rc" = 0 ]; then : > "$f.ok"; return 0; fi
+  : > "$f.failed"; log "borrow scan failed (rc=$rc), every session folder that would go is kept: $(/usr/bin/head -1 "$f.err")"; return 1; }
+# 0 ⇒ path $1 is $2 or lies under it. Compared by inode, walking up: a symlink or another letter case (macOS) still matches.
+# Both callers pass an absolute path. No fork per level: this runs per borrower per folder.
+is_within(){ local p="$1"
+  while [ -n "$p" ]; do [ "$p" -ef "$2" ] && return 0; p="${p%/*}"; done; return 1; }
+# 0 ⇒ nothing outside $1 borrows from it; 1 ⇒ REASON says why it is kept. A borrower inside $1 goes with it.
+not_borrowed(){ local d="$1" a obj line t rt
+  borrow_scan || { REASON=borrow-scan-failed; return 1; }
+  while IFS= read -r -d '' a; do
+    obj=${a%/info/alternates}
+    is_within "$obj" "$d" && continue
+    [ -e "$a" ] || [ -L "$a" ] || continue          # gone since the scan: that borrower no longer exists
+    [ -r "$a" ] && [ -f "$a" ] || { REASON=borrow-scan-failed; return 1; }
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in ''|'#'*) continue;; '"'*) REASON=borrow-scan-failed; return 1;; /*) t="$line";; *) t="$obj/$line";; esac   # a C-quoted path is not parsed: keep
+      case "$t/" in "$d"/*) REASON=clone-objects-borrowed; return 1;; esac
+      rt=$(physical "$t") || continue               # resolves nowhere: nothing left to protect
+      is_within "$rt" "$d" && { REASON=clone-objects-borrowed; return 1; }
+    done < "$a"
+  done < "$TMPD/alternates"
+  return 0; }
 check_session(){ local d="$1" r n=0 loose
   [ "$(dirname "$d")" = "$HYG_SESSION_ROOT" ] || { REASON=outside-session-root; return 1; }
   [ -L "$d" ] && { REASON=is-a-symlink; return 1; }
@@ -605,6 +641,7 @@ check_session(){ local d="$1" r n=0 loose
     loose=$(loose_file_in "$d" 2>/dev/null) || { REASON=loose-file-scan-failed; return 1; }
     [ -z "$loose" ] || { REASON=loose-files-outside-repos; return 1; }
   fi
+  not_borrowed "$d" || return 1   # last: the scan is slow, so it runs only when a folder would otherwise go
   REASON=stale-session-all-nested-pushed; return 0; }
 # Session folder idle: no file (outside .git and the artifact dirs themselves) newer than the window.
 # Cached per folder for the run.
@@ -810,6 +847,7 @@ remove_item(){ local cat="$1" p="$2" common r commons=""
 apply(){ local file="$1" cat p k freed=0 n=0 refused=0
   [ -f "$file" ] || { echo "apply: plan file not found" >&2; exit 2; }
   CWDS=""; CWDS_P=""; CWDS_STATE=""   # re-read cwds now: a phase may have started since plan
+  /bin/rm -f "$TMPD/alternates.ok" "$TMPD/alternates.failed"   # and re-scan for borrowers
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
     if check_item "$cat" "$p"; then k=$(kb "$p"); [ -n "$k" ] || k=0
