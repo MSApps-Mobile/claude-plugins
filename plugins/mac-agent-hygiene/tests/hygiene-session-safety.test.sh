@@ -136,6 +136,7 @@ bash "$HYG" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
 
 # --- find errors. A copy of the script whose borrow scan calls a stub: the real find, then these stderr lines and exit 1.
 mksession vanish; V="$CODE/wt/vanish"; find "$V" -exec touch -h -t 202001010000 {} + 2>/dev/null
+grep -q 'LC_ALL=C /usr/bin/find -H' "$HYG" && ok "the scan runs find with LC_ALL=C, so its errors can be read" || bad "the borrow scan lost LC_ALL=C"
 sed "s#LC_ALL=C /usr/bin/find -H#LC_ALL=C $FX/find-stub -H#" "$HYG" > "$FX/hyg-stub.sh"
 cmp -s "$HYG" "$FX/hyg-stub.sh" && bad "the scan's find line moved: the stub is not wired in"
 stub_plan(){ { echo '#!/bin/bash'; echo '/usr/bin/find "$@"'; printf 'echo "%s" >&2\n' "$@"; echo 'exit 1'; } > "$FX/find-stub"; chmod +x "$FX/find-stub"
@@ -145,8 +146,41 @@ GONE="find: $CODE/gone: No such file or directory"
   && ok "a folder that vanished during the scan is logged and does not fail it" || bad "vanished: '$(act session-dirs "$V" "$PLAN")'"
 [ "$(stub_plan "$GONE" "find: $CODE/x: No such file or directory: Permission denied")" = "keep borrow-scan-failed" ] \
   && ok "one permission error among vanished folders still fails the scan" || bad "mixed errors: '$(act session-dirs "$V" "$PLAN")'"
+[ "$(stub_plan "$GONE" "find: $B: No such file or directory")" = "keep borrow-scan-failed" ] \
+  && ok "find calls a folder missing that is still there (moved mid-walk) → keep" || bad "present path accepted: '$(act session-dirs "$V" "$PLAN")'"
+[ "$(stub_plan "/usr/bin/find: '$CODE/gone': No such file or directory")" = "remove stale-session-all-nested-pushed" ] \
+  && ok "GNU find's quoted path is read: gone → does not fail the scan" || bad "quoted gone: '$(act session-dirs "$V" "$PLAN")'"
+[ "$(stub_plan "/usr/bin/find: '$B': No such file or directory")" = "keep borrow-scan-failed" ] \
+  && ok "GNU find's quoted path is read: still there → keep" || bad "quoted present: '$(act session-dirs "$V" "$PLAN")'"
+[ "$(stub_plan "find: fts_read: No such file or directory")" = "keep borrow-scan-failed" ] \
+  && [ "$(stub_plan "find: '$CODE/g\\\\303': No such file or directory")" = "keep borrow-scan-failed" ] \
+  && ok "an error line that names no readable path → keep" || bad "unparsed line accepted: '$(act session-dirs "$V" "$PLAN")'"
 [ "$(stub_plan)" = "keep borrow-scan-failed" ] && ok "find exits 1 and prints nothing → keep" || bad "silent failure: '$(act session-dirs "$V" "$PLAN")'"
-rm -rf "$V"
+# A scan root that disappears: the session root is apart from the code root, which the stub moves away after the walk.
+mkdir -p "$HOME/root-a" "$HOME/root-s"; mv "$V" "$HOME/root-s/vanish"; V="$HOME/root-s/vanish"
+root_plan(){ HYG_WT_ROOT="$HOME/root-a" HYG_SESSION_ROOT="$HOME/root-s" stub_plan "$@"; }
+[ "$(root_plan "$GONE")" = "remove stale-session-all-nested-pushed" ] && ok "control: both scan roots stay → remove" || bad "two roots: '$(act session-dirs "$V" "$PLAN")'"
+{ echo '#!/bin/bash'; echo '/usr/bin/find "$@"'; echo "mv '$HOME/root-a' '$HOME/root-moved'"
+  echo "echo 'find: $HOME/root-a: No such file or directory' >&2; exit 1"; } > "$FX/find-stub"
+HYG_WT_ROOT="$HOME/root-a" HYG_SESSION_ROOT="$HOME/root-s" bash "$FX/hyg-stub.sh" plan 2>/dev/null > "$PLAN"
+[ -d "$HOME/root-moved" ] && [ "$(act session-dirs "$V" "$PLAN")" = "keep borrow-scan-failed" ] \
+  && ok "a scan root that disappears during the scan → keep" || bad "root gone: '$(act session-dirs "$V" "$PLAN")'"
+rm -rf "$HOME/root-s" "$HOME/root-moved"
+
+# --- nothing walks the folder between its check and the rm. Copies of the script whose du, or whose nested-repo walk, is a
+# stub that saves an edit first. The walk stub does it on apply's 2nd walk: that is the check's own walk. If the walk for
+# the parent repos came after the check again, it would be the 2nd and the edit would go with the rm.
+late_edit(){ local e="$CODE/wt/$1" from="$2" real="$3" nth="$4"
+  mksession "$1"; find "$e" -exec touch -h -t 202001010000 {} + 2>/dev/null; rm -f "$FX/walks"
+  sed "s#$from#$FX/walk-stub\\1#" "$HYG" > "$FX/hyg-walk.sh"; cmp -s "$HYG" "$FX/hyg-walk.sh" && bad "$1: the stub is not wired in"
+  { echo '#!/bin/bash'; echo "echo x >> '$FX/walks'"
+    echo "[ \"\$(wc -l < '$FX/walks' | tr -d ' ')\" = $nth ] && echo 'only copy' >> '$e/repo/f'"; echo "exec $real \"\$@\""; } > "$FX/walk-stub"
+  chmod +x "$FX/walk-stub"; printf 'session-dirs\t%s\n' "$e" > "$FX/apply.tsv"
+  bash "$FX/hyg-walk.sh" apply "$FX/apply.tsv" > "$FX/apply.out" 2>&1
+  grep -q "only copy" "$e/repo/f" 2>/dev/null && ok "an edit saved during $5 survives apply" || bad "$1: edit lost: $(cat "$FX/apply.out")"
+  rm -rf "$e"; }
+late_edit edit-du '/usr/bin/du\( -sk\)' /usr/bin/du 1 "the sizing"
+late_edit edit-walk '/usr/bin/find\( "$1" -mindepth 2 -name .git -print\)' /usr/bin/find 2 "the last nested-repo walk"
 
 # --- `run` scans twice. plan and apply share one temp dir, so only apply's reset forces the second scan. The git stub
 # makes the borrower on the first git call after a finished scan: plan is then already past run-a and checking run-b.

@@ -586,8 +586,19 @@ touched_within_min(){ local d="$1" mins="$2" n e=() out rc; shift 2
 # (apply drops the cache; one walk of ~/code takes minutes, so never once per folder). Only object stores inside
 # a .git are pruned: no clone lives there. A find error (an unreadable folder may hide a borrower) ⇒ rc 1 ⇒ keep;
 # the one exception is a folder that vanished during the walk, which holds nothing any more.
-# 0 ⇒ find exited 1 and every line it printed is a "No such file or directory" (LC_ALL=C text, end of line).
-vanished_only(){ [ "$1" = 1 ] && [ -s "$2" ] && ! /usr/bin/grep -qv ': No such file or directory$' "$2"; }
+# 0 ⇒ find exited 1 and every line it printed names an absolute path that is really gone (LC_ALL=C text). The text alone
+# proves nothing: macOS find walks by chdir, and when its current folder is moved it reports folders it has not read
+# yet as missing although they exist. A line that does not parse, or a path that is there, is a failed scan.
+# macOS prints `find: /p: No such ...`, GNU quotes the path; a backslash is GNU's escape for an odd byte: not parsed.
+vanished_only(){ local l p
+  [ "$1" = 1 ] && [ -s "$2" ] || return 1
+  while IFS= read -r l || [ -n "$l" ]; do
+    case "$l" in *': No such file or directory') p="${l%: No such file or directory}";; *) return 1;; esac
+    case "$p" in *'find: '*) p="${p#*find: }";; *) return 1;; esac
+    case "$p" in "'"*"'") p="${p#?}"; p="${p%?}";; esac
+    case "$p" in *\\*) return 1;; /*) ;; *) return 1;; esac
+    if [ -e "$p" ] || [ -L "$p" ]; then return 1; fi
+  done < "$2"; return 0; }
 borrow_scan(){ local f="$TMPD/alternates" roots=() rc rw="" rs="" l
   [ -f "$f.ok" ] && return 0; [ -f "$f.failed" ] && return 1
   # Real paths: find does not follow a symlink inside the tree, so a session root that is under the code root only by
@@ -829,7 +840,12 @@ plan(){ local cat p k prev="" n=0 r=0 t0=$SECONDS
   plan_mark
 }
 
-remove_item(){ local cat="$1" p="$2" common r commons=""
+# The parent repos of the linked worktrees nested in session folder $1, so their metadata can be pruned after the rm.
+# It walks the whole folder, so apply calls it BEFORE check_item. Read only, through GITS.
+session_parents(){ local r
+  nested_repos "$1" | while IFS= read -r r; do [ -f "$r/.git" ] || continue
+    GITS -C "$r" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; done | /usr/bin/sort -u; }
+remove_item(){ local cat="$1" p="$2" commons="$3" common   # $3: session_parents' answer (session-dirs only)
   # Last look before the removal (L2). Every git call below goes through GITS: apply runs git on repos an agent made.
   real_under_scope "$cat" "$p" || { log "refused [$cat] path no longer physical under its root: $p"; return 1; }
   if [ "$cat" = worktrees ]; then
@@ -843,18 +859,14 @@ remove_item(){ local cat="$1" p="$2" common r commons=""
     else GITS -C "$p" worktree remove "$p" >>"$HYG_LOG" 2>&1 || return 1; fi
     [ -n "$common" ] && GITS --git-dir="$common" worktree prune >/dev/null 2>&1
   elif [ "$cat" = session-dirs ]; then
-    # nested linked worktrees: remember their parent repos so their metadata is pruned after the rm
-    while IFS= read -r r; do [ -f "$r/.git" ] || continue
-      common=$(GITS -C "$r" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && commons="$commons$common"$'\n'
-    done < <(nested_repos "$p")
     /bin/rm -rf -- "$p" || return 1
-    printf '%s' "$commons" | /usr/bin/sort -u | while IFS= read -r common; do
+    printf '%s\n' "$commons" | while IFS= read -r common; do
       [ -n "$common" ] && [ -d "$common" ] && GITS --git-dir="$common" worktree prune >/dev/null 2>&1; done
   elif [ "$cat" = ios ] && [ "$(dirname "$p")" = "$HYG_SIM_DEVICES" ]; then
     /usr/bin/xcrun simctl delete "$(basename "$p")" >>"$HYG_LOG" 2>&1 || return 1
   else /bin/rm -rf -- "$p" || return 1; fi; return 0; }
 
-apply(){ local file="$1" cat p k freed=0 n=0 refused=0
+apply(){ local file="$1" cat p k commons freed=0 n=0 refused=0
   [ -f "$file" ] || { echo "apply: plan file not found" >&2; exit 2; }
   # Nothing plan measured is reused. The borrower scan takes minutes, so it runs BEFORE any folder is checked: a file
   # saved while it runs is then seen by that folder's own checks. Cwds and the session registry are read after it.
@@ -863,9 +875,10 @@ apply(){ local file="$1" cat p k freed=0 n=0 refused=0
   ALIVE=""; ALIVE_LOADED=0; CWDS=""; CWDS_P=""; CWDS_STATE=""; load_cwds
   while IFS=$'\t' read -r cat p; do
     [ -n "$p" ] || continue
-    k=$(kb "$p"); [ -n "$k" ] || k=0   # sized before the check: du on a big folder is slow, and nothing slow may sit between check and removal
+    k=$(kb "$p"); [ -n "$k" ] || k=0   # du and session_parents walk the whole folder: both run before the check, so nothing walks it between check and removal
+    commons=""; [ "$cat" = session-dirs ] && real_under_scope "$cat" "$p" && commons=$(session_parents "$p")
     if check_item "$cat" "$p"; then
-      if remove_item "$cat" "$p"; then emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB reason=$REASON path=$p"; freed=$((freed+k)); n=$((n+1))
+      if remove_item "$cat" "$p" "$commons"; then emit "$cat" removed "$k" "$REASON" "$p"; log "removed [$cat] $((k/1024))MB reason=$REASON path=$p"; freed=$((freed+k)); n=$((n+1))
       else emit "$cat" refused "$k" remove-failed "$p"; log "refused [$cat] reason=remove-failed path=$p"; refused=$((refused+1)); fi
     else emit "$cat" refused 0 "$REASON" "$p"; log "refused [$cat] reason=$REASON path=$p"; refused=$((refused+1)); fi
   done < "$file"

@@ -84,9 +84,10 @@ whose repo git finds above the session folder (`repo-above-session-folder`, belo
 - commits only the reflog holds;
 - commits held only by a stale remote-tracking ref: `branch -r --contains` reads local refs and never asks the remote;
 - objects borrowed by a repo OUTSIDE the scan roots (`HYG_WT_ROOT` and `HYG_SESSION_ROOT`), or through the
-  `GIT_ALTERNATE_OBJECT_DIRECTORIES` environment variable: that borrower must re-fetch them (rule 7 below covers the rest). Two more it misses: a
-  borrower reached only through a symlink below the roots (find does not follow it), and one made after apply's
-  scan began, while apply is still removing folders.
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` environment variable: that borrower must re-fetch them (rule 7 below covers the rest). Three more it misses: a
+  borrower reached only through a symlink below the roots (find does not follow it), one made after apply's
+  scan began, while apply is still removing folders, and one that is itself moved during the scan from a place
+  not read yet to one already read.
 
 ## Paths are compared as strings, never as patterns
 
@@ -126,7 +127,8 @@ clones and worktrees nobody returns to. The `session-dirs` category removes the 
    inside the folder keeps it; a borrower inside the same folder goes with it and does not count. If the scan
    fails, even on one unreadable folder, every session folder that would have gone is kept
    (`borrow-scan-failed`) and the log names every path that failed. A folder that vanished during the scan is
-   logged but does not fail it.
+   logged but does not fail it, and only when it is really gone: macOS `find` also calls folders missing when the
+   one it is in is moved, so if any path it names still exists, or a line cannot be read, the scan failed.
 
 Repo config is read before git runs (rule 4, the `CFG_ALLOW_RE` allow-list). Any key outside it keeps the
 repo unread, which covers filter drivers, fsmonitor, `log.showSignature` and `gpg.*` (`gpg.program`,
@@ -186,8 +188,15 @@ for a symlinked worktree path, a symlinked component, a symlinked session folder
 
 Remaining race, disclosed: bash has no `openat`/`O_NOFOLLOW`. Between the last resolution and the
 `git worktree remove` / `rm -rf` call a component can still be swapped, and a file saved after its folder's
-checks is lost. Nothing slow runs in that window (the borrower scan and `du` both come before the checks); it
-is a few git calls long and needs a writer in `~/code` at that moment; every candidate was idle for 24 h / 7 d. It is not closed.
+checks is lost. Nothing walks a session folder between its last check and the `rm` (the borrower scan, `du` and the search for
+parent repos all come before the checks): what is left there is the live-phase check and resolving the path again.
+The checks themselves do walk it, one after another (recent files, each repo's git status, loose files), so a file
+saved in a part already read is lost too. It needs a writer in `~/code` at that moment; every candidate was idle
+for 24 h / 7 d. It is not closed.
+
+Read once per apply and reused for every folder: open folders (`lsof`) and the session registry. A session that
+starts late in a long apply is seen only by the recent-files check. The idle answer behind build-artifacts is read
+once per session folder per apply, so a later artifact in the same folder uses an answer that can be minutes old.
 
 ## What the guards do not read
 
