@@ -56,7 +56,10 @@ worktree with `--force`.
 
 ## Configuration
 
-Optional file `~/.config/mac-agent-hygiene/config.env`, sourced by the script:
+Optional file `~/.config/mac-agent-hygiene/config.env`, read as data and never run (`KEY=VALUE` for the
+`HYG_` settings below; `$HOME` is the only expansion; `HYG_GIT`/`HYG_GH`/`HYG_LSOF` are environment-only). A line it cannot accept
+stops `plan`, `apply` and `run` with exit 2; `status` shows `config refused`. Fix the named line, do not work
+around it:
 
 ```bash
 HYG_WT_ROOT="$HOME/code"      # where agent worktrees live
