@@ -170,7 +170,8 @@ user is working — the workspace directory is fine here.
   or `$HOME/Documents/Claude/Scheduled/...` on the Mac. Never the workspace.
 - **Mac `gh` is at `/opt/homebrew/bin/gh`**, auth via keyring. No env vars
   needed from Desktop Commander; the keyring provides the token.
-- **Cloud `gh`** gets `GITHUB_TOKEN` from the Claude GitHub App and the
-  Routine's `setup.sh` re-exports it as `GH_TOKEN` so plain `gh` works.
+- **Cloud `gh`** gets `GITHUB_TOKEN` from the Claude GitHub App, and `gh`
+  reads `GITHUB_TOKEN` by itself. The user installs `gh` in the cloud
+  environment; the Routine's `setup.sh` only checks it is there.
 - **Chrome MCP can fall back further** (unauthenticated rate_limit → 60/hr)
   if both `gh` paths die simultaneously. That's last-resort only.
