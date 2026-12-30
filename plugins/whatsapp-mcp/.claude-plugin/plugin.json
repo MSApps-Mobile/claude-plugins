@@ -28,7 +28,7 @@
     "whatsapp_mcp_path": {
       "type": "directory",
       "title": "WhatsApp MCP folder",
-      "description": "Folder where you cloned whatsapp-mcp (it holds whatsapp-mcp-server/).",
+      "description": "Folder where you cloned whatsapp-mcp (it holds whatsapp-bridge/, whose store/messages.db the plugin reads).",
       "required": true
     }
   }

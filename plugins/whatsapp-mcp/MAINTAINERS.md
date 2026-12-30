@@ -4,7 +4,7 @@
 
 Two-component bridge:
 - **Go Bridge** (`whatsapp-bridge`) — Connects to WhatsApp Web via the `whatsmeow` library, stores messages in SQLite, exposes a REST API on port 8080.
-- **Python MCP Server** (`whatsapp-mcp-server`) — FastMCP server that wraps the bridge API and provides tools to Claude via stdio transport.
+- **Python MCP Server** — FastMCP server that wraps the bridge API and provides tools to Claude via stdio transport. It ships inside the plugin at `server/` (upstream `whatsapp-mcp-server/` at commit 7d6a06d, MIT; source, license and the one local change are in `server/UPSTREAM.md`). `.mcp.json` runs `uv run --directory ${CLAUDE_PLUGIN_ROOT}/server --python 3.11 --frozen main.py`; the server finds the bridge store through `WHATSAPP_MCP_PATH` (the plugin's `whatsapp_mcp_path` setting). Test: `bash plugins/whatsapp-mcp/tests/bundled-server.test.sh`.
 
 ## Bridge Location
 
@@ -17,7 +17,7 @@ Two-component bridge:
 │   └── store/
 │       ├── whatsapp.db    # device session + keys (tables: whatsmeow_contacts, whatsmeow_device, etc.)
 │       └── messages.db    # message history (table: messages)
-└── whatsapp-mcp-server/   # Python MCP server
+└── whatsapp-mcp-server/   # upstream Python MCP server: NOT run by the plugin (it runs its bundled copy in server/)
 ```
 
 ## Prerequisites
