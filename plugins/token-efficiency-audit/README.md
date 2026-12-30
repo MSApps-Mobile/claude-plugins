@@ -25,31 +25,13 @@ The skill does not read credential files.
 
 ## What it runs and connects to
 
-Everything below is derived from the files in this plugin. Nothing here is hidden behind an install step.
+- **Bundled code:** none. The plugin is instructions only: two `SKILL.md` files and one reference file, plus this README, the license, the icon and `plugin.json`. It ships no scripts, hooks, `.mcp.json`, install steps, binaries or dependencies.
+- **Commands:** none. The instructions contain no shell or git commands, and they tell Claude not to commit, push or open a pull request.
+- **Network:** the plugin makes no network calls of its own and has no telemetry. Nothing is sent to MSApps. The only outside service it can write to is Notion, through your own connector, after you agree and name the parent page.
+- **Reads:** the skills, plugins, connector list, scheduled tasks and usage data in the scope you name. It reads a session transcript only when you ask it to review that one.
+- **Writes:** the report stays in the conversation. It saves a file (`token-audit-YYYY-MM-DD.md`) or a Notion page, or changes a skill or scheduled task, only after you agree.
 
-**Bundled code:** none. The plugin ships only Markdown and JSON (`skills/*/SKILL.md`, `skills/token-efficiency-audit/references/optimization-patterns.md`, `MAINTAINERS.md` (maintainer notes, not loaded as context), `CONNECTORS.md`, `.claude-plugin/plugin.json`, `.claude-plugin/config.json`). It has no scripts, no hooks, no `.mcp.json`, no install or post-install commands, and no bundled binaries or dependencies.
-
-**Tool calls the instructions make (via connectors already in your session):**
-
-| Tool / connector | Used for | Network? |
-|---|---|---|
-| `list_scheduled_tasks` (Scheduled Tasks MCP) | List scheduled tasks to audit frequency and overlap | Local to Claude |
-| `list_sessions`, `read_transcript` (session-info MCP) | Read recent session transcripts to find token waste | Local to Claude |
-| Desktop Commander (optional) | Read skill files on the Mac if the VM mount is read-only | Local filesystem |
-| Notion connector (optional, only if you ask for archiving) | Save the audit report to a Notion page you name | Yes, Notion via your connector |
-| `present_files` | Hand back the report and `.skill` replacement packages | No |
-
-**Shell commands:** none. The instructions in `skills/token-efficiency-audit/SKILL.md` contain no shell, `git clone`, `git commit` or `git push` steps. The plugin does not publish anything to GitHub and does not edit its own files.
-
-**Network destinations:** Notion, through your own connector and only if you ask for archiving, and nothing else. The plugin makes no direct network calls, fetches nothing, sends no data to MSApps or any third-party server, and has no telemetry. Report content (task names, token counts, findings) goes only to your workspace and your Notion workspace.
-
-**Reads and writes:** it reads skill files, scheduled-task metadata and session transcripts. It never reads credentials or `.mcp.json`. It never modifies or deletes skills, tasks or plugins on its own, and never edits its own plugin files: learnings from a run appear as "Suggested plugin updates" in the report and the Notion page for you to apply by hand. It writes the audit report (`token-audit-YYYY-MM-DD.md`) and a Notion page.
-
-**Declared capabilities:** `.claude-plugin/plugin.json` and `.claude-plugin/config.json` list `read_skills`, `read_scheduled_tasks`, `modify_scheduled_tasks`, `notion_read_write` and `present_files`.
-
-| Capability | What the instructions do with it |
-|---|---|
-| `modify_scheduled_tasks` | Declared in the manifest. The audit instructions only produce recommendations (for example a different task frequency); they never change, disable or delete a scheduled task themselves. |
+As with any Claude skill, text that Claude reads in a session is part of that conversation.
 
 ## Usage
 
