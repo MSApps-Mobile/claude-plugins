@@ -1,0 +1,4 @@
+{
+  "_doc": "The shipped default of the SOSA Governor mode. It counts only while no mode.json exists in the plugin's data folder; make your choice there, because an update replaces this file. report-only: the PreToolUse hook never blocks; it writes one audit line per MCP call and logs a call enforce would deny as decision would_deny. enforce: a high-impact call is denied (exit 2). Only the exact value enforce enforces; a missing file or any other value is report-only. Turning on enforce is a human decision, not a default.",
+  "mode": "report-only"
+}

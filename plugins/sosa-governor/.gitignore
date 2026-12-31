@@ -1,0 +1,2 @@
+# Audit logs are local to a host and never committed.
+/audit/
