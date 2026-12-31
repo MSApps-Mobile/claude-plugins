@@ -2,15 +2,15 @@
   "_doc": "SOSA Impact Registry — maps tool patterns to impact levels. Used by PreToolUse hooks to classify and gate actions.",
   "levels": {
     "low": {
-      "description": "Read-only, internal computation, file creation. No approval needed.",
+      "description": "Read-only, internal computation, file creation. Allowed and logged in both modes.",
       "action": "allow"
     },
     "medium": {
-      "description": "Write to internal systems, schedule changes. Log and continue.",
+      "description": "Write to internal systems, schedule changes. Allowed and logged in both modes.",
       "action": "log"
     },
     "high": {
-      "description": "External communication, financial, destructive. Require approval.",
+      "description": "External communication, financial, destructive. Report-only mode: logged as would_deny and allowed. Enforce mode: blocked. There is no approval step.",
       "action": "gate"
     }
   },

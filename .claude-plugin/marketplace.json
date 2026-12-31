@@ -769,8 +769,8 @@
     {
       "name": "sosa-governor",
       "source": "./plugins/sosa-governor",
-      "description": "SOSA governance for Claude Code — classifies MCP tool calls by impact level, enforces approval gates, tracks token budgets, and maintains audit logs",
-      "version": "0.1.6",
+      "description": "SOSA governance for Claude Code — classifies MCP tool calls by impact level and writes an audit log. Report-only by default; in enforce mode a high-impact call is blocked",
+      "version": "0.2.0",
       "platforms": [
         "claude-code",
         "cowork"

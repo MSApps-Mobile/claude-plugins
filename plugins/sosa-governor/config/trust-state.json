@@ -1,7 +1,5 @@
 {
-  "_doc": "SOSA Trust Gradient State. Tracks per-tool trust scores. Updated by hooks after each approval/denial.",
-  "trust_threshold": 1.0,
-  "decay_on_incident": 0.5,
-  "gain_on_approval": 0.1,
-  "tools": {}
+  "_doc": "Per-tool trust scores: RETIRED in 0.2.0. No hook reads, writes or creates this file, and nothing in it widens any permission. A high-impact call is judged only by config/impact-registry.json and config/mode.json; to allow a tool, a person reclassifies it in the registry after reading audit/.",
+  "status": "RETIRED",
+  "_retired_why": "The score let a high-impact tool through at 1.0. The hooks could not earn it as intended: a blocked call never completes, so the score rose only through an edit of this file or a hook failure that let a call run. A computed score may not widen permissions."
 }

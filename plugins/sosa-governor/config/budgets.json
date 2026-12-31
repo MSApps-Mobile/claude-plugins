@@ -1,5 +1,5 @@
 {
-  "_doc": "SOSA Token Budget Configuration. Budgets cascade: monthly → weekly → daily → per-agent.",
+  "_doc": "SOSA Token Budget Configuration. Planning figures: the hooks never read this file and never block or slow a call because of it. Budgets cascade: monthly → weekly → daily → per-agent.",
   "monthly_token_budget": 25000000,
   "weekly_allocation_strategy": "rolling_average",
   "daily_reserve_percent": 15,
@@ -14,7 +14,7 @@
       "daily": 120000,
       "priority": "high",
       "overage_policy": "borrow_from_reserve",
-      "tasks": ["gali", "email-outreach", "linkedin", "x-twitter"]
+      "tasks": ["whatsapp", "email-outreach", "linkedin", "x-twitter"]
     },
     "operations": {
       "daily": 80000,
