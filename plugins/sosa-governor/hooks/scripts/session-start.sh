@@ -19,13 +19,22 @@ TODAY=$(date -u +"%Y-%m-%d")
 AUDIT_FILE="$AUDIT_DIR/$TODAY.jsonl"
 
 # A JSON string body, with bash alone: without jq the user must still see the mode.
+# One character at a time, on purpose. In ${s//x/y} a backslash in y means one
+# thing to bash 3.2 (macOS) and another to bash 5.2 and later; this reads the
+# same everywhere. A control character other than a newline becomes a space.
 json_escape() {
-  local s="$1" bs='\' q='"'
-  s="${s//"$bs"/$bs$bs}"
-  s="${s//"$q"/$bs$q}"
-  s="${s//$'\n'/${bs}n}"
-  s="${s//[[:cntrl:]]/ }"
-  printf '%s' "$s"
+  local s="$1" out="" c i
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    case "$c" in
+      '\') out+='\\' ;;
+      '"') out+='\"' ;;
+      $'\n') out+='\n' ;;
+      [[:cntrl:]]) out+=' ' ;;
+      *) out+="$c" ;;
+    esac
+  done
+  printf '%s' "$out"
 }
 
 # json_field <file> <key>: the first simple string value of a key, or nothing.
@@ -74,6 +83,10 @@ elif [[ "$MODE" != "enforce" ]]; then
     # A person made a choice here, and it cannot be read: say so, never guess.
     WARNING="WARNING: no mode could be read from $MODE_FILE. The hooks run report-only and block nothing. A person should set it to \"enforce\" or \"report-only\"."
   fi
+fi
+
+if [[ -z "$WARNING" && -d "$DATA_DIR" && ! -x "$DATA_DIR" ]]; then
+  WARNING="WARNING: $DATA_DIR cannot be opened, so a mode chosen there was not read."
 fi
 
 # --- WHAT CHANGED SINCE THE LAST SESSION ---

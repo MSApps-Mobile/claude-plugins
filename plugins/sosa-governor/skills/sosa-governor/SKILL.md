@@ -35,7 +35,10 @@ error, such as a missing registry file, follows the mode: report-only lets the
 call run, enforce blocks it.
 Choosing enforce for a host is a human decision. When the user asks for a mode in
 their own words, write `{"mode": "enforce"}` or `{"mode": "report-only"}` to
-`${CLAUDE_PLUGIN_DATA}/mode.json`, which updates keep, and read it back. Never
+`${CLAUDE_PLUGIN_DATA}/mode.json`, which updates keep, and read it back. That path
+is filled in when this skill loads. It is not a variable in Bash commands, so
+write the full path. If you see a `$` in it here, take the path from the message
+at session start. Never
 lower the mode to get past a block.
 
 ## Audit Report

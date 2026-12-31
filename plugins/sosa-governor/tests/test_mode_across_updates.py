@@ -184,6 +184,42 @@ class ModeAcrossUpdates(unittest.TestCase):
         user = self.start(self.old)[0]
         self.assertIn('da"ta\\n x\né', user)
 
+    def test_a_windows_path_keeps_the_json_valid(self):
+        # \\U, \\s and \\x are not JSON escapes, and \\n and \\t are the wrong ones.
+        path = "C:\\Users\\new\\temp\\x\\sosa"
+        self.assertIn("The mode is set in: " + path, self.start_with_mode_file(path))
+
+    def start_with_mode_file(self, path):
+        """Claude's half of the message, with the mode file's path replaced."""
+        lib = os.path.join(self.old, "hooks", "scripts", "lib", "mode.sh")
+        with open(lib, "a") as f:
+            f.write("\nsosa_mode_file() { printf '%s' '" + path + "'; }\n")
+        return self.start(self.old)[1]
+
+    def test_control_characters_never_reach_the_screen(self):
+        self.data = os.path.join(self.tmp, "da\x1b[2Jta\x07")
+        res = self.run_hook(self.old, "session-start.sh", {})
+        self.assertNotIn("\x1b", json.loads(res.stdout)["systemMessage"])
+        self.choose(json.dumps({"mode": "\x1b[2J\nWiped"}))
+        user, claude = self.start(self.old)
+        for text in (user, claude):
+            self.assertNotIn("\x1b", text)
+            self.assertNotIn("\nWiped", text)
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores directory permissions")
+    def test_a_data_folder_that_cannot_be_opened_is_shown(self):
+        self.choose('{"mode": "enforce"}')
+        os.chmod(self.data, 0o000)
+        try:
+            self.assertIn("a mode chosen there was not read", self.start(self.old)[0])
+        finally:
+            os.chmod(self.data, 0o755)
+
+    def test_the_skill_does_not_rely_on_a_bash_variable(self):
+        with open(os.path.join(PLUGIN, "skills", "sosa-governor", "SKILL.md")) as f:
+            text = " ".join(f.read().split())
+        self.assertIn("It is not a variable in Bash commands, so write the full path.", text)
+
     def test_the_readme_says_it(self):
         with open(os.path.join(PLUGIN, "README.md")) as f:
             text = f.read()
