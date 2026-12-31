@@ -77,11 +77,15 @@ class SosaGovernorReportOnly(unittest.TestCase):
             json.dump({"mode": mode}, f)
 
     def run_hook(self, script, payload):
-        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root)
-        return subprocess.run(
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root, CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data"))
+        res = subprocess.run(
             ["bash", os.path.join(self.root, "hooks", "scripts", script)],
             input=json.dumps(payload), capture_output=True, text=True, env=env, timeout=30,
         )
+        if script == "session-start.sh":
+            # Its stdout is one JSON object; the tests read Claude's half of it.
+            res.stdout = json.loads(res.stdout)["hookSpecificOutput"]["additionalContext"]
+        return res
 
     def audit_lines(self):
         lines = []
@@ -374,7 +378,7 @@ class SosaGovernorFailsSafe(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def run_hook_env(self, script, payload, **extra):
-        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root)
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root, CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data"))
         env.update(extra)
         return subprocess.run(
             [shutil.which("bash"), os.path.join(self.root, "hooks", "scripts", script)],
@@ -406,7 +410,7 @@ class SosaGovernorFailsSafe(unittest.TestCase):
         with open(os.path.join(self.root, "config", "impact-registry.json")) as f:
             tools = [e["pattern"] for e in json.load(f)["tools"]["high"]]
         self.assertGreater(len(tools), 5)
-        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root)
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root, CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data"))
 
         def fire(event, payload):
             ran = 0
@@ -529,7 +533,7 @@ class SosaGovernorFailsSafe(unittest.TestCase):
         import signal
         import time
         self.set_mode(mode)
-        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root)
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root, CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data"))
         proc = subprocess.Popen(
             [shutil.which("bash"), os.path.join(self.root, "hooks", "scripts", "classify-and-gate.sh")],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
@@ -702,7 +706,7 @@ class SosaGovernorFailsSafe(unittest.TestCase):
                         res = subprocess.run(
                             ["bash", os.path.join(self.root, "hooks", "scripts", script)], input=text,
                             capture_output=True, text=True, timeout=30,
-                            env=dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root))
+                            env=dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root, CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data")))
                         self.assertEqual(res.returncode, blocked, res.stderr)
                         self._assert_no_secret(res)
                 for label, path in (("no jq", _fake_path_without_jq), ("failing jq", None)):

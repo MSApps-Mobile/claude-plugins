@@ -1,5 +1,12 @@
 #!/bin/bash
-# SOSA Governor — the ONE mode predicate, sourced by every hook.
+# SOSA Governor — where the mode is kept and what it means, sourced by every hook.
+#
+#   sosa_mode_file <plugin root>  prints the path of the file that sets the mode
+#
+# A person's choice lives in the plugin's data folder, which Claude Code keeps
+# across updates; each version of the plugin has its own folder, so a choice
+# made there is lost at the next update. The data folder's file wins whenever
+# it exists. Without one, the config/mode.json shipped with this version is used.
 #
 #   sosa_mode <mode.json path>   prints "enforce" or "report-only"
 #
@@ -10,6 +17,15 @@
 # No jq on PATH: the value is read with bash
 # alone, so an enforce host does not drop to report-only when jq is missing.
 # Uses no external command, so it works with an empty PATH.
+
+sosa_mode_file() {
+  local chosen="${CLAUDE_PLUGIN_DATA:-}"
+  if [[ -n "$chosen" && ( -e "$chosen/mode.json" || -L "$chosen/mode.json" ) ]]; then
+    echo "$chosen/mode.json"
+  else
+    echo "$1/config/mode.json"
+  fi
+}
 
 sosa_mode() {
   local file="${1:-}" value="" raw="" jq_ok=0

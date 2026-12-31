@@ -3,14 +3,15 @@
 # Classifies MCP tool calls by impact level, writes one JSONL audit line per
 # call, and (only in enforce mode) gates high-impact actions.
 #
-# Mode: read from config/mode.json.
+# Mode: read from the file lib/mode.sh names (the data folder's mode.json when a
+# person chose one, otherwise config/mode.json).
 #   report-only (the DEFAULT: file missing, unreadable, or any value other than
 #               exactly "enforce") = never exit 2. A call enforce would deny is
 #               logged with decision "would_deny" and allowed (exit 0).
 #   enforce     = a high-impact call is logged "denied" and exits 2.
 #
 # No computed score widens anything: a high-impact call is judged only by
-# config/impact-registry.json and config/mode.json. To allow a tool, a person
+# config/impact-registry.json and the mode. To allow a tool, a person
 # reclassifies it in the registry after reading audit/.
 #
 # Exit codes:
@@ -30,7 +31,7 @@ HOOK_DIR="${0%/*}"
 [[ "$HOOK_DIR" == "$0" ]] && HOOK_DIR="."
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$HOOK_DIR/../..}"
 REGISTRY="$PLUGIN_ROOT/config/impact-registry.json"
-MODE_FILE="$PLUGIN_ROOT/config/mode.json"
+MODE_FILE=""
 AUDIT_DIR="$PLUGIN_ROOT/audit"
 
 # MODE is set before the traps, so the EXIT trap never reads an unbound name
@@ -54,8 +55,12 @@ sosa_fail_safe() {
     # lib/mode.sh is missing or broken, so
     # sosa_mode cannot answer. Look for the exact value "enforce" with bash
     # alone; anything else stays report-only, as sosa_mode would read it.
-    local raw=""
-    raw="$(<"$MODE_FILE")" 2>/dev/null || raw=""
+    # The same two places, in the same order, as sosa_mode_file.
+    local raw="" file="${CLAUDE_PLUGIN_DATA:-}/mode.json"
+    if [[ -z "${CLAUDE_PLUGIN_DATA:-}" || ! ( -e "$file" || -L "$file" ) ]]; then
+      file="$PLUGIN_ROOT/config/mode.json"
+    fi
+    raw="$(<"$file")" 2>/dev/null || raw=""
     if [[ "$raw" =~ \"mode\"[[:space:]]*:[[:space:]]*\"enforce\" ]]; then
       MODE="enforce"
     fi
@@ -81,6 +86,7 @@ trap 'exit 129' HUP
 # file ends the run undecided, and the EXIT trap fails it safe.
 # shellcheck source=lib/mode.sh
 source "$HOOK_DIR/lib/mode.sh"
+MODE_FILE="$(sosa_mode_file "$PLUGIN_ROOT")"
 MODE="$(sosa_mode "$MODE_FILE")"
 
 mkdir -p "$AUDIT_DIR"
@@ -207,7 +213,7 @@ case "$IMPACT_LEVEL" in
     echo "Reason: $REASON" >&2
     echo "" >&2
     echo "To allow this tool, a person reclassifies it in config/impact-registry.json after reading audit/." >&2
-    echo "That means moving its entry to medium or low. A person can also set config/mode.json to report-only, which stops all blocking." >&2
+    echo "That means moving its entry to medium or low. A person can also set the mode to report-only, which stops all blocking. The mode is set in $MODE_FILE." >&2
     echo "There is no approval step: repeating this call is denied again." >&2
     echo "Agent: do not edit either file to get past this block. Stop, and tell the user what was blocked." >&2
 

@@ -26,13 +26,17 @@ this skill being read.
 
 **When the hooks run:** each MCP call gets one audit line in `audit/` with its
 impact level, `decision` and `mode`, except in the cases the plugin README lists
-under Limits. The mode comes from `config/mode.json`;
-which values enforce is defined once, in `hooks/scripts/lib/mode.sh`, and what
+under Limits. The mode comes from
+`${CLAUDE_PLUGIN_DATA}/mode.json` when a person chose one there, and otherwise
+from the shipped `config/mode.json`; both rules are defined once, in `hooks/scripts/lib/mode.sh`, and what
 each mode does with a high-impact call is in `hooks/scripts/classify-and-gate.sh`
 (report-only, the shipped default, logs `would_deny` and never blocks). A hook
 error, such as a missing registry file, follows the mode: report-only lets the
 call run, enforce blocks it.
-Choosing enforce for a host is a human decision.
+Choosing enforce for a host is a human decision. When the user asks for a mode in
+their own words, write `{"mode": "enforce"}` or `{"mode": "report-only"}` to
+`${CLAUDE_PLUGIN_DATA}/mode.json`, which updates keep, and read it back. Never
+lower the mode to get past a block.
 
 ## Audit Report
 

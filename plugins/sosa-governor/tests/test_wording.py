@@ -24,7 +24,7 @@ SEND = "mcp__whatsapp__send_message"
 WARNING = "WARNING: config/mode.json holds the mode value "
 DENY_TAIL = """\
 To allow this tool, a person reclassifies it in config/impact-registry.json after reading audit/.
-That means moving its entry to medium or low. A person can also set config/mode.json to report-only, which stops all blocking.
+That means moving its entry to medium or low. A person can also set the mode to report-only, which stops all blocking. The mode is set in %s.
 There is no approval step: repeating this call is denied again.
 Agent: do not edit either file to get past this block. Stop, and tell the user what was blocked.
 """
@@ -51,11 +51,15 @@ class SosaGovernorWording(unittest.TestCase):
             f.write(raw)
 
     def run_hook(self, script, payload):
-        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root)
-        return subprocess.run(
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=self.root, CLAUDE_PLUGIN_DATA=os.path.join(self.tmp, "data"))
+        res = subprocess.run(
             ["bash", os.path.join(self.root, "hooks", "scripts", script)],
             input=json.dumps(payload), capture_output=True, text=True, env=env, timeout=30,
         )
+        if script == "session-start.sh":
+            # Its stdout is one JSON object; the tests read Claude's half of it.
+            res.stdout = json.loads(res.stdout)["hookSpecificOutput"]["additionalContext"]
+        return res
 
     def banner(self, raw):
         self.write_mode(raw)
@@ -100,7 +104,7 @@ class SosaGovernorWording(unittest.TestCase):
         self.write_mode('{"mode": "enforce"}')
         res = self.send()
         self.assertEqual(res.returncode, 2)
-        self.assertTrue(res.stderr.endswith(DENY_TAIL), res.stderr)
+        self.assertTrue(res.stderr.endswith(DENY_TAIL % self.config("mode.json")), res.stderr)
 
     def test_the_stderr_text_is_true(self):
         self.write_mode('{"mode": "enforce"}')
@@ -142,7 +146,8 @@ class SosaGovernorWording(unittest.TestCase):
                      "counts as medium", "can change the plugin's own files", "not tamper-evident",
                      "match anywhere in a tool name", "A hook error follows the mode",
                      "A hook that is killed outright", "A call can outrun the hook",
-                     "10-second limit", "does not block the call, also in enforce mode"):
+                     "10-second limit", "does not block the call in report-only",
+                     "does not block it in enforce either", "in report-only too", "Windows without Git Bash"):
             with self.subTest(text=text):
                 self.assertIn(text, limits)
         with open(os.path.join(PLUGIN, "hooks", "hooks.json")) as f:

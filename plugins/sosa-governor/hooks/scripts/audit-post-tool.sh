@@ -24,7 +24,6 @@ trap sosa_post_fail EXIT
 
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(dirname "$(dirname "$(dirname "$0")")")}"
 REGISTRY="$PLUGIN_ROOT/config/impact-registry.json"
-MODE_FILE="$PLUGIN_ROOT/config/mode.json"
 AUDIT_DIR="$PLUGIN_ROOT/audit"
 mkdir -p "$AUDIT_DIR"
 
@@ -67,6 +66,7 @@ IMPACT_LEVEL=$(classify_tool "$TOOL_NAME")
 # The mode predicate lives in lib/mode.sh (one copy for every hook).
 # shellcheck source=lib/mode.sh
 source "$(dirname "$0")/lib/mode.sh"
+MODE_FILE="$(sosa_mode_file "$PLUGIN_ROOT")"
 MODE="$(sosa_mode "$MODE_FILE")"
 
 # Log completion
