@@ -85,16 +85,19 @@ elif [[ "$MODE" != "enforce" ]]; then
   fi
 fi
 
-if [[ -z "$WARNING" && -d "$DATA_DIR" && ! -x "$DATA_DIR" ]]; then
-  WARNING="WARNING: $DATA_DIR cannot be opened, so a mode chosen there was not read."
+# A closed data folder is not "nothing was chosen": a choice may be in there.
+CLOSED=0
+if [[ -d "$DATA_DIR" && ! -x "$DATA_DIR" ]]; then
+  CLOSED=1
+  WARNING="${WARNING:+$WARNING }WARNING: the plugin's data folder $DATA_DIR cannot be opened. A mode chosen there may exist and was not read, so this session does not follow it. A person should make the folder readable."
 fi
 
 # --- WHAT CHANGED SINCE THE LAST SESSION ---
 VERSION="$(json_field "$PLUGIN_ROOT/.claude-plugin/plugin.json" version)"
 CHANGE=""
 NOTE=""
-if [[ "$MODE" == "unknown" ]]; then
-  :
+if [[ "$MODE" == "unknown" || "$CLOSED" == "1" ]]; then
+  : # Nothing is known about the last session or the choice: say only the warning.
 elif [[ -z "$DATA_DIR" ]]; then
   NOTE="Claude Code gave the plugin no data folder, so an update resets the mode and cannot be reported here."
 else

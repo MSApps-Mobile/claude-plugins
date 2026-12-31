@@ -162,7 +162,7 @@ class ModeAcrossUpdates(unittest.TestCase):
         self.assertEqual(self.send(self.old), 2)
 
     def test_a_choice_that_cannot_be_read_is_shown(self):
-        for text in ('{"mode": "Enforce"}', "{not json", "", '{"other": 1}'):
+        for text in ('{"mode": "Enforce"}', "{not json", "", '{"other": 1}', json.dumps({"mode": 'a"b'})):
             with self.subTest(mode_json=text):
                 self.choose(text)
                 user = self.start(self.old)[0]
@@ -211,7 +211,12 @@ class ModeAcrossUpdates(unittest.TestCase):
         self.choose('{"mode": "enforce"}')
         os.chmod(self.data, 0o000)
         try:
-            self.assertIn("a mode chosen there was not read", self.start(self.old)[0])
+            user, claude = self.start(self.old)
+            for text in (user, claude):
+                self.assertIn("A mode chosen there may exist and was not read", text)
+            # Not the words for a user who never chose.
+            for wrong in ("Versions before 0.2.0", "To block them, put", "CHANGED"):
+                self.assertNotIn(wrong, user)
         finally:
             os.chmod(self.data, 0o755)
 
